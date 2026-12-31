@@ -91,6 +91,7 @@ class SettingsActions(
     val quality: () -> Unit,
     val showHidden: () -> Unit,
     val sources: () -> Unit,
+    val phone: () -> Unit,
     val others: () -> Unit,
     val leave: () -> Unit,
 )
@@ -111,6 +112,7 @@ fun SosoSettingsScreen(
     profileName: String,
     place: SettingsPlace,
     onSources: () -> Unit,
+    onPhone: () -> Unit,
     onOthers: () -> Unit,
     onLeave: () -> Unit,
     onFocused: () -> Unit,
@@ -122,7 +124,7 @@ fun SosoSettingsScreen(
     val figures by directVm.figures.collectAsStateWithLifecycle()
     SettingsContent(
         profileName, choices, figures, place,
-        SettingsActions(vm::toggleLanguage, vm::toggleMerge, vm::toggleShelf, vm::nextQuality, vm::showHidden, onSources, onOthers, onLeave),
+        SettingsActions(vm::toggleLanguage, vm::toggleMerge, vm::toggleShelf, vm::nextQuality, vm::showHidden, onSources, onPhone, onOthers, onLeave),
         modifier.onFocusChanged { if (it.hasFocus) onFocused() },
     )
 }
@@ -215,12 +217,16 @@ private fun settingLines(choices: Choices, shelves: List<Shelf>, actions: Settin
             press = actions.quality,
         ),
         SettingLine(
+            stringResource(R.string.soso_phone_title), DirectArt.Drawing(SosoIcon.PHONE),
+            stringResource(R.string.soso_settings_phone_title), stringResource(R.string.soso_settings_phone_text), tag = "›", press = actions.phone,
+        ),
+        SettingLine(
             stringResource(R.string.soso_settings_source), DirectArt.Drawing(SosoIcon.SERIES),
             stringResource(R.string.soso_settings_source_title), stringResource(R.string.soso_settings_source_text),
             tag = (choices.source ?: stringResource(R.string.soso_settings_source_add)) + "  ›", press = actions.sources,
         ),
         SettingLine(
-            stringResource(R.string.soso_settings_hidden), DirectArt.Drawing(SosoIcon.SEARCH),
+            stringResource(R.string.soso_settings_hidden), DirectArt.Drawing(SosoIcon.HIDDEN),
             stringResource(R.string.soso_settings_hidden_title), stringResource(R.string.soso_settings_hidden_text),
             tag = if (choices.hidden == 0) stringResource(R.string.soso_settings_hidden_none) else stringResource(R.string.soso_settings_hidden_some, choices.hidden),
             press = actions.showHidden,

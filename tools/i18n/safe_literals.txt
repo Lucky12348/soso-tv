@@ -1150,6 +1150,58 @@
 1	technical	app/src/main/java/tv/own/owntv/soso/live/DirectScreen.kt	ال
 2	technical	app/src/main/java/tv/own/owntv/soso/live/DirectScreen.kt	›
 1	empty	app/src/main/java/tv/own/owntv/soso/live/DirectViewModel.kt	\0
+1	empty	app/src/main/java/tv/own/owntv/soso/phone/PhoneScreen.kt	\0
+1	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneScreen.kt	#
+1	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneScreen.kt	/
+1	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneScreen.kt	http://
+1	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneScreen.kt	›
+4	empty	app/src/main/java/tv/own/owntv/soso/phone/PhoneServer.kt	\0
+1	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneServer.kt	$scheme://${uri.host}
+1	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneServer.kt	/
+1	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneServer.kt	/(get|player_api|xmltv|panel_api)\\.php$
+3	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneServer.kt	/do/
+2	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneServer.kt	/state
+1	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneServer.kt	:${uri.port}
+1	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneServer.kt	://
+1	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneServer.kt	Cache-Control: no-store X-Frame-Options: DENY X-Content-Type-Options: nosniff Referrer-Policy: no-referrer
+1	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneServer.kt	Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; form-action 'none'
+2	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneServer.kt	GET
+1	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneServer.kt	HTTP/1.1 $status Content-Type: $type Content-Length: ${body.size} Connection: close
+1	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneServer.kt	POST
+3	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneServer.kt	UTF-8
+1	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneServer.kt	application/json; charset=utf-8
+1	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneServer.kt	content-length
+1	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneServer.kt	http
+1	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneServer.kt	http://$it
+1	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneServer.kt	https
+1	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneServer.kt	soso-phone
+1	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneServer.kt	text/html; charset=utf-8
+1	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneServer.kt	text/plain
+1	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneServer.kt	x-code
+1	empty	app/src/main/java/tv/own/owntv/soso/phone/PhoneViewModel.kt	\0
+1	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneViewModel.kt	1
+1	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneViewModel.kt	ar
+1	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneViewModel.kt	en
+1	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneViewModel.kt	es
+1	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneViewModel.kt	failed
+1	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneViewModel.kt	fr
+2	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneViewModel.kt	id
+1	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneViewModel.kt	import
+1	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneViewModel.kt	language
+1	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneViewModel.kt	languages
+2	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneViewModel.kt	merge
+2	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneViewModel.kt	name
+2	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneViewModel.kt	on
+1	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneViewModel.kt	password
+1	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneViewModel.kt	qualities
+1	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneViewModel.kt	quality
+1	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneViewModel.kt	running
+1	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneViewModel.kt	server
+1	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneViewModel.kt	shelf
+1	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneViewModel.kt	shelves
+2	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneViewModel.kt	source
+1	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneViewModel.kt	tr
+1	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneViewModel.kt	user
 2	empty	app/src/main/java/tv/own/owntv/soso/settings/SosoSettingsScreen.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/soso/settings/SosoSettingsScreen.kt	$shown ›
 1	technical	app/src/main/java/tv/own/owntv/soso/settings/SosoSettingsScreen.kt	%,d

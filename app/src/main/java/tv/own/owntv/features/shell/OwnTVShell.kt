@@ -1056,7 +1056,7 @@ fun OwnTVShell(
     // The screens of soso tv fill the whole television: no rail, no status pills.
     val sosoSection = selectedSection == MainSection.HOME || selectedSection == MainSection.LIVE_TV ||
         selectedSection == MainSection.MOVIES || selectedSection == MainSection.SERIES ||
-        (selectedSection == MainSection.SETTINGS && shownSettings == tv.own.owntv.soso.settings.SettingsPage.SOSO)
+        (selectedSection == MainSection.SETTINGS && shownSettings.wholeScreen)
     BackHandler {
         when {
             // Back shrinks the music player to the top bar, or stops the music, as the user chose.

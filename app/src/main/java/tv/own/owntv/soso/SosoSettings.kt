@@ -55,8 +55,9 @@ class SosoSettings(context: Context) {
         _shelves.value = now
     }
 
-    fun nextQuality() {
-        val now = TopQuality.entries[(_quality.value.ordinal + 1) % TopQuality.entries.size]
+    fun nextQuality() = setQuality(TopQuality.entries[(_quality.value.ordinal + 1) % TopQuality.entries.size])
+
+    fun setQuality(now: TopQuality) {
         prefs.edit { putString("quality", now.name) }
         _quality.value = now
     }

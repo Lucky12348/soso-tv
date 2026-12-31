@@ -76,8 +76,11 @@ press DPAD_DOWN DPAD_DOWN DPAD_CENTER DPAD_DOWN DPAD_DOWN DPAD_CENTER
 shot 22-reglages-qualite
 press DPAD_UP DPAD_CENTER DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_CENTER
 shot 23-premiere-page
+press BACK DPAD_DOWN DPAD_DOWN DPAD_CENTER
+sleep 1
+shot 24-telephone
 press BACK DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN
-shot 24-reglages-fin
+shot 25-reglages-fin
 
 crash=$(adb logcat -b crash -d)
 if grep -Fq "$package" <<< "$crash"; then

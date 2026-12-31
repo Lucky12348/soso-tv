@@ -181,4 +181,21 @@
     <string name="soso_settings_categories">%1$s catégories sur %2$s</string>
     <string name="soso_settings_merged">chaînes, sans doublon</string>
     <string name="soso_settings_unmerged">chaînes, doublons compris</string>
+
+    <string name="soso_phone_title">Configurer par téléphone</string>
+    <string name="soso_phone_heading">Configure tout depuis ton téléphone</string>
+    <string name="soso_phone_text">Scanne le code avec ton téléphone, sur le même Wi-Fi que la télé. Tu y saisis ta source et tu choisis tes langues et tes catégories.</string>
+    <string name="soso_phone_by_hand">Ou ouvre cette adresse sur le téléphone</string>
+    <string name="soso_phone_code">Puis tape ce code</string>
+    <string name="soso_phone_qr">QR code qui ouvre la page sur le téléphone</string>
+    <string name="soso_phone_hint">Garde cette page ouverte  ·  Retour aux réglages</string>
+    <string name="soso_phone_linked">Ton téléphone est relié.</string>
+    <string name="soso_phone_no_network">La télé n\'est pas sur le réseau. Vérifie son Wi-Fi, puis rouvre cette page.</string>
+    <string name="soso_phone_running">Je récupère tes listes. Ça peut prendre quelques minutes.</string>
+    <string name="soso_phone_done">Ta source est prête.</string>
+    <string name="soso_phone_saved">C\'est enregistré. La télé recharge tes listes si besoin.</string>
+    <string name="soso_phone_failed">Je n\'ai pas pu lire ta source. Vérifie l\'adresse et tes identifiants.</string>
+    <string name="soso_phone_source_name">Ma source</string>
+    <string name="soso_settings_phone_title">Plus simple au doigt</string>
+    <string name="soso_settings_phone_text">Saisis ta source et choisis tes langues et tes catégories sur ton téléphone. La télé se met à jour toute seule.</string>
 </resources>

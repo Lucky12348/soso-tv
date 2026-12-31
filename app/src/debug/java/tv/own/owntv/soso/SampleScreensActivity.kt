@@ -30,6 +30,8 @@ import tv.own.owntv.soso.live.DirectState
 import tv.own.owntv.soso.live.LiveGroup
 import tv.own.owntv.soso.live.Programme
 import tv.own.owntv.soso.live.Shown
+import tv.own.owntv.soso.phone.PhoneContent
+import tv.own.owntv.soso.phone.PhoneLink
 import tv.own.owntv.soso.settings.Choices
 import tv.own.owntv.soso.settings.SettingsActions
 import tv.own.owntv.soso.settings.SettingsContent
@@ -154,16 +156,22 @@ private fun SampleScreens() {
 private fun SampleSettings(tree: DirectTree, onLeave: () -> Unit) {
     var choices by remember { mutableStateOf(Choices(setOf("fr", "ar"), source = "Exemple", hidden = 3)) }
     val figures = DirectFigures(28_830, 400, if (choices.merge) 3_400 else 7_900, 79, tree.shelves())
+    var onPhone by remember { mutableStateOf(false) }
+    val place = remember { SettingsPlace() }
+    if (onPhone) {
+        PhoneContent("Poupou", PhoneLink.On("http://192.168.1.24:8099/", "482916", linked = true), null, { onPhone = false }, Modifier.fillMaxSize())
+        return
+    }
     fun <T> Set<T>.toggle(item: T) = if (item in this) this - item else this + item
     SettingsContent(
-        "Poupou", choices, figures, remember { SettingsPlace() },
+        "Poupou", choices, figures, place,
         SettingsActions(
             language = { choices = choices.copy(languages = choices.languages.toggle(it)) },
             merge = { choices = choices.copy(merge = !choices.merge) },
             shelf = { choices = choices.copy(shelves = choices.shelves.toggle(it)) },
             quality = { choices = choices.copy(quality = TopQuality.entries[(choices.quality.ordinal + 1) % 3]) },
             showHidden = { choices = choices.copy(hidden = 0) },
-            sources = {}, others = {}, leave = onLeave,
+            sources = {}, phone = { onPhone = true }, others = {}, leave = onLeave,
         ),
         Modifier.fillMaxSize(),
     )

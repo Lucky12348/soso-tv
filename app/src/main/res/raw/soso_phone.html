@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>soso tv</title>
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#07090d;color:#fff;font:17px/1.45 system-ui,sans-serif;padding:20px 18px 60px;max-width:560px;margin:auto}
+h1{font-size:26px;margin:0 0 20px}h1 b{color:#f2b92c}
+h2{font-size:19px;margin:0 0 4px}
+p{margin:0 0 14px;color:#b9c0cc;font-size:15px}
+section{background:#10141c;border-radius:16px;padding:18px;margin-bottom:16px}
+label{display:block;font-size:15px;color:#d5dae2;margin-bottom:12px}
+input[type=text],input[type=password],input[type=url]{display:block;width:100%;margin-top:5px;padding:13px;border-radius:10px;border:1px solid #4a5262;background:#07090d;color:#fff;font-size:17px}
+input:focus-visible,button:focus-visible{outline:3px solid #f2b92c;outline-offset:2px}
+button{font:600 17px system-ui,sans-serif;color:#fff;border:0;border-radius:12px;padding:14px 18px;background:#8c1730;width:100%;min-height:48px}
+button:disabled{opacity:.55}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:50px;margin:0;font-size:17px;color:#fff;border-top:1px solid #232a36}
+.row:first-child{border-top:0}
+.row input{appearance:none;-webkit-appearance:none;flex:none;width:52px;height:30px;border-radius:15px;background:#4a5262;position:relative;margin:0;transition:background .15s}
+.row input:before{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}
+.row input:checked{background:#f2b92c}.row input:checked:before{left:25px}
+.pick{display:flex;gap:8px}.pick button{background:#232a36;padding:12px 6px}.pick button[aria-pressed=true]{background:#f2b92c;color:#07090d}
+#code{font-size:30px;letter-spacing:.2em;text-align:center}
+.note{margin:12px 0 0;color:#fff}.bad{color:#ffb3b3}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<h1>soso <b>tv</b></h1>
+<div id="gate" hidden>
+<section><form id="enter"><h2>Le code de la télé</h2><p>Tape les 6 chiffres affichés sur l'écran.</p>
+<label>Code<input id="code" type="text" inputmode="numeric" autocomplete="off" maxlength="7" required></label>
+<button>Continuer</button></form></section></div>
+<p id="problem" class="note bad" role="alert" hidden></p>
+<main id="main" hidden>
+<section><h2>Ma source Xtream</h2><p id="source"></p>
+<form id="add" autocomplete="off">
+<label>Adresse du serveur<input name="server" type="text" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="http://exemple.com:8080"></label>
+<label>Identifiant<input name="user" type="text" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
+<label>Mot de passe<input name="password" type="password" autocomplete="off"></label>
+<label>Nom à afficher (facultatif)<input name="name" type="text" maxlength="40"></label>
+<button id="send">Envoyer à la télé</button>
+<p id="import" class="note" role="status"></p></form></section>
+<section><h2>Langues</h2><p>Le reste disparaît du Direct, des Films et des Séries.</p><div id="languages"></div></section>
+<section><h2>Première page du Direct</h2><p>Le reste est rangé dans Tous les bouquets.</p><div id="shelves"></div></section>
+<section><h2>Affichage</h2><p>La qualité maximale choisie d'office.</p>
+<div class="pick" id="quality"></div><div style="height:12px"></div><div id="merge"></div></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let code=location.hash.slice(1), timer, busy=0, lost=false;
+history.replaceState(null,'',location.pathname);
+function problem(text){$('problem').textContent=text;$('problem').hidden=!text}
+async function ask(path,fields){
+  const o={headers:{'X-Code':code},cache:'no-store'};
+  if(fields){o.method='POST';o.body=new URLSearchParams(fields).toString();o.headers['Content-Type']='application/x-www-form-urlencoded'}
+  let r;try{r=await fetch(path,o)}catch(e){lost=true;throw new Error('La télé ne répond pas. Garde la page Téléphone ouverte sur la télé, et reste sur le même Wi-Fi.')}
+  if(r.status===401){const e=new Error('Ce code n\'est pas le bon.');e.gate=true;throw e}
+  if(r.status===423){const e=new Error('Trop d\'essais. Un nouveau code est affiché sur la télé.');e.gate=true;throw e}
+  if(!r.ok)throw new Error('La télé n\'a pas compris. Vérifie ce que tu as tapé.');
+  return r.json();
+}
+function failed(e){problem(e.message);if(e.gate){lost=true;clearTimeout(timer);$('main').hidden=true;$('gate').hidden=false;$('code').value='';$('code').focus()}}
+function rows(box,list,what){
+  const ids=list.map(x=>x.id).join();
+  if(box.dataset.ids!==ids){box.dataset.ids=ids;box.replaceChildren(...list.map(x=>{
+    const l=document.createElement('label'),i=document.createElement('input');l.className='row';l.append(x.name,i);i.type='checkbox';i.setAttribute('role','switch');
+    i.onchange=()=>act(what,{id:x.id,on:i.checked?1:0});return l}))}
+  list.forEach((x,n)=>box.children[n].lastChild.checked=x.on);
+}
+function show(s){
+  $('gate').hidden=true;$('main').hidden=false;if(lost){lost=false;problem('')}
+  $('source').textContent=s.source?'Source actuelle : '+s.source+'. Remplis seulement ce qui change.':'Aucune source pour l\'instant.';
+  $('import').textContent=s.import||'';$('import').classList.toggle('bad',!!s.failed);$('send').disabled=s.running;
+  rows($('languages'),s.languages,'language');rows($('shelves'),s.shelves,'shelf');rows($('merge'),[{id:'merge',name:'Fusionner les doublons',on:s.merge}],'merge');
+  $('quality').replaceChildren(...s.qualities.map(q=>{const b=document.createElement('button');b.type='button';b.textContent=q.name;b.setAttribute('aria-pressed',q.on);b.onclick=()=>act('quality',{id:q.id});return b}));
+}
+function later(){clearTimeout(timer);timer=setTimeout(refresh,2500)}
+async function refresh(){if(busy)return later();try{const s=await ask('/state');if(!busy)show(s);later()}catch(e){failed(e);if(!e.gate)later()}}
+async function act(what,fields){busy++;try{const s=await ask('/do/'+what,fields);problem('');if(busy===1)show(s);return true}catch(e){failed(e);return false}finally{busy--}}
+$('enter').onsubmit=e=>{e.preventDefault();code=$('code').value.replace(/\D/g,'');refresh()};
+$('add').onsubmit=async e=>{e.preventDefault();const f=e.target;if(await act('source',Object.fromEntries(new FormData(f)))){f.reset()}else $('problem').scrollIntoView({block:'start'})};
+if(code)refresh();else{$('gate').hidden=false;$('code').focus()}
+</script>
+</body>
+</html>
