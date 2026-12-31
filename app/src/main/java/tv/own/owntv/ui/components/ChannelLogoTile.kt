@@ -100,7 +100,7 @@ fun ChannelLogoTile(
                         is AsyncImagePainter.State.Success -> {
                             loaded = true
                             val url = logoUrl
-                            if (!logoInk.containsKey(url)) {
+                            if (url != null && !logoInk.containsKey(url)) {
                                 pending = (state.result.image as? BitmapImage)?.bitmap
                             }
                         }

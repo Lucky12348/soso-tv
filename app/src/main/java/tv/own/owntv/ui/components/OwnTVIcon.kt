@@ -15,9 +15,6 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.vector.PathParser
 
@@ -91,9 +88,7 @@ fun OwnTVIcon(
     modifier: Modifier = Modifier,
     filled: Boolean = false,
 ) {
-    // "Onwards" and "back" point the other way in a right-to-left language.
-    val mirrored = (icon == OwnTVIcon.CHEVRON || icon == OwnTVIcon.CHEVRON_LEFT || icon == OwnTVIcon.BACK) && LocalLayoutDirection.current == LayoutDirection.Rtl
-    Canvas(modifier = if (mirrored) modifier.graphicsLayer { scaleX = -1f } else modifier) {
+    Canvas(modifier = modifier) {
         val s = size.minDimension / 24f // scale: 24-unit grid -> px
         fun p(x: Float, y: Float) = Offset(x * s, y * s)
         val stroke = Stroke(width = 2f * s, cap = StrokeCap.Round, join = StrokeJoin.Round)

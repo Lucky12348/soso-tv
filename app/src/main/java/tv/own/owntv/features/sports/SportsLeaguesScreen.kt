@@ -37,7 +37,6 @@ import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -48,8 +47,6 @@ import androidx.compose.ui.unit.em
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Text
 import tv.own.owntv.R
-import tv.own.owntv.core.i18n.HorizontalDirection
-import tv.own.owntv.core.i18n.arrow
 import tv.own.owntv.core.sports.LeagueCard
 import tv.own.owntv.core.sports.LeagueCards
 import tv.own.owntv.core.sports.MatchNotifications
@@ -165,7 +162,7 @@ internal fun SportsLeaguesScreen(
         )
         LeaguePane.TABLE -> listOf(
             stringResource(R.string.common_ok) to stringResource(R.string.sports_team_page),
-            HorizontalDirection.END.arrow(LocalLayoutDirection.current) to stringResource(R.string.sports_this_matchday),
+            "▶" to stringResource(R.string.sports_this_matchday),
             chipsHint,
         )
         LeaguePane.FIXTURES, LeaguePane.MATCHES -> listOf(
@@ -173,7 +170,7 @@ internal fun SportsLeaguesScreen(
             stringResource(R.string.content_key_hold_ok) to stringResource(R.string.sports_hint_follow_remind),
             chipsHint,
         )
-        LeaguePane.DRIVERS, LeaguePane.CONSTRUCTORS -> listOf(HorizontalDirection.END.arrow(LocalLayoutDirection.current) to stringResource(R.string.sports_next_race_weekend), chipsHint)
+        LeaguePane.DRIVERS, LeaguePane.CONSTRUCTORS -> listOf("▶" to stringResource(R.string.sports_next_race_weekend), chipsHint)
         else -> listOf(stringResource(R.string.common_ok) to stringResource(R.string.sports_hint_match_page), chipsHint)
     }
 

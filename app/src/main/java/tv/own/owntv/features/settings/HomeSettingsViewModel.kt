@@ -113,17 +113,7 @@ class HomeSettingsViewModel(
     enum class DevRebuildState { IDLE, STARTED }
 
     fun setRowHidden(row: HomeRow, hidden: Boolean) {
-        viewModelScope.launch {
-            val profileId = settings.activeProfileId.first()
-            if (profileId < 0) return@launch
-            settings.updateHomeConfig(profileId) { config ->
-                config.copy(hidden = if (hidden) config.hidden + row else config.hidden - row)
-            }
-            // A TMDB row has nothing to show until its list was matched with the playlists once.
-            if (!hidden && row in HomeRow.tmdbLists) {
-                sourceDao.sourceIdsForProfile(profileId).forEach { syncScheduler.enqueueTmdbLists(it) }
-            }
-        }
+        updateConfig { config -> config.copy(hidden = if (hidden) config.hidden + row else config.hidden - row) }
     }
 
     fun move(row: HomeRow, up: Boolean) {

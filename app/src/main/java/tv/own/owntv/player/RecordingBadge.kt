@@ -17,13 +17,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -62,14 +61,11 @@ fun RecordingBadge(modifier: Modifier = Modifier) {
     // That distinction is the whole reason this is written as a branch: an infinite animation whose
     // duration had been scaled to 0 ms is what crashed the app in 4.2.3, from the LIVE badge in this
     // very HUD. `AnimationLevel.scale(...)` returning 0 must never reach `infiniteRepeatable`.
-    //
-    // The value is read only while drawing the dot's own layer. Read during composition, it rebuilt the
-    // badge on every frame, over playing video, for as long as something was recording.
-    val pulse: State<Float>? = if (animation == AnimationLevel.OFF) {
-        null
+    val dotAlpha = if (animation == AnimationLevel.OFF) {
+        1f
     } else {
         val transition = rememberInfiniteTransition(label = "rec")
-        transition.animateFloat(
+        val pulse by transition.animateFloat(
             initialValue = 1f,
             targetValue = 0.25f,
             animationSpec = infiniteRepeatable(
@@ -78,6 +74,7 @@ fun RecordingBadge(modifier: Modifier = Modifier) {
             ),
             label = "recPulse",
         )
+        pulse
     }
 
     Row(
@@ -92,7 +89,7 @@ fun RecordingBadge(modifier: Modifier = Modifier) {
         Box(
             Modifier
                 .size(8.dp)
-                .graphicsLayer { alpha = pulse?.value ?: 1f }
+                .alpha(dotAlpha)
                 .clip(CircleShape)
                 .background(RecordingRed),
         )

@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -119,24 +118,23 @@ internal fun isRtlSubtitle(text: String): Boolean {
  * The one derivation of a subtitle anchor into Compose layout — used by this overlay and by both
  * previews in Settings, so the picker cannot show a corner the player then renders somewhere else.
  *
- * Left and right are the screen's own, not the start and end of the app's language.
  * Six fixed anchors; anything unrecognised keeps the historical bottom-centre placement. The Media3
  * `Cue` path in [MpvVideoSurface] expresses the same six positions in Media3's own line/position
  * fraction geometry rather than in Compose types, so it necessarily stays a separate mapping — but it
  * reads the same [SubtitleStyle.Position] flags, and there is nowhere else these are derived.
  */
 internal fun SubtitleStyle.Position.alignment(): Alignment = when {
-    isTop && isLeft -> AbsoluteAlignment.TopLeft
-    isTop && isRight -> AbsoluteAlignment.TopRight
+    isTop && isLeft -> Alignment.TopStart
+    isTop && isRight -> Alignment.TopEnd
     isTop -> Alignment.TopCenter
-    isLeft -> AbsoluteAlignment.BottomLeft
-    isRight -> AbsoluteAlignment.BottomRight
+    isLeft -> Alignment.BottomStart
+    isRight -> Alignment.BottomEnd
     else -> Alignment.BottomCenter
 }
 
 /** Text alignment matching [alignment] — a left-anchored block reads ragged-right, and vice versa. */
 internal fun SubtitleStyle.Position.textAlign(): TextAlign = when {
-    isLeft -> TextAlign.Left
-    isRight -> TextAlign.Right
+    isLeft -> TextAlign.Start
+    isRight -> TextAlign.End
     else -> TextAlign.Center
 }
