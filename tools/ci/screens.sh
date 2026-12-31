@@ -12,9 +12,12 @@ shot() { sleep 1; adb exec-out screencap -p > "$out/$1.png"; }
 adb shell am force-stop "$package"
 adb shell wm size 1920x1080
 adb shell wm density 320
+adb shell settings put system time_12_24 24
 adb logcat -b crash -c
 adb shell am start -W -n "$package/tv.own.owntv.soso.SampleScreensActivity"
 sleep 4
+# The emulator starts in touch mode, where nothing has focus: the first key only leaves it.
+press DPAD_UP
 shot 01-accueil
 press DPAD_RIGHT
 shot 02-accueil-films
