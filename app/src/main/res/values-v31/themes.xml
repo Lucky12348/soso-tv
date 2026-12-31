@@ -28,9 +28,9 @@
         <item name="android:windowSplashScreenBrandingImage">@drawable/owntv_splash_name_board</item>
     </style>
     <style name="Theme.OwnTV.Starting.Eggshell">
-        <item name="windowSplashScreenAnimatedIcon">@drawable/owntv_splash_eggshell</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/soso_icon_foreground</item>
         <item name="windowSplashScreenAnimationDuration">800</item>
-        <item name="android:windowSplashScreenBrandingImage">@drawable/owntv_splash_name_eggshell</item>
+        <item name="android:windowSplashScreenBrandingImage">@drawable/soso_splash_name</item>
     </style>
     <style name="Theme.OwnTV.Starting.Olive">
         <item name="windowSplashScreenAnimatedIcon">@drawable/owntv_splash_olive</item>
@@ -65,7 +65,7 @@
         <item name="windowSplashScreenAnimatedIcon">@drawable/owntv_splash_static_board</item>
     </style>
     <style name="Theme.OwnTV.Starting.Eggshell.Still">
-        <item name="windowSplashScreenAnimatedIcon">@drawable/owntv_splash_static_eggshell</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/soso_icon_foreground</item>
     </style>
     <style name="Theme.OwnTV.Starting.Olive.Still">
         <item name="windowSplashScreenAnimatedIcon">@drawable/owntv_splash_static_olive</item>

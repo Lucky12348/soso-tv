@@ -1,5 +1,9 @@
 # Versions
 
+## 0.1.2
+
+- Une vraie icône et une bannière soso tv.
+
 ## 0.1.1
 
 - Une ligne « Mise à jour » dans les Réglages.

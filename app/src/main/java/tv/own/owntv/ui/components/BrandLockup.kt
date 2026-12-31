@@ -65,7 +65,7 @@ fun BrandMark(icon: AppIcon, size: Dp, modifier: Modifier = Modifier, followAcce
     }
     Box(modifier.size(size)) {
         Image(painterResource(if (small) icon.markSmall else icon.mark), contentDescription = null, modifier = Modifier.fillMaxSize())
-        if (accent != null && icon.isCard(small)) {
+        if (accent != null && icon != AppIcon.EGGSHELL && icon.isCard(small)) {
             Image(
                 painterResource(if (small) R.drawable.owntv_mark_play_small else R.drawable.owntv_mark_play),
                 contentDescription = null,
