@@ -163,6 +163,7 @@ fun OwnTVShell(
     }
     val contentFocusManager = androidx.compose.ui.platform.LocalFocusManager.current
     val contentLtr = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Ltr
+    val homePlace = remember { tv.own.owntv.soso.home.HomePlace() }
     val homeFirstRowFocus = remember { FocusRequester() }
     var focusedLayer by remember { mutableStateOf(ShellLayer.SIDEBAR) }
     var showExit by remember { mutableStateOf(false) }
@@ -1048,6 +1049,8 @@ fun OwnTVShell(
         if (openedSeries == null && searchReturn == MainSection.SERIES && selectedSection == MainSection.SERIES) returnToSearch()
     }
 
+    // The screens of soso tv fill the whole television: no rail, no status pills.
+    val sosoSection = selectedSection == MainSection.HOME || selectedSection == MainSection.LIVE_TV
     BackHandler {
         when {
             // Back shrinks the music player to the top bar, or stops the music, as the user chose.
@@ -1062,10 +1065,12 @@ fun OwnTVShell(
             // the first press: the fallback below simply moved focus to the rail and nothing else
             // happened. Handled here as well so the answer is the same whichever handler fires; a
             // sub-screen of Settings still wins, because its handler is composed deeper than this.
-            selectedSection == MainSection.SETTINGS -> { restoreFocus = true; onSelectSection(MainSection.MORE) }
+            selectedSection == MainSection.SETTINGS -> onSelectSection(MainSection.HOME)
             // Reached from a Search result: Back returns to Search once, its query, tab and row kept.
             searchReturn == selectedSection && focusedLayer != ShellLayer.SIDEBAR -> returnToSearch()
-            focusedLayer == ShellLayer.SIDEBAR -> showExit = true
+            sosoSection -> showExit = true
+            // The rail is one level under the soso tv home screen.
+            focusedLayer == ShellLayer.SIDEBAR -> onSelectSection(MainSection.HOME)
             else -> focusRail()
         }
     }
@@ -1268,7 +1273,7 @@ fun OwnTVShell(
                 // Live TV's view (List / Guide), and how a guide — the TV Guide or Live TV's Guide view —
                 // starts a channel or an archive programme: through LiveViewModel, the one live path.
                 val liveView by liveVm.liveView.collectAsStateWithLifecycle()
-                val guidePlayChannel: (ChannelEntity, List<ChannelEntity>, tv.own.owntv.core.live.LiveKey) -> Unit = { ch, channels, key ->
+                val guidePlayChannel: (ChannelEntity, List<ChannelEntity>, tv.own.owntv.core.live.LiveKey?) -> Unit = { ch, channels, key ->
                     restoreFocus = false
                     liveVm.watchFromGuide(ch, channels, key)
                     zapSource = MainSection.LIVE_TV
@@ -1291,7 +1296,7 @@ fun OwnTVShell(
                             // edge (or beside a docked rail).
                             Modifier
                                 .padding(
-                                    start = if (navStyle == tv.own.owntv.core.settings.SettingsRepository.NavStyle.DOCKED) {
+                                    start = if (!sosoSection && navStyle == tv.own.owntv.core.settings.SettingsRepository.NavStyle.DOCKED) {
                                         tv.own.owntv.features.shell.components.railDockedReserve(navSize)
                                     } else 0.dp,
                                 )
@@ -1348,7 +1353,7 @@ fun OwnTVShell(
                             onOpenPlaylist = {},
                             // Settings is reached through More now, so Back out of its root goes
                             // back there rather than to the rail — one level out, not two.
-                            onBack = { restoreFocus = true; onSelectSection(MainSection.MORE) },
+                            onBack = { onSelectSection(MainSection.HOME) },
                             openEpgAdd = openEpgAdd,
                             onEpgAddConsumed = { openEpgAdd = false },
                             openSourceAdd = openSourceAdd,
@@ -1365,64 +1370,27 @@ fun OwnTVShell(
                                 .focusGroup(),
                         ) }
 
-                        selectedSection == MainSection.HOME -> HomeScreen(
+                        selectedSection == MainSection.HOME -> tv.own.owntv.soso.home.SosoHomeScreen(
                             vm = homeVm,
-                            movieVm = movieVm,
-                            seriesVm = seriesVm,
-                            // Skip the fullscreen player when the global external-player toggle is on
-                            // (mounting it spins up mpv even though playback went to the external app).
-                            onPlayMovie = { id, pos -> scope.launch { movieVm.playByIdAsync(id, pos) { openFullscreen(MainSection.MOVIES) } } },
-                            onPlayEpisode = { seriesId, epId, pos -> scope.launch { seriesVm.playFromHomeAsync(seriesId, epId, pos) { openFullscreen(MainSection.SERIES) } } },
-                            onPlayChannel = { id, zap -> scope.launch { if (liveVm.ensurePlayingByIdAsync(id, zap)) openFullscreen(MainSection.LIVE_TV) } },
-                            onActivateTrending = { selected, onUnavailable ->
-                                scope.launch {
-                                    when (val current = homeVm.revalidateTrendingItem(selected)) {
-                                        is TrendingHomeItem.Movie -> {
-                                            val played = movieVm.playByIdAsync(current.movie.id) { openFullscreen(MainSection.MOVIES) }
-                                            if (!played) onUnavailable()
-                                        }
-                                        is TrendingHomeItem.Series -> {
-                                            seriesVm.openSeries(current.series)
-                                            restoreFocus = true
-                                            onSelectSection(MainSection.SERIES)
-                                        }
-                                        null -> onUnavailable()
-                                    }
+                            place = homePlace,
+                            profileName = profileName,
+                            restoreFocus = restoreFocus,
+                            onRestored = { restoreFocus = false },
+                            onFocused = { focusedLayer = ShellLayer.CONTENT },
+                            onOpen = { door ->
+                                when (door) {
+                                    tv.own.owntv.soso.home.HomeDoor.DIRECT -> onSelectSection(MainSection.LIVE_TV)
+                                    tv.own.owntv.soso.home.HomeDoor.MOVIES -> { restoreFocus = true; onSelectSection(MainSection.MOVIES) }
+                                    tv.own.owntv.soso.home.HomeDoor.SERIES -> { restoreFocus = true; onSelectSection(MainSection.SERIES) }
+                                    tv.own.owntv.soso.home.HomeDoor.SEARCH -> { selectFromNav(MainSection.SEARCH); searchTakesFocus = true }
+                                    tv.own.owntv.soso.home.HomeDoor.PROFILES -> onSwitchProfile()
+                                    tv.own.owntv.soso.home.HomeDoor.SETTINGS -> { settingsStart = null; onSelectSection(MainSection.SETTINGS) }
                                 }
                             },
-                            onOpenMovie = { movie ->
-                                restoreFocus = false
-                                movieVm.revealMovie(movie)
-                                onSelectSection(MainSection.MOVIES)
-                            },
-                            onOpenSeries = { series ->
-                                seriesVm.openSeries(series)
-                                restoreFocus = true
-                                onSelectSection(MainSection.SERIES)
-                            },
-                            onOpenTrendingSearch = { query ->
-                                searchVm.setQuery(query)
-                                trendingSearchActive = true
-                                restoreTrendingSearchFocus = false
-                                searchTakesFocus = true
-                                onSelectSection(MainSection.SEARCH)
-                            },
-                            onChildFocused = { focusedLayer = ShellLayer.CONTENT },
-                            restoreFocus = restoreFocus,
-                            restoreTrendingSearchFocus = restoreTrendingSearchFocus,
-                            onRestored = {
-                                restoreFocus = false
-                                restoreTrendingSearchFocus = false
-                            },
-                            previewEnabled = playerMode == PlayerMode.NONE,
-                            firstRowFocusRequester = homeFirstRowFocus,
-                            // Beside the resting capsule; a docked rail already reserves its own width.
-                            onEntryHook = { homeEntry = it },
-                            onOpenMatch = { m ->
-                                sportsMatchRequests.pendingMatch.value = m to null
-                                onSelectSection(MainSection.SPORTS)
-                            },
-                            contentStart = if (navStyle == tv.own.owntv.core.settings.SettingsRepository.NavStyle.DOCKED) 64.mpx else 150.mpx,
+                            onPlayMovie = { id, pos -> scope.launch { movieVm.playByIdAsync(id, pos) { openFullscreen(MainSection.MOVIES) } } },
+                            onPlayEpisode = { seriesId, epId, pos -> scope.launch { seriesVm.playFromHomeAsync(seriesId, epId, pos) { openFullscreen(MainSection.SERIES) } } },
+                            onPlayChannel = { id -> scope.launch { if (liveVm.ensurePlayingByIdAsync(id)) openFullscreen(MainSection.LIVE_TV) } },
+                            onExit = { showExit = !showExit },
                             modifier = Modifier.fillMaxSize(),
                         )
 
@@ -1482,13 +1450,14 @@ fun OwnTVShell(
                                 .focusGroup(),
                         )
 
-                        selectedSection == MainSection.LIVE_TV -> LiveScreen(
-                            onFullscreen = { openFullscreen() },
-                            onOpenGuide = { liveVm.setLiveView(tv.own.owntv.core.settings.SettingsRepository.LiveView.GUIDE) },
-                            onChildFocused = { focusedLayer = ShellLayer.CONTENT },
+                        selectedSection == MainSection.LIVE_TV -> tv.own.owntv.soso.live.DirectScreen(
+                            profileName = profileName,
                             previewEnabled = playerMode == PlayerMode.NONE,
                             restoreFocus = restoreFocus,
                             onRestored = { restoreFocus = false },
+                            onFocused = { focusedLayer = ShellLayer.CONTENT },
+                            onWatch = { channel, list -> guidePlayChannel(channel, list, null) },
+                            onLeave = { liveVm.stopPreview(); onSelectSection(MainSection.HOME) },
                             modifier = Modifier.fillMaxSize(),
                         )
 
@@ -1598,7 +1567,7 @@ fun OwnTVShell(
                 }
             }
           }
-            tv.own.owntv.features.shell.components.StageStatusCluster(
+            if (!sosoSection || audioBarContent != null) tv.own.owntv.features.shell.components.StageStatusCluster(
                 // Not on Sports: its header runs to the top right, and in a long language the pill
                 // covered its tabs.
                 continuePill = continueTarget?.takeIf { selectedSection != MainSection.SPORTS }?.let { target ->
@@ -1631,7 +1600,7 @@ fun OwnTVShell(
                 onPlaylistPillBounds = { playlistPillBounds = it },
                 modifier = Modifier.align(Alignment.TopEnd).onFocusChanged { clusterFocused = it.hasFocus }.focusGroup(),
             )
-            tv.own.owntv.features.shell.components.StageRail(
+            if (!sosoSection) tv.own.owntv.features.shell.components.StageRail(
                 state = railState,
                 size = railSize,
                 length = navLength,

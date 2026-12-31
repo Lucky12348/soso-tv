@@ -19,7 +19,12 @@ data class ChannelName(
 )
 
 /** One line on the screen: a channel and its versions, best first. */
-data class ChannelGroup<T>(val title: String, val versions: List<Version<T>>) {
+data class ChannelGroup<T>(
+    /** Stable across refreshes: what a choice of version is remembered by. */
+    val id: String,
+    val title: String,
+    val versions: List<Version<T>>,
+) {
     data class Version<T>(val item: T, val name: ChannelName)
 }
 
@@ -68,14 +73,14 @@ object ChannelSorter {
      */
     fun <T> group(items: List<T>, merge: Boolean = true, preferred: Quality? = null, name: (T) -> String): List<ChannelGroup<T>> {
         val parsed = items.mapNotNull { item -> parse(name(item))?.let { ChannelGroup.Version(item, it) } }
-        if (!merge) return parsed.map { ChannelGroup(name(it.item).trim(), listOf(it)) }
+        if (!merge) return parsed.mapIndexed { i, it -> ChannelGroup("$i/" + name(it.item), name(it.item).trim(), listOf(it)) }
         return parsed
             .groupBy { (it.name.country?.name ?: it.name.languages.joinToString()) + "/" + it.name.feed.orEmpty() + "/" + it.name.key.ifEmpty { it.name.title } }
-            .values.map { versions ->
+            .map { (id, versions) ->
                 val sorted = versions.sortedWith(
                     compareBy({ it.name.quality != preferred }, { it.name.quality }, { it.name.backup }, { it.name.hevc }),
                 )
-                ChannelGroup(versions.first().name.title, sorted)
+                ChannelGroup(id, versions.first().name.title, sorted)
             }
     }
 

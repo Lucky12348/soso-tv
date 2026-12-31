@@ -1072,6 +1072,95 @@
 1	technical	app/src/main/java/tv/own/owntv/player/PlayerHudDialogs.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/player/RecordingBadge.kt	rec
 1	technical	app/src/main/java/tv/own/owntv/player/RecordingBadge.kt	recPulse
+1	locale	app/src/main/java/tv/own/owntv/soso/SosoSettings.kt	ar
+1	locale	app/src/main/java/tv/own/owntv/soso/SosoSettings.kt	fr
+1	preference-key	app/src/main/java/tv/own/owntv/soso/SosoSettings.kt	languages
+1	preference-key	app/src/main/java/tv/own/owntv/soso/SosoSettings.kt	merge
+1	preference-key	app/src/main/java/tv/own/owntv/soso/SosoSettings.kt	soso_tv
+1	preference-key	app/src/main/java/tv/own/owntv/soso/SosoSettings.kt	soso_tv_versions
+1	empty	app/src/main/java/tv/own/owntv/soso/home/SosoHomeScreen.kt	\0
+1	technical	app/src/main/java/tv/own/owntv/soso/home/SosoHomeScreen.kt	live:
+1	technical	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	,
+1	locale	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	ae
+1	locale	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	al
+1	locale	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	at
+1	locale	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	be
+1	locale	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	bg
+1	locale	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	bh
+1	locale	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	br
+1	locale	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	ca
+1	locale	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	ch
+1	locale	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	ci
+1	locale	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	cm
+1	locale	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	de
+1	locale	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	dk
+1	locale	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	dz
+1	locale	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	eg
+1	locale	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	es
+1	locale	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	fi
+1	locale	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	fr
+1	locale	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	gb
+1	locale	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	gr
+1	locale	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	hu
+1	locale	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	ie
+1	locale	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	il
+1	locale	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	in
+1	locale	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	iq
+1	locale	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	ir
+1	locale	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	is
+1	locale	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	it
+1	locale	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	jo
+1	locale	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	kw
+1	locale	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	lb
+1	locale	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	ly
+1	locale	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	ma
+1	locale	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	ml
+1	locale	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	mr
+1	locale	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	mx
+1	locale	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	ng
+1	locale	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	nl
+1	locale	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	no
+1	locale	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	om
+1	locale	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	pk
+1	locale	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	pl
+1	locale	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	ps
+1	locale	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	pt
+1	locale	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	qa
+1	locale	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	ro
+1	locale	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	rs
+1	locale	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	ru
+1	locale	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	sa
+1	locale	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	sd
+1	locale	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	se
+1	locale	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	sn
+1	locale	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	so
+1	locale	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	sy
+1	locale	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	tn
+1	locale	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	tr
+1	locale	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	ua
+1	locale	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	ug
+1	locale	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	us
+1	locale	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	ye
+1	locale	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	za
+2	empty	app/src/main/java/tv/own/owntv/soso/live/DirectScreen.kt	\0
+1	technical	app/src/main/java/tv/own/owntv/soso/live/DirectScreen.kt	${choice.count}
+1	technical	app/src/main/java/tv/own/owntv/soso/live/DirectScreen.kt	${i + 1}. ${group.title}
+2	technical	app/src/main/java/tv/own/owntv/soso/live/DirectScreen.kt	›
+1	empty	app/src/main/java/tv/own/owntv/soso/live/DirectViewModel.kt	\0
+1	technical	app/src/main/java/tv/own/owntv/soso/ui/SosoIcons.kt	M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13M15.5 15.5L21 21
+1	technical	app/src/main/java/tv/own/owntv/soso/ui/SosoIcons.kt	M12 2.5l2.9 6.2 6.8 .8-5 4.6 1.3 6.7-6-3.3-6 3.3 1.3-6.7-5-4.6 6.8-.8z
+1	technical	app/src/main/java/tv/own/owntv/soso/ui/SosoIcons.kt	M12 3a6 7 0 0 1 6 7c0 3-3 6-6 6s-6-3-6-6a6 7 0 0 1 6-7M12 16l-1.5 2h3zM12 18c0 2-2 1.5-2 4
+1	technical	app/src/main/java/tv/own/owntv/soso/ui/SosoIcons.kt	M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 8l3.8 2.8-1.4 4.4H9.6l-1.4-4.4zM12 3v5M20.6 9.5l-4.8 1.3M17 19.5l-2.6-4.3M7 19.5l2.6-4.3M3.4 9.5l4.8 1.3
+1	technical	app/src/main/java/tv/own/owntv/soso/ui/SosoIcons.kt	M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18
+1	technical	app/src/main/java/tv/own/owntv/soso/ui/SosoIcons.kt	M12 3l9 5-9 5-9-5zM3 12.5l9 5 9-5M3 17l9 5 9-5
+1	technical	app/src/main/java/tv/own/owntv/soso/ui/SosoIcons.kt	M20 14A8.5 8.5 0 1 1 10 4a7 7 0 0 0 10 10M17 4v4M15 6h4
+1	technical	app/src/main/java/tv/own/owntv/soso/ui/SosoIcons.kt	M3 9h18v11H3zM3 9l1-4 17-2v3L3 9M8 5l2 3M14 4l2 3
+1	technical	app/src/main/java/tv/own/owntv/soso/ui/SosoIcons.kt	M4 5h13v14H4zM17 9h3v8a2 2 0 0 1-3 2M7 9h7M7 12h7M7 15h4
+1	technical	app/src/main/java/tv/own/owntv/soso/ui/SosoIcons.kt	M4 7h16v11H4zM8 3l4 4 4-4M9 21h6
+1	technical	app/src/main/java/tv/own/owntv/soso/ui/SosoIcons.kt	M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4
+1	technical	app/src/main/java/tv/own/owntv/soso/ui/SosoIcons.kt	M7 3h14v11H7zM3 8v11h14M12 6v5l4-2.5z
+1	technical	app/src/main/java/tv/own/owntv/soso/ui/SosoIcons.kt	M9 18V5l11-2v13M9 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0M20 16a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0
+1	technical	app/src/main/java/tv/own/owntv/soso/ui/SosoIcons.kt	M9 4a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7M2.5 20c0-4 3-6 6.5-6s6.5 2 6.5 6M16 4.5a3.2 3.2 0 0 1 0 6.2M18 14.5c2.3 .8 3.5 2.7 3.5 5.5
 1	file-path	app/src/main/java/tv/own/owntv/ui/components/BackgroundImageChooserDialog.kt	background_${System.currentTimeMillis()}.$ext
 1	file-path	app/src/main/java/tv/own/owntv/ui/components/BackgroundImageChooserDialog.kt	png
 1	log	app/src/main/java/tv/own/owntv/ui/components/BackgroundPicture.kt	BgImage

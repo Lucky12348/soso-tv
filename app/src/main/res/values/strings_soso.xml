@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="soso_brand_first">soso</string>
+    <string name="soso_brand_second">\u0020tv</string>
+
+    <string name="soso_home_direct">Direct</string>
+    <string name="soso_home_movies">Films</string>
+    <string name="soso_home_series">Séries</string>
+    <string name="soso_home_search">Recherche</string>
+    <string name="soso_home_profiles">Profils</string>
+    <string name="soso_home_settings">Réglages</string>
+    <string name="soso_home_resume">Reprendre</string>
+    <string name="soso_home_hint_menu">Gauche et droite pour choisir  ·  OK pour ouvrir  ·  Bas pour reprendre</string>
+    <string name="soso_home_hint_resume">OK pour reprendre  ·  Haut pour le menu</string>
+    <string name="soso_home_live">En direct</string>
+    <string name="soso_home_movie">Film</string>
+    <string name="soso_home_episode">Saison %1$d, épisode %2$d</string>
+
+    <string name="soso_direct_favorites">Favoris</string>
+    <string name="soso_direct_everything">Tous les bouquets</string>
+    <string name="soso_direct_everything_sub">Par région, puis par pays</string>
+    <string name="soso_direct_whole_country">Toutes les chaînes</string>
+    <string name="soso_direct_shelf_france">France</string>
+    <string name="soso_direct_shelf_news">France Info</string>
+    <string name="soso_direct_shelf_sport">France Sport</string>
+    <string name="soso_direct_shelf_cinema">Cinéma</string>
+    <string name="soso_direct_shelf_documentary">Documentaires</string>
+    <string name="soso_direct_shelf_morocco">Maroc</string>
+    <string name="soso_region_europe">Europe</string>
+    <string name="soso_region_maghreb">Maghreb</string>
+    <string name="soso_region_middle_east">Moyen-Orient</string>
+    <string name="soso_region_africa">Afrique</string>
+    <string name="soso_region_americas">Amériques</string>
+    <string name="soso_region_asia">Asie</string>
+    <string name="soso_region_themes">Par thème</string>
+    <string name="soso_country_quebec">Québec</string>
+    <string name="soso_country_ex_yugoslavia">Ex-Yougoslavie</string>
+    <string name="soso_country_kurdistan">Kurdistan</string>
+    <string name="soso_country_latin_america">Amérique latine</string>
+
+    <string name="soso_direct_loading">Je range tes chaînes…</string>
+    <string name="soso_direct_no_source">Aucune chaîne en français ou en arabe pour l\'instant. Ajoute ta source dans Réglages.</string>
+    <string name="soso_direct_no_favorite">Aucun favori pour l\'instant. Choisis une chaîne, appuie à droite, puis sur Favori.</string>
+    <string name="soso_direct_no_channel">Plus aucune chaîne ici.</string>
+    <string name="soso_direct_next">Ensuite à %1$s : %2$s</string>
+    <string name="soso_direct_no_guide">Pas de programme pour cette chaîne</string>
+    <string name="soso_direct_single_stream">Ta source n\'accepte qu\'une lecture à la fois.</string>
+    <string name="soso_direct_unavailable">Aperçu indisponible. OK pour essayer en plein écran.</string>
+    <string name="soso_direct_action_favorite">Favori</string>
+    <string name="soso_direct_action_auto">Auto</string>
+    <string name="soso_direct_action_hide">Masquer</string>
+    <string name="soso_direct_auto_quality">Auto · %1$s</string>
+    <string name="soso_direct_hint_categories">OK pour ouvrir  ·  Retour pour revenir en arrière</string>
+    <string name="soso_direct_hint_channels">OK plein écran  ·  Droite pour favori et qualité  ·  Retour aux catégories</string>
+    <string name="soso_direct_hint_actions">OK pour choisir  ·  Gauche pour revenir aux chaînes</string>
+
+    <string name="soso_quality_uhd">4K</string>
+    <string name="soso_quality_fhd">Full HD</string>
+    <string name="soso_quality_hd">HD</string>
+    <string name="soso_quality_sd">SD</string>
+    <string name="soso_quality_8k">8K</string>
+    <string name="soso_quality_unknown">Standard</string>
+    <string name="soso_quality_light">%1$s léger</string>
+    <string name="soso_quality_backup">%1$s secours</string>
+</resources>

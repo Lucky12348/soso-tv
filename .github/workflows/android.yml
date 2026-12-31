@@ -67,6 +67,7 @@ jobs:
       - name: Vérifier que l'appli démarre
         env:
           X86_SRC: dist/soso-tv-emulateur.apk
+          SHOTS: captures
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 30
@@ -74,7 +75,15 @@ jobs:
           target: google_apis
           profile: pixel_2
           disable-animations: true
-          script: bash tools/ci/start_check.sh
+          script: |
+            bash tools/ci/start_check.sh
+            bash tools/ci/screens.sh
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: captures
+          path: captures/*.png
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
