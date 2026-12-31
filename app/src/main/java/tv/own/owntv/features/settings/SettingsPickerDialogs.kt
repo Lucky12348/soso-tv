@@ -75,8 +75,7 @@ internal fun PickerDialog(
                 query = query,
                 onQueryChange = { query = it },
                 placeholder = stringResource(R.string.common_search_hint),
-                modifier = Modifier.fillMaxWidth(),
-                fieldModifier = Modifier.focusRequester(searchFr),
+                modifier = Modifier.fillMaxWidth().focusRequester(searchFr),
                 height = 56.mpx,
                 radius = 18.mpx,
             )

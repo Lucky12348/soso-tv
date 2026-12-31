@@ -38,7 +38,6 @@ import tv.own.owntv.R
 fun DatabaseRecoveryScreen(
     message: String?,
     onRetry: () -> Unit,
-    onGoBack: (() -> Unit)?,
     onResetData: () -> Unit,
 ) {
     var confirmingReset by remember { mutableStateOf(false) }
@@ -61,11 +60,6 @@ fun DatabaseRecoveryScreen(
             }
             Button(onClick = onRetry, modifier = Modifier.focusRequester(focus).focusable()) {
                 Text(stringResource(R.string.recovery_retry))
-            }
-            if (onGoBack != null) {
-                Button(onClick = onGoBack) {
-                    Text(stringResource(R.string.goback_title))
-                }
             }
             Text(
                 stringResource(R.string.recovery_backup_hint),

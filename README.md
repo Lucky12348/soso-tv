@@ -22,8 +22,8 @@ liste de tes chaînes.
 
 ## Origine et licence
 
-soso tv est une version modifiée d'[OwnTV](https://github.com/ahXN00/OwnTV) (commit
-`0600303`), commencée le 31 décembre 2026. Elle utilise aussi
+soso tv est une version modifiée d'[OwnTV](https://github.com/ahXN00/OwnTV) (version
+5.2.3), commencée le 31 décembre 2026. Elle utilise aussi
 [OwnTV_Core](https://github.com/ahXN00/OwnTV_Core). soso tv n'est pas liée à leur auteur.
 
 Le tout est sous licence [GPLv3](LICENSE). Le README d'origine est dans
