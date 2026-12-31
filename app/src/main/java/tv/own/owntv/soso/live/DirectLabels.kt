@@ -3,7 +3,6 @@ package tv.own.owntv.soso.live
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import java.util.Locale
 import tv.own.owntv.R
@@ -124,9 +123,9 @@ private fun nameOf(country: Country): String = when (country) {
     Country.EX_YUGOSLAVIA -> stringResource(R.string.soso_country_ex_yugoslavia)
     Country.KURDISTAN -> stringResource(R.string.soso_country_kurdistan)
     Country.LATIN_AMERICA -> stringResource(R.string.soso_country_latin_america)
-    // The system knows the other names in every language.
+    // The system knows the other names; in French, like the rest of these screens.
     else -> Locale.Builder().setRegion(country.iso.uppercase(Locale.ROOT)).build()
-        .getDisplayCountry(LocalConfiguration.current.locales[0])
+        .getDisplayCountry(Locale.FRENCH)
 }
 
 @StringRes

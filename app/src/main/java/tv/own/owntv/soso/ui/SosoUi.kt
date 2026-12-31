@@ -93,7 +93,7 @@ fun Line(text: String, size: Double, modifier: Modifier = Modifier, weight: Int 
 
 /** The whole screen: ground, picture behind, name and time above, a line of help below. */
 @Composable
-fun SosoScreen(title: String, profile: String, hint: String, modifier: Modifier = Modifier, behind: @Composable BoxScope.() -> Unit = {}, content: @Composable BoxScope.() -> Unit) {
+fun SosoScreen(title: String, profile: String, hint: String, modifier: Modifier = Modifier, hintAtStart: Boolean = false, behind: @Composable BoxScope.() -> Unit = {}, content: @Composable BoxScope.() -> Unit) {
     BoxWithConstraints(modifier.fillMaxSize().background(SosoColors.Ground)) {
         CompositionLocalProvider(LocalUnit provides maxWidth / 100) {
             Box(Modifier.fillMaxSize()) {
@@ -106,7 +106,7 @@ fun SosoScreen(title: String, profile: String, hint: String, modifier: Modifier 
                     Line(clockText(rememberNow()), 2.3, weight = 500)
                 }
                 content()
-                Line(hint, 1.25, Modifier.align(Alignment.BottomCenter).padding(bottom = u(1)), color = SosoColors.Soft)
+                Line(hint, 1.25, Modifier.align(if (hintAtStart) Alignment.BottomStart else Alignment.BottomCenter).padding(start = u(if (hintAtStart) 4.8 else 0.0), bottom = u(1)), color = SosoColors.Soft)
             }
         }
     }

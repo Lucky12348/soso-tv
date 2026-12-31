@@ -50,9 +50,9 @@
     <string name="soso_direct_action_auto">Auto</string>
     <string name="soso_direct_action_hide">Masquer</string>
     <string name="soso_direct_auto_quality">Auto · %1$s</string>
-    <string name="soso_direct_hint_categories">OK pour ouvrir  ·  Retour pour revenir en arrière</string>
-    <string name="soso_direct_hint_channels">OK plein écran  ·  Droite pour favori et qualité  ·  Retour aux catégories</string>
-    <string name="soso_direct_hint_actions">OK pour choisir  ·  Gauche pour revenir aux chaînes</string>
+    <string name="soso_direct_hint_categories">OK pour ouvrir  ·  Retour en arrière</string>
+    <string name="soso_direct_hint_channels">OK plein écran  ·  Droite pour les options</string>
+    <string name="soso_direct_hint_actions">OK pour choisir  ·  Retour aux chaînes</string>
 
     <string name="soso_quality_uhd">4K</string>
     <string name="soso_quality_fhd">Full HD</string>

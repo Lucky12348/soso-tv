@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredWidthIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -190,6 +191,12 @@ fun DirectScreen(
 
 private fun XtEpgEntry.programme() = Programme(title, startMs, stopMs)
 
+/**
+ * Whether focus arriving on a line means something. When lines are replaced, focus lands for a moment on whichever is
+ * left, and that must not become the line to come back to.
+ */
+private class Settled(var on: Boolean = false)
+
 /** The page without its data sources, so that it can be drawn with sample channels. */
 @Composable
 fun DirectContent(
@@ -209,6 +216,7 @@ fun DirectContent(
     video: @Composable BoxScope.() -> Unit = {},
 ) {
     val listFocus = remember { FocusRequester() }
+    val settled = remember { Settled() }
     val actionFocus = remember { FocusRequester() }
     var inActions by remember { mutableStateOf(false) }
     val onChannels = state.page is DirectPage.Channels
@@ -227,9 +235,10 @@ fun DirectContent(
             },
         ),
         modifier = modifier,
+        hintAtStart = true,
     ) {
         Box(Modifier.offset(x = u(4), y = u(8.2)).width(u(36)).height(u(43.8))) {
-            DirectList(state, versions, favorites, playing, lineOf, actions, listFocus, actionFocus, playingId, restoreFocus, onRestored)
+            DirectList(state, versions, favorites, playing, lineOf, actions, listFocus, settled, actionFocus, playingId, restoreFocus, onRestored)
         }
         if (shown != null) {
             Column(Modifier.offset(x = u(43), y = u(8.2)).width(u(53))) {
@@ -238,6 +247,11 @@ fun DirectContent(
                     Actions(
                         shown.group, versions, favorites, actions, actionFocus,
                         onLeave = { listFocus.requestFocus() },
+                        onHide = {
+                            listFocus.requestFocus()
+                            settled.on = false
+                            actions.hide(shown.group)
+                        },
                         modifier = Modifier.padding(top = u(1.3)).onFocusChanged { inActions = it.hasFocus },
                     )
                 }
@@ -255,6 +269,7 @@ private fun DirectList(
     lineOf: (DirectPage) -> Int,
     actions: DirectActions,
     listFocus: FocusRequester,
+    settled: Settled,
     actionFocus: FocusRequester,
     playingId: Long?,
     restoreFocus: Boolean,
@@ -264,7 +279,16 @@ private fun DirectList(
     val size = if (page is DirectPage.Channels) state.channels.size else state.choices.size
     val listState = rememberLazyListState()
     // The line that takes focus when focus comes back to the list.
-    var line by remember(page) { mutableIntStateOf(lineOf(page)) }
+    var line by remember(page) {
+        settled.on = false
+        mutableIntStateOf(lineOf(page))
+    }
+    // The focus may already be there, in which case the line itself says nothing.
+    fun landed() {
+        settled.on = true
+        actions.rememberLine(page, line)
+        if (page is DirectPage.Channels) state.channels.getOrNull(line)?.let(actions.focused)
+    }
 
     if (size == 0) {
         // Keeps the focus while there is nothing to put it on, so that Back still works.
@@ -290,13 +314,15 @@ private fun DirectList(
         line = (if (zapped >= 0) zapped else line).coerceIn(0, size - 1)
         listState.scrollToItem((line - 3).coerceAtLeast(0))
         requestFocusRetrying(listFocus)
+        landed()
         if (restoreFocus) onRestored()
     }
     // A hidden channel takes its line with it.
     LaunchedEffect(size) {
-        if (line >= size) {
-            line = size - 1
+        if (line >= size || !settled.on) {
+            line = line.coerceAtMost(size - 1)
             requestFocusRetrying(listFocus)
+            landed()
         }
     }
 
@@ -314,6 +340,7 @@ private fun DirectList(
         state = listState,
         verticalArrangement = Arrangement.spacedBy(u(0.3)),
         modifier = Modifier.fillMaxSize().onPreviewKeyEvent { e ->
+            if (e.key == Key.DirectionUp || e.key == Key.DirectionDown) settled.on = true
             when (e.key) {
                 Key.DirectionLeft -> {
                     if (e.type == KeyEventType.KeyDown && page != DirectPage.First) actions.back()
@@ -335,7 +362,7 @@ private fun DirectList(
                 DirectLine(
                     selected = i == line,
                     focus = listFocus,
-                    onFocused = { line = i; actions.rememberLine(page, i); actions.focused(group) },
+                    onFocused = { if (settled.on) { line = i; actions.rememberLine(page, i); actions.focused(group) } },
                     onClick = { actions.watch(group) },
                 ) {
                     ChannelLogoTile(
@@ -353,7 +380,7 @@ private fun DirectList(
                 DirectLine(
                     selected = i == line,
                     focus = listFocus,
-                    onFocused = { line = i; actions.rememberLine(page, i) },
+                    onFocused = { if (settled.on) { line = i; actions.rememberLine(page, i) } },
                     onClick = { actions.open(choice.row.opens, i) },
                 ) {
                     Art(artOf(choice.row))
@@ -405,6 +432,7 @@ private fun Art(art: DirectArt) {
 
 /** What stands for a missing logo: a short name whole, else its initials and numbers. */
 private fun monogram(name: String): String {
+    if (name.any { it in '\u0600'..'\u06FF' }) return name.substringBefore(' ').removePrefix("\u0627\u0644").take(3)
     if (name.length < 6) return name
     val words = name.split(' ').filter { it.isNotEmpty() }
     if (words.size == 1) return name.take(3)
@@ -416,7 +444,7 @@ private fun Preview(shown: Shown, versions: Map<String, Long>, onChannels: Boole
     val picked = shown.group.pick(versions)
     Box(Modifier.width(u(53)).height(u(29.8)).background(SosoColors.Panel), contentAlignment = Alignment.Center) {
         ChannelLogoTile(picked.item.displayLogoUrl, Modifier.width(u(16)).height(u(10)), fill = Color.Transparent) {
-            Line(shown.group.title, 2.6, weight = 700, color = SosoColors.Soft)
+            Line(shown.group.title, 2.6, Modifier.requiredWidthIn(max = u(46)), weight = 700, color = SosoColors.Soft)
         }
         video()
     }
@@ -458,6 +486,7 @@ private fun Actions(
     actions: DirectActions,
     focus: FocusRequester,
     onLeave: () -> Unit,
+    onHide: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     // Several categories can hold the same version: it is offered once.
@@ -470,7 +499,7 @@ private fun Actions(
             if (leaves && e.type == KeyEventType.KeyDown) onLeave()
             leaves || e.key == Key.DirectionDown
         },
-        horizontalArrangement = Arrangement.spacedBy(u(0.9)),
+        horizontalArrangement = Arrangement.spacedBy(u(0.7)),
     ) {
         item {
             val on = group.versions.any { it.item.id in favorites }
@@ -482,7 +511,7 @@ private fun Actions(
                 Chip(name, chosen == version.item.id, { at = i + 2 }) { actions.chooseVersion(group, version) }
             }
         }
-        item { Chip(stringResource(R.string.soso_direct_action_hide), false, { at = offered.size + 2 }) { onLeave(); actions.hide(group) } }
+        item { Chip(stringResource(R.string.soso_direct_action_hide), false, { at = offered.size + 2 }) { onHide() } }
     }
 }
 
@@ -496,7 +525,7 @@ private fun Chip(name: String, on: Boolean, onFocused: () -> Unit, modifier: Mod
             .background(if (focused) SosoColors.Wine else if (on) Color(0xFFE9EDF3) else SosoColors.Chip)
             .then(if (focused) Modifier.border(u(0.25), SosoColors.Gold, CircleShape) else Modifier)
             .clickable(remember { MutableInteractionSource() }, null, onClick = onClick)
-            .padding(horizontal = u(1.3)),
+            .padding(horizontal = u(1.1)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val ink = if (on && !focused) SosoColors.Ground else Color.White

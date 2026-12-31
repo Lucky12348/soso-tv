@@ -55,9 +55,9 @@ private val names = listOf(
 
 private val sampleChannels: Map<Long, List<ChannelEntity>> = names.indices.associate { c ->
     val versions = listOf(" 4K", " FHD ◉", " HEVC", " HD", " SD")
-    (c + 1L) to (1..12).flatMap { n ->
+    (c + 1L) to (1..5 + c * 7 % 11).flatMap { n ->
         versions.take(1 + (n + c) % 5).mapIndexed { v, suffix ->
-            ChannelEntity(id = c * 1000L + n * 10L + v, sourceId = 1, categoryId = c + 1L, name = "FR - ${if (n == 3) "القناة الأولى" else "Chaîne exemple"} $n$suffix", streamUrl = "")
+            ChannelEntity(id = c * 1000L + n * 10L + v, sourceId = 1, categoryId = c + 1L, name = "FR - ${if (n == 3) "القناة الأولى" else "Chaîne ${'A' + c}"} $n$suffix", streamUrl = "")
         }
     }
 }
@@ -96,7 +96,7 @@ private fun SampleScreens() {
             } else groups(tree.categoriesOf(page.from))
             DirectState(page, false, channels = list)
         } else {
-            DirectState(page, false, choices = tree.rows(page).map { DirectChoice(it, groups(it.categories).size) })
+            DirectState(page, false, choices = tree.rows(page).map { DirectChoice(it, if (it.opens == DirectPage.Channels(Bouquet.Favorites)) favorites.size else groups(it.categories).size) })
         }
     }
     DirectContent(
