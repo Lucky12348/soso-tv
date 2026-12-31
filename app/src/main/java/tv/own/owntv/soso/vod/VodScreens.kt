@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.androidx.compose.koinViewModel
@@ -284,4 +285,4 @@ private fun seasonName(season: Int): String =
 
 @Composable
 private fun seasonCount(count: Int): String =
-    if (count == 1) stringResource(R.string.soso_vod_one_season) else stringResource(R.string.soso_vod_seasons, count)
+    pluralStringResource(R.plurals.soso_vod_seasons, count, count)

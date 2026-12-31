@@ -93,8 +93,10 @@
     <string name="soso_vod_camera">Filmé en salle</string>
     <string name="soso_vod_season">Saison %1$d</string>
     <string name="soso_vod_specials">Hors saison</string>
-    <string name="soso_vod_one_season">1 saison</string>
-    <string name="soso_vod_seasons">%1$d saisons</string>
+    <plurals name="soso_vod_seasons">
+        <item quantity="one">%1$d saison</item>
+        <item quantity="other">%1$d saisons</item>
+    </plurals>
     <string name="soso_vod_episode">Épisode %1$d</string>
     <string name="soso_vod_seen">Déjà vu</string>
     <string name="soso_vod_episodes_loading">Je cherche les épisodes…</string>

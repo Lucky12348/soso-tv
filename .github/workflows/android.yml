@@ -2,6 +2,9 @@ name: Appli Android
 
 on:
   push:
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
   workflow_dispatch:
 
 permissions:
