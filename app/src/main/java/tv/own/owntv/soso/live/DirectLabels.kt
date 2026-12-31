@@ -31,7 +31,7 @@ fun titleOf(page: DirectPage): String = when (page) {
     is DirectPage.InCountry -> nameOf(page.country)
     is DirectPage.Channels -> when (val from = page.from) {
         Bouquet.Favorites -> stringResource(R.string.soso_direct_favorites)
-        is Bouquet.OnShelf -> stringResource(nameOf(from.shelf))
+        is Bouquet.OnShelf -> nameOf(from.shelf)
         is Bouquet.Whole -> nameOf(from.country)
         is Bouquet.Category -> from.name
     }
@@ -62,15 +62,17 @@ fun artOf(row: DirectRow): DirectArt = when (val page = row.opens) {
     is DirectPage.InCountry -> DirectArt.Picture(flagOf(page.country))
     is DirectPage.Channels -> when (val from = page.from) {
         Bouquet.Favorites -> DirectArt.Drawing(SosoIcon.STAR)
-        is Bouquet.OnShelf -> when (from.shelf) {
-            Shelf.FRANCE, Shelf.FRANCE_NEWS, Shelf.MOROCCO -> DirectArt.Picture(flagOf(from.shelf.country))
-            Shelf.FRANCE_SPORT -> DirectArt.Drawing(SosoIcon.BALL)
-            Shelf.CINEMA -> DirectArt.Drawing(SosoIcon.FILM)
-            Shelf.DOCUMENTARY -> DirectArt.Drawing(SosoIcon.GLOBE)
-        }
+        is Bouquet.OnShelf -> artOf(from.shelf)
         is Bouquet.Whole -> DirectArt.Picture(flagOf(from.country))
         is Bouquet.Category -> DirectArt.Drawing(drawingOf(CategorySorter.live(from.name).theme))
     }
+}
+
+fun artOf(shelf: Shelf): DirectArt {
+    val country = shelf.country
+    val theme = shelf.theme
+    return if (country != null && (theme == null || theme == Theme.GENERAL || theme == Theme.NEWS)) DirectArt.Picture(flagOf(country))
+    else DirectArt.Drawing(drawingOf(theme ?: Theme.GENERAL))
 }
 
 private fun drawingOf(theme: Theme): SosoIcon = when (theme) {
@@ -85,14 +87,22 @@ private fun drawingOf(theme: Theme): SosoIcon = when (theme) {
     Theme.GENERAL, Theme.REGIONAL, Theme.OTHER -> SosoIcon.TV
 }
 
-@StringRes
-private fun nameOf(shelf: Shelf): Int = when (shelf) {
-    Shelf.FRANCE -> R.string.soso_direct_shelf_france
-    Shelf.FRANCE_NEWS -> R.string.soso_direct_shelf_news
-    Shelf.FRANCE_SPORT -> R.string.soso_direct_shelf_sport
-    Shelf.CINEMA -> R.string.soso_direct_shelf_cinema
-    Shelf.DOCUMENTARY -> R.string.soso_direct_shelf_documentary
-    Shelf.MOROCCO -> R.string.soso_direct_shelf_morocco
+@Composable
+fun nameOf(shelf: Shelf): String = when (shelf) {
+    Shelf.FRANCE -> stringResource(R.string.soso_direct_shelf_france)
+    Shelf.FRANCE_NEWS -> stringResource(R.string.soso_direct_shelf_news)
+    Shelf.FRANCE_SPORT -> stringResource(R.string.soso_direct_shelf_sport)
+    Shelf.CINEMA -> stringResource(R.string.soso_direct_shelf_cinema)
+    Shelf.DOCUMENTARY -> stringResource(R.string.soso_direct_shelf_documentary)
+    Shelf.FRANCE_KIDS -> stringResource(R.string.soso_direct_shelf_kids)
+    Shelf.FRANCE_ENTERTAINMENT -> stringResource(R.string.soso_direct_shelf_entertainment)
+    Shelf.MOROCCO -> stringResource(R.string.soso_direct_shelf_morocco)
+    Shelf.ARAB_NEWS -> stringResource(R.string.soso_direct_shelf_arab_news)
+    Shelf.ARAB_SPORT -> stringResource(R.string.soso_direct_shelf_arab_sport)
+    Shelf.ARAB_KIDS -> stringResource(R.string.soso_direct_shelf_arab_kids)
+    Shelf.ARAB_RELIGION -> stringResource(R.string.soso_direct_shelf_arab_religion)
+    Shelf.ALGERIA, Shelf.TUNISIA, Shelf.EGYPT, Shelf.LEBANON, Shelf.BELGIUM, Shelf.SWITZERLAND, Shelf.QUEBEC, Shelf.SENEGAL ->
+        shelf.country?.let { nameOf(it) }.orEmpty()
 }
 
 @StringRes

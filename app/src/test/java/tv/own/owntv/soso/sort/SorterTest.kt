@@ -51,7 +51,7 @@ class SorterTest {
             listOf("FR - UNE 4K", "FR - UNE FHD ◉", "FR - UNE FHD [BK]", "FR - UNE HD", "FR - UNE SD", "FR - UNE 8K"),
             groups.first().versions.map { it.item },
         )
-        assertEquals("FR - UNE HD", ChannelSorter.group(names, preferred = Quality.HD) { it }.first().versions.first().item)
+        assertEquals("FR - UNE HD", ChannelSorter.group(names) { it }.first().upTo(TopQuality.HD).versions.first().item)
         assertEquals(names.size, ChannelSorter.group(names, merge = false) { it }.size)
     }
 

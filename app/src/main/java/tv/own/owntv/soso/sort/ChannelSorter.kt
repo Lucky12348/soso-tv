@@ -69,16 +69,15 @@ object ChannelSorter {
 
     /**
      * One group for each channel, in the provider's order. [merge] off gives each version its own line.
-     * [preferred] goes first where the channel has it.
      */
-    fun <T> group(items: List<T>, merge: Boolean = true, preferred: Quality? = null, name: (T) -> String): List<ChannelGroup<T>> {
+    fun <T> group(items: List<T>, merge: Boolean = true, name: (T) -> String): List<ChannelGroup<T>> {
         val parsed = items.mapNotNull { item -> parse(name(item))?.let { ChannelGroup.Version(item, it) } }
         if (!merge) return parsed.mapIndexed { i, it -> ChannelGroup("$i/" + name(it.item), name(it.item).trim(), listOf(it)) }
         return parsed
             .groupBy { (it.name.country?.name ?: it.name.languages.joinToString()) + "/" + it.name.feed.orEmpty() + "/" + it.name.key.ifEmpty { it.name.title } }
             .map { (id, versions) ->
                 val sorted = versions.sortedWith(
-                    compareBy({ it.name.quality != preferred }, { it.name.quality }, { it.name.backup }, { it.name.hevc }),
+                    compareBy({ it.name.quality }, { it.name.backup }, { it.name.hevc }),
                 )
                 ChannelGroup(id, versions.first().name.title, sorted)
             }

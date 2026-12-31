@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import tv.own.owntv.core.content.AdultCategoryClassifier
 import tv.own.owntv.core.customize.CustomizationStore
@@ -40,6 +41,9 @@ import tv.own.owntv.soso.sort.DirectPage
 import tv.own.owntv.soso.sort.DirectRow
 import tv.own.owntv.soso.sort.DirectTree
 import tv.own.owntv.soso.sort.LiveCategory
+import tv.own.owntv.soso.sort.Shelf
+import tv.own.owntv.soso.sort.TopQuality
+import tv.own.owntv.soso.sort.upTo
 
 typealias LiveGroup = ChannelGroup<ChannelEntity>
 typealias LiveVersion = ChannelGroup.Version<ChannelEntity>
@@ -55,6 +59,9 @@ data class DirectState(
     val channels: List<LiveGroup> = emptyList(),
 )
 
+/** What the source sends, and what is left of it once sorted. [shelves] are the ones with channels on them. */
+data class DirectFigures(val sent: Int, val sentCategories: Int, val kept: Int, val keptCategories: Int, val shelves: List<Shelf>)
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class DirectViewModel(
     private val categoryDao: CategoryDao,
@@ -66,8 +73,8 @@ class DirectViewModel(
     private val soso: SosoSettings,
 ) : ViewModel() {
 
-    private class Library(val tree: DirectTree, val channels: Map<Long, List<ChannelEntity>>, val favorites: List<ChannelEntity>) {
-        private val counts = HashMap<Pair<List<Long>, Boolean>, Int>()
+    private class Library(val tree: DirectTree, val channels: Map<Long, List<ChannelEntity>>, val favorites: List<ChannelEntity>, val sent: Int) {
+        private val counts = java.util.concurrent.ConcurrentHashMap<Pair<List<Long>, Boolean>, Int>()
 
         /** Reading thousands of names takes time on a television: done once for each list. */
         fun count(categories: List<Long>, merge: Boolean): Int = counts.getOrPut(categories to merge) {
@@ -87,29 +94,34 @@ class DirectViewModel(
 
     private val library: Flow<Library> = activeProfileSources(settings, sourceDao).flatMapLatest { active ->
         val ids = active.liveSourceIds
-        if (ids.isEmpty()) return@flatMapLatest flowOf(Library(DirectTree(emptyList(), emptySet(), false), emptyMap(), emptyList()))
+        if (ids.isEmpty()) return@flatMapLatest flowOf(Library(DirectTree(emptyList(), emptySet(), false), emptyMap(), emptyList(), 0))
         val kids = profileDao.getById(active.profileId)?.isKids == true
         val hidden = customize.observeVisible(active.profileId, MediaType.LIVE)
         val categories = categoryDao.observe(ids, MediaType.LIVE)
         val tree = combine(categories, hidden, soso.languages) { list, custom, languages -> treeOf(list, custom, languages, kids) }
             .distinctUntilChanged { old, new -> old.categories == new.categories && old.categoryIds == new.categoryIds }
         // The counts say when channels change; while a playlist is being read they change all the time.
-        val stored = combine(tree, channelDao.observeCountsByCategory(ids)) { t, _ -> t }.paced().map { t ->
-            t to t.categoryIds.associateWith { channelDao.snapshotByCategoryManual(it, active.profileId, "", false, MAX_CHANNELS) }
+        val stored = combine(tree, channelDao.observeCountsByCategory(ids)) { t, counts -> t to counts.sumOf { it.itemCount } }.paced().map { (t, sent) ->
+            Triple(t, sent, t.categoryIds.associateWith { channelDao.snapshotByCategoryManual(it, active.profileId, "", false, MAX_CHANNELS) })
         }
         // Hiding a channel or adding a favorite does not read the channels again.
-        combine(stored, hidden, channelDao.favoritesListAlpha(active.profileId)) { (t, channels), custom, favorites ->
+        combine(stored, hidden, channelDao.favoritesListAlpha(active.profileId)) { (t, sent, channels), custom, favorites ->
             fun shown(channel: ChannelEntity) = CustomizeKeys.channel(channel) !in custom.hiddenItems
-            Library(t, channels.mapValues { (_, list) -> list.filter(::shown) }, favorites.filter { shown(it) && it.sourceId in ids })
+            Library(t, channels.mapValues { (_, list) -> list.filter(::shown) }, favorites.filter { shown(it) && it.sourceId in ids }, sent)
         }
-    }.flowOn(Dispatchers.Default)
+    }.flowOn(Dispatchers.Default).shareIn(viewModelScope, SharingStarted.WhileSubscribed(60_000), replay = 1)
 
-    val state: StateFlow<DirectState> = combine(library, _stack, soso.merge) { lib, stack, merge ->
+    /** Null until the first read of the channels ends. */
+    val figures: StateFlow<DirectFigures?> = combine(library, soso.merge) { lib, merge ->
+        DirectFigures(lib.sent, lib.tree.categories.size, lib.count(lib.tree.categoryIds, merge), lib.tree.categoryIds.size, lib.tree.shelves())
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    val state: StateFlow<DirectState> = combine(library, _stack, soso.merge, soso.shelves, soso.quality) { lib, stack, merge, shelves, quality ->
         val page = stack.last()
         if (page is DirectPage.Channels) {
-            DirectState(page, loading = false, channels = groups(lib, page.from, merge))
+            DirectState(page, loading = false, channels = groups(lib, page.from, merge, quality))
         } else {
-            val choices = lib.tree.rows(page).map { row -> DirectChoice(row, count(lib, row, merge)) }
+            val choices = lib.tree.rows(page, shelves).map { row -> DirectChoice(row, count(lib, row, merge)) }
                 // A list that holds only empty event slots today is no use to anyone.
                 .filter { it.count > 0 || it.row.opens == DirectPage.Channels(Bouquet.Favorites) }
             DirectState(page, loading = false, choices = choices)
@@ -142,9 +154,9 @@ class DirectViewModel(
         return DirectTree(categories.filter { it.id !in hidden }.map { LiveCategory(it.id, it.name) }, languages, kids)
     }
 
-    private fun groups(lib: Library, bouquet: Bouquet, merge: Boolean): List<LiveGroup> {
+    private fun groups(lib: Library, bouquet: Bouquet, merge: Boolean, quality: TopQuality): List<LiveGroup> {
         val channels = if (bouquet == Bouquet.Favorites) lib.favorites else lib.tree.categoriesOf(bouquet).flatMap { lib.channels[it].orEmpty() }
-        return ChannelSorter.group(channels, merge) { it.name }
+        return ChannelSorter.group(channels, merge) { it.name }.map { it.upTo(quality) }
     }
 
     private fun count(lib: Library, row: DirectRow, merge: Boolean): Int =

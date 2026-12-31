@@ -244,6 +244,12 @@ fun OwnTVShell(
     val sportsMatchRequests = koinInject<tv.own.owntv.features.sports.SportsPlayback>()
     // More › Settings opens Settings at a group, or with its search open.
     var settingsStart by remember { mutableStateOf<tv.own.owntv.features.shell.components.SettingsStart?>(null) }
+    // The settings of soso tv come first; the sources and OwnTV's own settings open from them.
+    val sosoSettingsPlace = remember { tv.own.owntv.soso.settings.SettingsPlace() }
+    var settingsPage by remember { mutableStateOf(tv.own.owntv.soso.settings.SettingsPage.SOSO) }
+    LaunchedEffect(selectedSection) { if (selectedSection != MainSection.SETTINGS) settingsPage = tv.own.owntv.soso.settings.SettingsPage.SOSO }
+    // Asked to open at a given place, the full settings show at once.
+    val shownSettings = if (settingsStart != null || openEpgAdd || openSourceAdd) tv.own.owntv.soso.settings.SettingsPage.OTHERS else settingsPage
     // The playlist pill's place on screen, where the playlist menu redraws it above its scrim.
     var playlistPillBounds by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
     var miniHasFocus by remember { mutableStateOf(false) }
@@ -1049,7 +1055,8 @@ fun OwnTVShell(
 
     // The screens of soso tv fill the whole television: no rail, no status pills.
     val sosoSection = selectedSection == MainSection.HOME || selectedSection == MainSection.LIVE_TV ||
-        selectedSection == MainSection.MOVIES || selectedSection == MainSection.SERIES
+        selectedSection == MainSection.MOVIES || selectedSection == MainSection.SERIES ||
+        (selectedSection == MainSection.SETTINGS && shownSettings == tv.own.owntv.soso.settings.SettingsPage.SOSO)
     BackHandler {
         when {
             // Back shrinks the music player to the top bar, or stops the music, as the user chose.
@@ -1064,6 +1071,7 @@ fun OwnTVShell(
             // the first press: the fallback below simply moved focus to the rail and nothing else
             // happened. Handled here as well so the answer is the same whichever handler fires; a
             // sub-screen of Settings still wins, because its handler is composed deeper than this.
+            selectedSection == MainSection.SETTINGS && settingsPage != tv.own.owntv.soso.settings.SettingsPage.SOSO -> settingsPage = tv.own.owntv.soso.settings.SettingsPage.SOSO
             selectedSection == MainSection.SETTINGS -> onSelectSection(MainSection.HOME)
             // Reached from a Search result: Back returns to Search once, its query, tab and row kept.
             searchReturn == selectedSection && focusedLayer != ShellLayer.SIDEBAR -> returnToSearch()
@@ -1343,22 +1351,27 @@ fun OwnTVShell(
                                 .focusGroup(),
                         )
 
-                        selectedSection == MainSection.SETTINGS -> tv.own.owntv.features.settings.lock.SettingsPinGate(onDismiss = { settingsStart = null; openEpgAdd = false; openSourceAdd = false; restoreFocus = true; onSelectSection(shellVm.sectionToLeaveLockedSettings()) }) { SettingsScreen(
+                        selectedSection == MainSection.SETTINGS -> tv.own.owntv.features.settings.lock.SettingsPinGate(onDismiss = { settingsStart = null; openEpgAdd = false; openSourceAdd = false; restoreFocus = true; onSelectSection(shellVm.sectionToLeaveLockedSettings()) }) { tv.own.owntv.soso.settings.SettingsPages(
+                            page = shownSettings,
+                            place = sosoSettingsPlace,
+                            profileName = profileName,
+                            onPage = { settingsPage = it },
+                            onFocused = { focusedLayer = ShellLayer.CONTENT },
+                            onLeave = { onSelectSection(MainSection.HOME) },
+                        ) { SettingsScreen(
                             themeMode = themeMode,
                             uiZoomPercent = uiZoomPercent,
                             onSetZoom = onSetZoom,
                             fontCustomization = fontCustomization,
                             onSetFontCustomization = onSetFontCustomization,
                             onOpenPlaylist = {},
-                            // Settings is reached through More now, so Back out of its root goes
-                            // back there rather than to the rail — one level out, not two.
-                            onBack = { onSelectSection(MainSection.HOME) },
+                            onBack = { settingsPage = tv.own.owntv.soso.settings.SettingsPage.SOSO },
                             openEpgAdd = openEpgAdd,
-                            onEpgAddConsumed = { openEpgAdd = false },
+                            onEpgAddConsumed = { settingsPage = tv.own.owntv.soso.settings.SettingsPage.OTHERS; openEpgAdd = false },
                             openSourceAdd = openSourceAdd,
-                            onSourceAddConsumed = { openSourceAdd = false },
+                            onSourceAddConsumed = { settingsPage = tv.own.owntv.soso.settings.SettingsPage.OTHERS; openSourceAdd = false },
                             start = settingsStart,
-                            onStartConsumed = { settingsStart = null },
+                            onStartConsumed = { settingsPage = tv.own.owntv.soso.settings.SettingsPage.OTHERS; settingsStart = null },
                             onOpenSportsTeam = { t ->
                                 sportsMatchRequests.pendingTeam.value = t
                                 onSelectSection(MainSection.SPORTS)
@@ -1367,7 +1380,7 @@ fun OwnTVShell(
                                 .fillMaxSize()
                                 .onFocusChanged { if (it.hasFocus) focusedLayer = ShellLayer.CONTENT }
                                 .focusGroup(),
-                        ) }
+                        ) } }
 
                         selectedSection == MainSection.HOME -> tv.own.owntv.soso.home.SosoHomeScreen(
                             vm = homeVm,

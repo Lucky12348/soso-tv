@@ -23,6 +23,7 @@ import tv.own.owntv.features.series.SeriesViewModel
 import tv.own.owntv.soso.sort.VodGroup
 import tv.own.owntv.soso.sort.VodVersion
 import tv.own.owntv.soso.sort.episodeTitle
+import tv.own.owntv.soso.sort.upTo
 import tv.own.owntv.soso.ui.clockLength
 
 /** Less than this and the film starts again from the beginning. */
@@ -62,7 +63,8 @@ fun FilmsScreen(
         return
     }
 
-    val group = page.group
+    val quality by vm.quality.collectAsStateWithLifecycle()
+    val group = remember(page, quality) { page.group.upTo(quality) }
     val versions by vm.versions.collectAsStateWithLifecycle()
     val picked = group.pick(versions)
     var read by remember(picked.id) { mutableStateOf<MovieEntity?>(null) }
@@ -146,7 +148,8 @@ fun SeriesListScreen(
         return
     }
 
-    val group = page.group
+    val quality by vm.quality.collectAsStateWithLifecycle()
+    val group = remember(page, quality) { page.group.upTo(quality) }
     val versions by vm.versions.collectAsStateWithLifecycle()
     val picked = group.pick(versions)
     var show by remember(picked.id) { mutableStateOf<SeriesEntity?>(null) }

@@ -38,6 +38,7 @@ import tv.own.owntv.core.model.MediaType
 import tv.own.owntv.core.repository.activeProfileSources
 import tv.own.owntv.core.settings.SettingsRepository
 import tv.own.owntv.soso.SosoSettings
+import tv.own.owntv.soso.sort.TopQuality
 import tv.own.owntv.soso.sort.VodCategory
 import tv.own.owntv.soso.sort.VodGroup
 import tv.own.owntv.soso.sort.VodItem
@@ -98,6 +99,8 @@ class VodViewModel(
 
     /** The version chosen by hand for a title. */
     val versions: StateFlow<Map<String, Long>> = soso.versions
+
+    val quality: StateFlow<TopQuality> = soso.quality
 
     fun chooseVersion(key: String, id: Long?) = soso.chooseVersion(key, id)
 

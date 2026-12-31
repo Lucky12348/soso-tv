@@ -25,15 +25,21 @@ import tv.own.owntv.soso.home.ResumeKind
 import tv.own.owntv.soso.live.DirectActions
 import tv.own.owntv.soso.live.DirectChoice
 import tv.own.owntv.soso.live.DirectContent
+import tv.own.owntv.soso.live.DirectFigures
 import tv.own.owntv.soso.live.DirectState
 import tv.own.owntv.soso.live.LiveGroup
 import tv.own.owntv.soso.live.Programme
 import tv.own.owntv.soso.live.Shown
+import tv.own.owntv.soso.settings.Choices
+import tv.own.owntv.soso.settings.SettingsActions
+import tv.own.owntv.soso.settings.SettingsContent
+import tv.own.owntv.soso.settings.SettingsPlace
 import tv.own.owntv.soso.sort.Bouquet
 import tv.own.owntv.soso.sort.ChannelSorter
 import tv.own.owntv.soso.sort.DirectPage
 import tv.own.owntv.soso.sort.DirectTree
 import tv.own.owntv.soso.sort.LiveCategory
+import tv.own.owntv.soso.sort.TopQuality
 import tv.own.owntv.soso.sort.VodCategory
 import tv.own.owntv.soso.sort.VodGroup
 import tv.own.owntv.soso.sort.VodItem
@@ -84,6 +90,11 @@ private fun SampleScreens() {
     var direct by remember { mutableStateOf(false) }
     var vod by remember { mutableStateOf<HomeDoor?>(null) }
     val place = remember { HomePlace() }
+    var inSettings by remember { mutableStateOf(false) }
+    if (inSettings) {
+        SampleSettings(tree, onLeave = { inSettings = false })
+        return
+    }
     val now = System.currentTimeMillis()
 
     vod?.let { door ->
@@ -99,7 +110,7 @@ private fun SampleScreens() {
                 ResumeCard("4", "Chaîne exemple 2", ResumeKind.Live, null, null, null) {},
             )
         }
-        HomeContent(place, "Poupou", cards, onOpen = { if (it == HomeDoor.DIRECT) direct = true else if (it == HomeDoor.MOVIES || it == HomeDoor.SERIES) vod = it }, onExit = {}, modifier = Modifier.fillMaxSize())
+        HomeContent(place, "Poupou", cards, onOpen = { if (it == HomeDoor.DIRECT) direct = true else if (it == HomeDoor.MOVIES || it == HomeDoor.SERIES) vod = it else if (it == HomeDoor.SETTINGS) inSettings = true }, onExit = {}, modifier = Modifier.fillMaxSize())
         return
     }
 
@@ -136,6 +147,25 @@ private fun SampleScreens() {
             listed = {},
         ),
         modifier = Modifier.fillMaxSize(),
+    )
+}
+
+@Composable
+private fun SampleSettings(tree: DirectTree, onLeave: () -> Unit) {
+    var choices by remember { mutableStateOf(Choices(setOf("fr", "ar"), source = "Exemple", hidden = 3)) }
+    val figures = DirectFigures(28_830, 400, if (choices.merge) 3_400 else 7_900, 79, tree.shelves())
+    fun <T> Set<T>.toggle(item: T) = if (item in this) this - item else this + item
+    SettingsContent(
+        "Poupou", choices, figures, remember { SettingsPlace() },
+        SettingsActions(
+            language = { choices = choices.copy(languages = choices.languages.toggle(it)) },
+            merge = { choices = choices.copy(merge = !choices.merge) },
+            shelf = { choices = choices.copy(shelves = choices.shelves.toggle(it)) },
+            quality = { choices = choices.copy(quality = TopQuality.entries[(choices.quality.ordinal + 1) % 3]) },
+            showHidden = { choices = choices.copy(hidden = 0) },
+            sources = {}, others = {}, leave = onLeave,
+        ),
+        Modifier.fillMaxSize(),
     )
 }
 

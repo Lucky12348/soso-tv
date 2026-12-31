@@ -1,13 +1,35 @@
 package tv.own.owntv.soso.sort
 
-/** The categories on the first page of Direct, in this order. */
-enum class Shelf(val country: Country, val theme: Theme) {
-    FRANCE(Country.FRANCE, Theme.GENERAL),
-    FRANCE_NEWS(Country.FRANCE, Theme.NEWS),
-    FRANCE_SPORT(Country.FRANCE, Theme.SPORT),
-    CINEMA(Country.FRANCE, Theme.CINEMA),
-    DOCUMENTARY(Country.FRANCE, Theme.DOCUMENTARY),
-    MOROCCO(Country.MOROCCO, Theme.GENERAL),
+/**
+ * What the first page of Direct can show, in this order: the [usual] ones until the settings say otherwise.
+ * Without a [theme], everything of the country; without a [country], what is made for the whole Arab world.
+ */
+enum class Shelf(val country: Country?, val theme: Theme?, val usual: Boolean = false) {
+    FRANCE(Country.FRANCE, Theme.GENERAL, usual = true),
+    FRANCE_NEWS(Country.FRANCE, Theme.NEWS, usual = true),
+    FRANCE_SPORT(Country.FRANCE, Theme.SPORT, usual = true),
+    CINEMA(Country.FRANCE, Theme.CINEMA, usual = true),
+    DOCUMENTARY(Country.FRANCE, Theme.DOCUMENTARY, usual = true),
+    FRANCE_KIDS(Country.FRANCE, Theme.KIDS),
+    FRANCE_ENTERTAINMENT(Country.FRANCE, Theme.ENTERTAINMENT),
+    MOROCCO(Country.MOROCCO, Theme.GENERAL, usual = true),
+    ALGERIA(Country.ALGERIA, null),
+    TUNISIA(Country.TUNISIA, null),
+    EGYPT(Country.EGYPT, null),
+    LEBANON(Country.LEBANON, null),
+    BELGIUM(Country.BELGIUM, null),
+    SWITZERLAND(Country.SWITZERLAND, null),
+    QUEBEC(Country.QUEBEC, null),
+    SENEGAL(Country.SENEGAL, null),
+    ARAB_NEWS(null, Theme.NEWS),
+    ARAB_SPORT(null, Theme.SPORT),
+    ARAB_KIDS(null, Theme.KIDS),
+    ARAB_RELIGION(null, Theme.RELIGION),
+    ;
+
+    companion object {
+        val Usual: Set<Shelf> = entries.filter { it.usual }.toSet()
+    }
 }
 
 /** A page of Direct: a list of choices, or the channels of one of them. */
@@ -47,8 +69,12 @@ class DirectTree(val categories: List<LiveCategory>, languages: Set<String>, pri
 
     val categoryIds: List<Long> = placed.map { it.category.id }
 
-    fun rows(page: DirectPage): List<DirectRow> = when (page) {
-        DirectPage.First -> first()
+    /** The shelves that have something on them. */
+    fun shelves(): List<Shelf> = if (kids) emptyList() else Shelf.entries.filter { on(it).isNotEmpty() }
+
+    /** [shelves] are those chosen for the first page. */
+    fun rows(page: DirectPage, shelves: Set<Shelf> = Shelf.Usual): List<DirectRow> = when (page) {
+        DirectPage.First -> first(shelves)
         DirectPage.Everything -> Region.entries.mapNotNull { region ->
             val inside = placed.filter { it.place.region == region }
             if (inside.isEmpty()) return@mapNotNull null
@@ -74,15 +100,20 @@ class DirectTree(val categories: List<LiveCategory>, languages: Set<String>, pri
     /** The categories whose channels [bouquet] lists. Favorites have none: they are kept by channel. */
     fun categoriesOf(bouquet: Bouquet): List<Long> = when (bouquet) {
         Bouquet.Favorites -> emptyList()
-        is Bouquet.OnShelf -> placed.filter { it.place.country == bouquet.shelf.country && it.place.theme == bouquet.shelf.theme }.ids()
+        is Bouquet.OnShelf -> on(bouquet.shelf)
         is Bouquet.Whole -> placed.filter { it.place.country == bouquet.country }.ids()
         is Bouquet.Category -> listOf(bouquet.id)
     }
 
-    private fun first(): List<DirectRow> {
+    private fun on(shelf: Shelf): List<Long> = placed.filter {
+        it.place.country == shelf.country && (shelf.theme == null || it.place.theme == shelf.theme) &&
+            (shelf.country != null || "ar" in it.place.languages)
+    }.ids()
+
+    private fun first(chosen: Set<Shelf>): List<DirectRow> {
         val favorites = DirectRow(DirectPage.Channels(Bouquet.Favorites), emptyList())
         if (kids) return listOf(favorites) + placed.map { it.row() }
-        val shelves = Shelf.entries.mapNotNull { shelf ->
+        val shelves = Shelf.entries.filter { it in chosen }.mapNotNull { shelf ->
             val bouquet = Bouquet.OnShelf(shelf)
             categoriesOf(bouquet).takeIf { it.isNotEmpty() }?.let { DirectRow(DirectPage.Channels(bouquet), it) }
         }

@@ -69,6 +69,15 @@ shot 19-episodes
 press DPAD_UP DPAD_RIGHT DPAD_CENTER
 sleep 1
 shot 20-saison
+press BACK BACK BACK DPAD_RIGHT DPAD_RIGHT DPAD_RIGHT DPAD_CENTER
+sleep 1
+shot 21-reglages
+press DPAD_DOWN DPAD_DOWN DPAD_CENTER DPAD_DOWN DPAD_DOWN DPAD_CENTER
+shot 22-reglages-qualite
+press DPAD_UP DPAD_CENTER DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_CENTER
+shot 23-premiere-page
+press BACK DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN
+shot 24-reglages-fin
 
 crash=$(adb logcat -b crash -d)
 if grep -Fq "$package" <<< "$crash"; then

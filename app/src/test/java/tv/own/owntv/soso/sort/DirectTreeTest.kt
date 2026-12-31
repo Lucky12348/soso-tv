@@ -41,6 +41,18 @@ class DirectTreeTest {
     }
 
     @Test
+    fun `first page follows the choice made in the settings`() {
+        assertEquals(
+            listOf(DirectPage.Channels(Bouquet.Favorites), shelf(Shelf.FRANCE_KIDS), shelf(Shelf.ALGERIA), DirectPage.Everything),
+            tree.rows(DirectPage.First, setOf(Shelf.ALGERIA, Shelf.FRANCE_KIDS, Shelf.TUNISIA)).map { it.opens },
+        )
+        assertEquals(
+            listOf(Shelf.FRANCE, Shelf.FRANCE_SPORT, Shelf.FRANCE_KIDS, Shelf.MOROCCO, Shelf.ALGERIA, Shelf.ARAB_KIDS, Shelf.ARAB_RELIGION),
+            tree.shelves(),
+        )
+    }
+
+    @Test
     fun `other languages never appear`() {
         assertEquals(8, tree.categoryIds.size)
         assertTrue(DirectTree(categories, setOf("es"), kids = false).rows(DirectPage.InRegion(Region.EUROPE)).isNotEmpty())
