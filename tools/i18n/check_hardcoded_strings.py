@@ -39,10 +39,14 @@ SRC_ROOTS = [
 MODULE_MAIN_DIRS = [root.parent.relative_to(ROOT).as_posix() for root in SRC_ROOTS]
 
 
+# soso tv: the sorting rules are tables of provider codes and hold no text for the screen.
+TEXT_FREE_DIR = ROOT / "app/src/main/java/tv/own/owntv/soso/sort"
+
+
 def _kotlin_files():
     """Every scannable Kotlin file across all source roots, in a stable order."""
     return sorted(
-        (f for root in SRC_ROOTS if root.is_dir() for f in root.rglob("*.kt")),
+        (f for root in SRC_ROOTS if root.is_dir() for f in root.rglob("*.kt") if TEXT_FREE_DIR not in f.parents),
         key=lambda f: f.relative_to(ROOT).as_posix(),
     )
 BASELINE = ROOT / "tools" / "i18n" / "hardcoded_baseline.txt"
