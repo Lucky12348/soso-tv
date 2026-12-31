@@ -42,6 +42,7 @@ import tv.own.owntv.soso.sort.DirectTree
 import tv.own.owntv.soso.sort.LiveCategory
 
 typealias LiveGroup = ChannelGroup<ChannelEntity>
+typealias LiveVersion = ChannelGroup.Version<ChannelEntity>
 
 /** A choice on a page of Direct, with the number of channels behind it. */
 data class DirectChoice(val row: DirectRow, val count: Int)
@@ -133,7 +134,7 @@ class DirectViewModel(
 
     fun lineOf(page: DirectPage): Int = lines[page] ?: 0
 
-    fun chooseVersion(group: LiveGroup, version: LiveGroup.Version<ChannelEntity>?) =
+    fun chooseVersion(group: LiveGroup, version: LiveVersion?) =
         soso.chooseVersion(group.id, version?.item?.id)
 
     private fun treeOf(categories: List<CategoryEntity>, custom: SectionCustomizations, languages: Set<String>, kids: Boolean): DirectTree {
@@ -160,5 +161,5 @@ class DirectViewModel(
 }
 
 /** The version to play: the one chosen by hand while it still exists, or the best. */
-fun LiveGroup.pick(versions: Map<String, Long>): LiveGroup.Version<ChannelEntity> =
+fun LiveGroup.pick(versions: Map<String, Long>): LiveVersion =
     versions[id]?.let { chosen -> this.versions.firstOrNull { it.item.id == chosen } } ?: this.versions.first()

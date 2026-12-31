@@ -70,7 +70,7 @@ import tv.own.owntv.soso.ui.SosoIconView
 import tv.own.owntv.soso.ui.SosoScreen
 import tv.own.owntv.soso.ui.u
 import tv.own.owntv.ui.components.ChannelLogoTile
-import tv.own.owntv.ui.components.requestFocusRetrying
+import tv.own.owntv.soso.ui.requestFocusRetrying
 
 /** The round buttons of the home screen. */
 enum class HomeDoor(@StringRes val title: Int, val icon: SosoIcon, @DrawableRes val scene: Int) {

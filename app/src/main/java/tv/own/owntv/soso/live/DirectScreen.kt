@@ -76,7 +76,7 @@ import tv.own.owntv.soso.ui.rememberNow
 import tv.own.owntv.soso.ui.sosoText
 import tv.own.owntv.soso.ui.u
 import tv.own.owntv.ui.components.ChannelLogoTile
-import tv.own.owntv.ui.components.requestFocusRetrying
+import tv.own.owntv.soso.ui.requestFocusRetrying
 
 /** A programme as Direct shows it. */
 data class Programme(val title: String, val startMs: Long, val stopMs: Long)
@@ -92,7 +92,7 @@ class DirectActions(
     val focused: (LiveGroup) -> Unit,
     val watch: (LiveGroup) -> Unit,
     val toggleFavorite: (LiveGroup) -> Unit,
-    val chooseVersion: (LiveGroup, LiveGroup.Version<ChannelEntity>?) -> Unit,
+    val chooseVersion: (LiveGroup, LiveVersion?) -> Unit,
     val hide: (LiveGroup) -> Unit,
     val listed: (List<ChannelEntity>) -> Unit,
 )
@@ -444,7 +444,7 @@ private fun Preview(shown: Shown, versions: Map<String, Long>, onChannels: Boole
 }
 
 @Composable
-private fun versionName(version: LiveGroup.Version<ChannelEntity>): String {
+private fun versionName(version: LiveVersion): String {
     var name = stringResource(nameOf(version.name.quality))
     if (version.name.hevc) name = stringResource(R.string.soso_quality_light, name)
     return if (version.name.backup) stringResource(R.string.soso_quality_backup, name) else name
