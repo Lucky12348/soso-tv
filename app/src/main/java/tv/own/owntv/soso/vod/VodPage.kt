@@ -1,0 +1,218 @@
+package tv.own.owntv.soso.vod
+
+import androidx.activity.compose.BackHandler
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.tv.material3.Text
+import coil3.compose.AsyncImage
+import kotlinx.coroutines.launch
+import tv.own.owntv.R
+import tv.own.owntv.soso.ui.Line
+import tv.own.owntv.soso.ui.SosoColors
+import tv.own.owntv.soso.ui.SosoScreen
+import tv.own.owntv.soso.ui.requestFocusRetrying
+import tv.own.owntv.soso.ui.sosoText
+import tv.own.owntv.soso.ui.u
+
+/** A button of the page. [id] stays the same when [name] changes, so that the focus stays too. */
+class PageButton(val id: Int, val name: String, val press: () -> Unit)
+
+/** [progress] is null when the episode was never started; [seen] when it was watched to the end. */
+class EpisodeCard(val id: Long, val title: String, val sub: String, val picture: String?, val progress: Float?, val seen: Boolean, val play: () -> Unit)
+
+/** What the page of a film or series shows. [episodes] is null for a film. */
+class PageContent(
+    val section: String,
+    val title: String,
+    val facts: String,
+    val summary: String?,
+    val backdrop: String?,
+    val poster: String?,
+    @DrawableRes val scene: Int,
+    val buttons: List<PageButton>,
+    val episodes: List<EpisodeCard>?,
+    /** The episode the row opens on. */
+    val nextEpisode: Long? = null,
+    /** Said in place of the episodes while there are none. */
+    val episodesMessage: String? = null,
+)
+
+@Composable
+fun VodPage(content: PageContent, profileName: String, place: VodPlace, onBack: () -> Unit, modifier: Modifier = Modifier, restoreFocus: Boolean = false, onRestored: () -> Unit = {}) {
+    val buttonFocus = remember { FocusRequester() }
+    val episodeFocus = remember { FocusRequester() }
+    val scope = rememberCoroutineScope()
+    val series = content.episodes != null
+    val episodes = content.episodes.orEmpty()
+    val start = episodes.indexOfFirst { it.id == content.nextEpisode }.coerceAtLeast(0)
+    val row = rememberLazyListState()
+
+    LaunchedEffect(restoreFocus) {
+        requestFocusRetrying(if (place.inEpisodes && episodes.isNotEmpty()) episodeFocus else buttonFocus)
+        if (restoreFocus) onRestored()
+    }
+    // A new season, or the next episode after one was watched, brings its card into view.
+    LaunchedEffect(episodes.firstOrNull()?.id, start) { if (!place.inEpisodes) row.scrollToItem(start) }
+    BackHandler { if (place.inEpisodes) buttonFocus.requestFocus() else onBack() }
+
+    SosoScreen(
+        title = content.section,
+        profile = profileName,
+        hint = stringResource(if (place.inEpisodes) R.string.soso_vod_hint_episodes else if (series) R.string.soso_vod_hint_series else R.string.soso_vod_hint_film),
+        modifier = modifier,
+        hintAtStart = true,
+        behind = { Behind(content) },
+    ) {
+        Column(Modifier.offset(x = u(4), y = u(if (series) 8.6 else 14.0)).width(u(50))) {
+            Text(content.title, color = Color.White, style = sosoText(if (content.title.length > 24) 3.4 else 4.4, 700, 1.1), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Line(content.facts, 1.6, Modifier.padding(top = u(1.1)), color = SosoColors.Soft)
+            content.summary?.let {
+                Text(it, Modifier.padding(top = u(1.1)), color = Color.White, style = sosoText(1.55, 300, 1.45), maxLines = if (series) 4 else 6, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        Row(
+            Modifier.offset(x = u(4), y = u(if (series) 32.0 else 41.0)).onFocusChanged { if (it.hasFocus) place.inEpisodes = false }
+                .onPreviewKeyEvent { e ->
+                    if (e.key == Key.DirectionDown && e.type == KeyEventType.KeyDown && episodes.isNotEmpty()) {
+                        scope.launch {
+                            if (row.layoutInfo.visibleItemsInfo.none { it.index == start }) row.scrollToItem(start)
+                            requestFocusRetrying(episodeFocus)
+                        }
+                    }
+                    e.key == Key.DirectionDown || e.key == Key.DirectionUp
+                },
+            horizontalArrangement = Arrangement.spacedBy(u(1)),
+        ) {
+            content.buttons.forEachIndexed { i, button ->
+                key(button.id) {
+                    Pill(
+                        button.name, button.press,
+                        Modifier.then(if (i == 0) Modifier.focusRequester(buttonFocus) else Modifier)
+                            .onPreviewKeyEvent { e -> (i == 0 && e.key == Key.DirectionLeft) || (i == content.buttons.lastIndex && e.key == Key.DirectionRight) },
+                    )
+                }
+            }
+        }
+        if (episodes.isNotEmpty()) {
+            LazyRow(
+                Modifier.offset(y = u(38.6)).fillMaxWidth()
+                    .onFocusChanged { if (it.hasFocus) place.inEpisodes = true }
+                    .onPreviewKeyEvent { e ->
+                        if (e.key == Key.DirectionUp && e.type == KeyEventType.KeyDown) buttonFocus.requestFocus()
+                        e.key == Key.DirectionUp || e.key == Key.DirectionDown
+                    },
+                state = row,
+                contentPadding = PaddingValues(horizontal = u(4)),
+                horizontalArrangement = Arrangement.spacedBy(u(0.8)),
+            ) {
+                itemsIndexed(episodes, key = { _, e -> e.id }) { i, episode ->
+                    Episode(
+                        episode,
+                        Modifier.then(if (i == start) Modifier.focusRequester(episodeFocus) else Modifier)
+                            .onPreviewKeyEvent { e -> (i == 0 && e.key == Key.DirectionLeft) || (i == episodes.lastIndex && e.key == Key.DirectionRight) },
+                    )
+                }
+            }
+        } else if (content.episodesMessage != null) {
+            Line(content.episodesMessage, 1.6, Modifier.offset(x = u(4), y = u(40)), color = SosoColors.Soft)
+        }
+    }
+}
+
+/** The wide picture of the title, or its poster on the right over a drawing. */
+@Composable
+private fun Behind(content: PageContent) {
+    if (content.backdrop == null) {
+        Image(painterResource(content.scene), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+    } else {
+        AsyncImage(content.backdrop, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+    }
+    val ground = SosoColors.Ground
+    Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0.2f to ground.copy(alpha = 0.96f), 0.5f to ground.copy(alpha = 0.72f), 0.85f to ground.copy(alpha = 0.2f))))
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to ground.copy(alpha = 0.6f), 0.2f to Color.Transparent, 0.55f to Color.Transparent, 1f to ground.copy(alpha = 0.9f))))
+    if (content.backdrop == null && content.poster != null) {
+        AsyncImage(
+            content.poster, null,
+            Modifier.offset(x = u(75), y = u(8.6)).width(u(19)).height(u(28.5)).clip(RoundedCornerShape(u(1))).background(SosoColors.Panel),
+            contentScale = ContentScale.Crop,
+        )
+    }
+}
+
+@Composable
+private fun Pill(name: String, onClick: () -> Unit, modifier: Modifier) {
+    var focused by remember { mutableStateOf(false) }
+    Box(
+        modifier.height(u(4.4)).onFocusChanged { focused = it.isFocused }.clip(CircleShape)
+            .background(if (focused) SosoColors.Wine else SosoColors.Chip.copy(alpha = 0.92f))
+            .then(if (focused) Modifier.border(u(0.25), SosoColors.Gold, CircleShape) else Modifier)
+            .clickable(remember { MutableInteractionSource() }, null, onClick = onClick)
+            .padding(horizontal = u(1.9)),
+        contentAlignment = Alignment.Center,
+    ) { Line(name, 1.6, weight = 600) }
+}
+
+@Composable
+private fun Episode(episode: EpisodeCard, modifier: Modifier) {
+    var focused by remember { mutableStateOf(false) }
+    Box(
+        modifier.width(u(22.4)).height(u(12.4)).onFocusChanged { focused = it.isFocused }
+            .then(if (focused) Modifier.border(u(0.35), SosoColors.Gold, RoundedCornerShape(u(1.2))) else Modifier)
+            .padding(u(0.5)).clip(RoundedCornerShape(u(0.8))).background(SosoColors.Panel)
+            .clickable(remember { MutableInteractionSource() }, null, onClick = episode.play),
+    ) {
+        if (episode.picture != null) AsyncImage(episode.picture, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.2f to Color.Transparent, 0.88f to SosoColors.Ground.copy(alpha = 0.95f))))
+        Column(Modifier.align(Alignment.BottomStart).padding(horizontal = u(1.1), vertical = u(1))) {
+            Line(episode.title, 1.5, weight = 600)
+            Line(episode.sub, 1.2, color = SosoColors.Soft)
+        }
+        val part = if (episode.seen) 1f else episode.progress
+        part?.let { Box(Modifier.align(Alignment.BottomStart).fillMaxWidth(it.coerceIn(0f, 1f)).height(u(0.4)).background(SosoColors.Gold)) }
+    }
+}

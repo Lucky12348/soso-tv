@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import tv.own.owntv.R
 import tv.own.owntv.core.database.entity.ChannelEntity
 import tv.own.owntv.soso.home.HomeContent
 import tv.own.owntv.soso.home.HomeDoor
@@ -33,6 +34,16 @@ import tv.own.owntv.soso.sort.ChannelSorter
 import tv.own.owntv.soso.sort.DirectPage
 import tv.own.owntv.soso.sort.DirectTree
 import tv.own.owntv.soso.sort.LiveCategory
+import tv.own.owntv.soso.sort.VodCategory
+import tv.own.owntv.soso.sort.VodGroup
+import tv.own.owntv.soso.sort.VodItem
+import tv.own.owntv.soso.sort.VodPlan
+import tv.own.owntv.soso.vod.EpisodeCard
+import tv.own.owntv.soso.vod.PageButton
+import tv.own.owntv.soso.vod.PageContent
+import tv.own.owntv.soso.vod.VodList
+import tv.own.owntv.soso.vod.VodPage
+import tv.own.owntv.soso.vod.VodPlace
 
 /** The home screen and Direct on made-up channels: no account, no network, real keys. */
 class SampleScreensActivity : ComponentActivity() {
@@ -71,9 +82,14 @@ private fun SampleScreens() {
     val versions = remember { mutableStateMapOf<String, Long>() }
     var focused by remember { mutableStateOf<LiveGroup?>(null) }
     var direct by remember { mutableStateOf(false) }
+    var vod by remember { mutableStateOf<HomeDoor?>(null) }
     val place = remember { HomePlace() }
     val now = System.currentTimeMillis()
 
+    vod?.let { door ->
+        SampleVod(door == HomeDoor.SERIES, onLeave = { vod = null })
+        return
+    }
     if (!direct) {
         val cards = remember {
             listOf(
@@ -83,7 +99,7 @@ private fun SampleScreens() {
                 ResumeCard("4", "Chaîne exemple 2", ResumeKind.Live, null, null, null) {},
             )
         }
-        HomeContent(place, "Poupou", cards, onOpen = { if (it == HomeDoor.DIRECT) direct = true }, onExit = {}, modifier = Modifier.fillMaxSize())
+        HomeContent(place, "Poupou", cards, onOpen = { if (it == HomeDoor.DIRECT) direct = true else if (it == HomeDoor.MOVIES || it == HomeDoor.SERIES) vod = it }, onExit = {}, modifier = Modifier.fillMaxSize())
         return
     }
 
@@ -120,5 +136,59 @@ private fun SampleScreens() {
             listed = {},
         ),
         modifier = Modifier.fillMaxSize(),
+    )
+}
+
+private val sampleCategories = listOf(
+    "VOD | FR - LATEST MOVIES", "VOD | FR - ACTION & WAR", "VOD | FR - COMÉDIE", "VOD | FR - FAMILLE & ENFANTS", "VOD | FR - FILMS 4K",
+    "VOD | FR - NETFLIX", "VOD | AR - أفلام مغربية", "VOD | AR - أفلام عربية", "VOD | AR - أفلام اجنبي دراما", "SRS | RAMADAN MAGHREB 26", "VOD | EN - DRAMA",
+)
+private val sampleTitles = listOf(
+    "FR - La Route du Sel - 2026", "FR - L'Orbite - 2025", "AR - ليلة في تونس - 2024", "FR - Dernier train de nuit - 2023", "FR - Le Grand Ballon - 2022",
+    "AR - Bab El Qamar - 2026", "FR - Brigade du Port - 2025 [VOSTFR]", "EN - Not Shown - 2026", "FR - Un titre bien plus long que les autres pour voir - 2021",
+)
+private val sampleScenes = listOf("desert", "espace", "medina", "foret", "ballons", "lanternes", "mer", "ville", "montagne")
+
+private fun scene(i: Int) = "android.resource://tv.soso.player/drawable/soso_scene_" + sampleScenes[i % sampleScenes.size]
+
+@Composable
+private fun SampleVod(series: Boolean, onLeave: () -> Unit) {
+    val library = remember {
+        val items = (0 until 120).map { n ->
+            val title = sampleTitles[n % sampleTitles.size]
+            val name = if (n < sampleTitles.size) title else title.replaceFirst(" - ", " - ${n / sampleTitles.size + 1}. ")
+            VodItem(n.toLong(), name, if (n % 7 == 4) null else scene(n), n % sampleCategories.size + 1L, 1000L - n)
+        } + VodItem(500, "FR - La Route du Sel - 2026 [4K]", null, 5, 900)
+        VodPlan(sampleCategories.mapIndexed { i, n -> VodCategory(i + 1L, n) }, setOf("fr", "ar"), kids = false).sort(items)
+    }
+    val place = remember { VodPlace() }
+    var opened by remember { mutableStateOf<VodGroup?>(null) }
+    var season by remember { mutableStateOf(1) }
+    val group = opened
+    if (group == null) {
+        VodList(if (series) R.string.soso_home_series else R.string.soso_home_movies, "Poupou", library, setOf(1L), mapOf(1L to 0.4f), place, { opened = it }, onLeave, Modifier.fillMaxSize())
+        return
+    }
+    VodPage(
+        PageContent(
+            section = if (series) "Séries" else "Films",
+            title = group.title,
+            facts = "Aventure  ·  2026  ·  2 h 04  ·  Français",
+            summary = "Une caravane, trois frères et une carte que personne ne devait retrouver. Au bout de la piste, une ville que le désert a gardée pour lui.",
+            backdrop = group.poster.takeIf { series },
+            poster = group.poster,
+            scene = R.drawable.soso_scene_desert,
+            buttons = listOfNotNull(
+                PageButton(0, if (series) "Lire S$season É1" else "Lire le film") {},
+                PageButton(2, "Saison $season") { season = season % 3 + 1 }.takeIf { series },
+                PageButton(3, "Ajouter à ma liste") {},
+                PageButton(4, "Version : Auto · 4K") {}.takeIf { !series },
+            ),
+            episodes = if (!series) null else (1..12).map { n ->
+                EpisodeCard(season * 100L + n, "$n. " + listOf("Le retour", "La promesse", "Sans témoin", "La clé")[n % 4], "${40 + n} min", if (n % 5 == 0) null else scene(n), if (n == 3) 0.5f else null, n < 3) {}
+            },
+            nextEpisode = season * 100L + 3,
+        ),
+        "Poupou", place, onBack = { opened = null }, modifier = Modifier.fillMaxSize(),
     )
 }

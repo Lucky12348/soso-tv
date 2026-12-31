@@ -43,8 +43,12 @@ object VodSorter {
         items.map { it to parse(name(it)) }
             .groupBy { (_, v) -> v.languages.joinToString() + "/" + v.key }
             .values.map { same ->
-                same.sortedWith(compareBy({ it.second.camera }, { it.second.subtitled }, { !it.second.uhd })).map { it.first }
+                same.sortedWith(best { it.second }).map { it.first }
             }
+
+    /** A dubbed film before a subtitled one, then the sharper picture. */
+    fun <T> best(name: (T) -> VodName): Comparator<T> =
+        compareBy({ name(it).camera }, { name(it).subtitled }, { !name(it).uhd })
 
     private val PREFIX = Regex("^([A-Z]{2,4})\\s*-\\s*")
     private val ARABIC_CODES = setOf("AR", "EAR", "TAR")
@@ -56,3 +60,11 @@ object VodSorter {
     private val SPACES = Regex("\\s+")
     private val NOT_KEY = Regex("[^\\p{L}\\p{N}+&]")
 }
+
+/** The title in `FR - Some Series - S01E02 - The return`, or null when the name has none. */
+fun episodeTitle(raw: String): String? {
+    val number = EPISODE.findAll(raw).lastOrNull() ?: return raw.trim().ifEmpty { null }
+    return raw.substring(number.range.last + 1).trim(' ', '-', ':', '.', '_').ifEmpty { null }
+}
+
+private val EPISODE = Regex("(?i)\\bS\\d{1,3}\\s?[ .x-]?E\\d{1,4}\\b")

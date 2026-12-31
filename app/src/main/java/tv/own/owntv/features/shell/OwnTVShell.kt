@@ -69,12 +69,10 @@ import tv.own.owntv.features.home.HomeScreen
 import tv.own.owntv.features.home.HomeViewModel
 import tv.own.owntv.features.live.LiveScreen
 import tv.own.owntv.features.live.LiveViewModel
-import tv.own.owntv.features.movies.MoviesScreen
 import tv.own.owntv.features.movies.MovieViewModel
 import tv.own.owntv.features.search.SearchScreen
 import tv.own.owntv.features.search.SearchViewModel
 import tv.own.owntv.core.home.TrendingHomeItem
-import tv.own.owntv.features.series.SeriesScreen
 import tv.own.owntv.features.series.SeriesViewModel
 import tv.own.owntv.core.settings.RemoteShortcutAction
 import tv.own.owntv.core.settings.RemoteShortcutBindings
@@ -233,7 +231,6 @@ fun OwnTVShell(
     var homeEntry by remember { mutableStateOf<(() -> Boolean)?>(null) }
     // The guide's entry hook: the TV Guide, or Live TV in Guide view (null while Live TV shows its list).
     var guideEntry by remember { mutableStateOf<(() -> Boolean)?>(null) }
-    var vodEntry by remember { mutableStateOf<(() -> Boolean)?>(null) }
     var downloadsEntry by remember { mutableStateOf<(() -> Boolean)?>(null) }
     var filesEntry by remember { mutableStateOf<(() -> Boolean)?>(null) }
     var filesLastPlayed by remember { mutableStateOf<String?>(null) }
@@ -283,6 +280,7 @@ fun OwnTVShell(
     val homeVm = org.koin.androidx.compose.koinViewModel<HomeViewModel>()
     val movieVm = org.koin.androidx.compose.koinViewModel<MovieViewModel>()
     val seriesVm = org.koin.androidx.compose.koinViewModel<SeriesViewModel>()
+    val vodVm = org.koin.androidx.compose.koinViewModel<tv.own.owntv.soso.vod.VodViewModel>()
     val searchVm = org.koin.androidx.compose.koinViewModel<SearchViewModel>()
     // Same activity-scoped instances the Live/Guide screens use — lets the fullscreen HUD zap channels
     // up/down (CH+/CH-). Guide tunes start through LiveViewModel too (they set zapSource = LIVE_TV), so
@@ -1008,7 +1006,7 @@ fun OwnTVShell(
                 }
                 is LauncherLaunch.Series -> {
                     onSelectSection(MainSection.SERIES)
-                    seriesVm.openSeries(launch.show)
+                    vodVm.openSeries(launch.show)
                     onDeepLinkConsumed()
                 }
                 null -> {
@@ -1050,7 +1048,8 @@ fun OwnTVShell(
     }
 
     // The screens of soso tv fill the whole television: no rail, no status pills.
-    val sosoSection = selectedSection == MainSection.HOME || selectedSection == MainSection.LIVE_TV
+    val sosoSection = selectedSection == MainSection.HOME || selectedSection == MainSection.LIVE_TV ||
+        selectedSection == MainSection.MOVIES || selectedSection == MainSection.SERIES
     BackHandler {
         when {
             // Back shrinks the music player to the top bar, or stops the music, as the user chose.
@@ -1333,7 +1332,7 @@ fun OwnTVShell(
                             onPlayChannel = { id -> scope.launch { if (liveVm.ensurePlayingByIdAsync(id)) openFullscreen(MainSection.LIVE_TV) } },
                             onPlayMovie = { id, pos -> scope.launch { movieVm.playByIdAsync(id, pos) { openFullscreen(MainSection.MOVIES) } } },
                             onPlayEpisode = { seriesId, epId, pos -> scope.launch { seriesVm.playFromHomeAsync(seriesId, epId, pos) { openFullscreen(MainSection.SERIES) } } },
-                            onOpenSeries = { id -> seriesVm.openSeriesById(id); restoreFocus = true; onSelectSection(MainSection.SERIES) },
+                            onOpenSeries = { id -> scope.launch { vodVm.show(id)?.let { vodVm.openSeries(it); onSelectSection(MainSection.SERIES) } } },
                             onChildFocused = { focusedLayer = ShellLayer.CONTENT },
                             onEntryHook = { moreEntry = it },
                             restoreFocus = restoreFocus,
@@ -1402,7 +1401,8 @@ fun OwnTVShell(
                             // (searchReturn). The series page is the same SeriesViewModel the Series
                             // section shows; a channel or movie is revealed in its own category.
                             onOpenSeries = { series ->
-                                seriesVm.openSeries(series)
+                                restoreFocus = false
+                                vodVm.openSeries(series)
                                 searchReturn = MainSection.SERIES
                                 onSelectSection(MainSection.SERIES)
                             },
@@ -1417,7 +1417,7 @@ fun OwnTVShell(
                             },
                             onGoToMovie = { movie ->
                                 restoreFocus = false
-                                movieVm.revealMovie(movie)
+                                vodVm.openMovie(movie)
                                 searchReturn = MainSection.MOVIES
                                 onSelectSection(MainSection.MOVIES)
                             },
@@ -1461,21 +1461,23 @@ fun OwnTVShell(
                             modifier = Modifier.fillMaxSize(),
                         )
 
-                        selectedSection == MainSection.MOVIES -> MoviesScreen(
-                            onFullscreen = { openFullscreen() },
-                            onChildFocused = { focusedLayer = ShellLayer.CONTENT },
+                        selectedSection == MainSection.MOVIES -> tv.own.owntv.soso.vod.FilmsScreen(
+                            profileName = profileName,
                             restoreFocus = restoreFocus,
                             onRestored = { restoreFocus = false },
-                            onEntryHook = { vodEntry = it },
+                            onFocused = { focusedLayer = ShellLayer.CONTENT },
+                            onFullscreen = { openFullscreen() },
+                            onLeave = { if (searchReturn == selectedSection) returnToSearch() else onSelectSection(MainSection.HOME) },
                             modifier = Modifier.fillMaxSize(),
                         )
 
-                        selectedSection == MainSection.SERIES -> SeriesScreen(
-                            onFullscreen = { openFullscreen() },
-                            onChildFocused = { focusedLayer = ShellLayer.CONTENT },
+                        selectedSection == MainSection.SERIES -> tv.own.owntv.soso.vod.SeriesListScreen(
+                            profileName = profileName,
                             restoreFocus = restoreFocus,
                             onRestored = { restoreFocus = false },
-                            onEntryHook = { vodEntry = it },
+                            onFocused = { focusedLayer = ShellLayer.CONTENT },
+                            onFullscreen = { openFullscreen() },
+                            onLeave = { if (searchReturn == selectedSection) returnToSearch() else onSelectSection(MainSection.HOME) },
                             modifier = Modifier.fillMaxSize(),
                         )
 
@@ -1620,7 +1622,6 @@ fun OwnTVShell(
                 enterContent = when (selectedSection) {
                     MainSection.HOME -> homeEntry
                     MainSection.EPG, MainSection.LIVE_TV -> guideEntry
-                    MainSection.MOVIES, MainSection.SERIES -> vodEntry
                     MainSection.DOWNLOADS -> downloadsEntry
                     MainSection.FILES -> filesEntry
                     MainSection.SEARCH -> searchEntry

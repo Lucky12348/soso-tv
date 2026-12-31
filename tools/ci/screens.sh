@@ -47,6 +47,28 @@ press BACK BACK
 shot 11-retour
 press BACK BACK
 shot 12-retour-accueil
+press DPAD_RIGHT DPAD_CENTER
+sleep 2
+shot 13-films
+press DPAD_RIGHT DPAD_RIGHT DPAD_DOWN DPAD_DOWN
+shot 14-films-grille
+press BACK DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN
+shot 15-films-categorie
+press DPAD_UP DPAD_UP DPAD_UP DPAD_UP DPAD_UP DPAD_UP DPAD_UP DPAD_UP DPAD_UP DPAD_RIGHT DPAD_CENTER
+sleep 2
+shot 16-fiche-film
+press BACK
+shot 17-films-retour
+press BACK BACK DPAD_RIGHT DPAD_CENTER
+sleep 1
+press DPAD_RIGHT DPAD_RIGHT DPAD_CENTER
+sleep 2
+shot 18-fiche-serie
+press DPAD_DOWN DPAD_RIGHT
+shot 19-episodes
+press DPAD_UP DPAD_RIGHT DPAD_CENTER
+sleep 1
+shot 20-saison
 
 crash=$(adb logcat -b crash -d)
 if grep -Fq "$package" <<< "$crash"; then

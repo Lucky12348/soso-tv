@@ -1162,6 +1162,21 @@
 1	technical	app/src/main/java/tv/own/owntv/soso/ui/SosoIcons.kt	M7 3h14v11H7zM3 8v11h14M12 6v5l4-2.5z
 1	technical	app/src/main/java/tv/own/owntv/soso/ui/SosoIcons.kt	M9 18V5l11-2v13M9 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0M20 16a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0
 1	technical	app/src/main/java/tv/own/owntv/soso/ui/SosoIcons.kt	M9 4a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7M2.5 20c0-4 3-6 6.5-6s6.5 2 6.5 6M16 4.5a3.2 3.2 0 0 1 0 6.2M18 14.5c2.3 .8 3.5 2.7 3.5 5.5
+1	technical	app/src/main/java/tv/own/owntv/soso/vod/VodListScreen.kt	%,d
+1	locale	app/src/main/java/tv/own/owntv/soso/vod/VodListScreen.kt	ar
+2	locale	app/src/main/java/tv/own/owntv/soso/vod/VodListScreen.kt	fr
+1	technical	app/src/main/java/tv/own/owntv/soso/vod/VodListScreen.kt	·
+1	empty	app/src/main/java/tv/own/owntv/soso/vod/VodScreens.kt	\0
+1	technical	app/src/main/java/tv/own/owntv/soso/vod/VodScreens.kt	${e.episodeNumber}. $title
+1	technical	app/src/main/java/tv/own/owntv/soso/vod/VodScreens.kt	,
+2	url	app/src/main/java/tv/own/owntv/soso/vod/VodScreens.kt	w1280
+1	technical	app/src/main/java/tv/own/owntv/soso/vod/VodScreens.kt	·
+1	technical	app/src/main/java/tv/own/owntv/soso/vod/VodViewModel.kt	${row.getLong(5)}:${if (row.isNull(6)) name else row.getText(6)}
+1	sql	app/src/main/java/tv/own/owntv/soso/vod/VodViewModel.kt	,
+1	sql	app/src/main/java/tv/own/owntv/soso/vod/VodViewModel.kt	SELECT id, name, posterUrl, categoryId, addedAt, sourceId, remoteId FROM $table
+1	sql	app/src/main/java/tv/own/owntv/soso/vod/VodViewModel.kt	WHERE categoryId IN (${categories.joinToString(",")}) ORDER BY sourceId, sortOrder
+1	room-schema	app/src/main/java/tv/own/owntv/soso/vod/VodViewModel.kt	movies
+1	room-schema	app/src/main/java/tv/own/owntv/soso/vod/VodViewModel.kt	series
 1	file-path	app/src/main/java/tv/own/owntv/ui/components/BackgroundImageChooserDialog.kt	background_${System.currentTimeMillis()}.$ext
 1	file-path	app/src/main/java/tv/own/owntv/ui/components/BackgroundImageChooserDialog.kt	png
 1	log	app/src/main/java/tv/own/owntv/ui/components/BackgroundPicture.kt	BgImage

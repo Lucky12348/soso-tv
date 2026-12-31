@@ -29,6 +29,7 @@ import tv.own.owntv.features.profiles.ProfilesViewModel
 import tv.own.owntv.features.search.SearchViewModel
 import tv.own.owntv.features.series.SeriesViewModel
 import tv.own.owntv.soso.live.DirectViewModel
+import tv.own.owntv.soso.vod.VodViewModel
 import tv.own.owntv.features.settings.LocalAutoSyncViewModel
 import tv.own.owntv.features.settings.LocalSyncViewModel
 import tv.own.owntv.features.settings.BackupViewModel
@@ -60,6 +61,7 @@ val appModule = module {
     single { tv.own.owntv.soso.SosoSettings(get()) }
     viewModelOf(::ShellViewModel)
     viewModelOf(::DirectViewModel)
+    viewModelOf(::VodViewModel)
     // Home's rails are core's, shared with the phone app; the view model only decorates them.
     // LiveEpgReader is registered because GuideReader now needs one: a guide row whose stored data
     // has run out falls back to the provider's short-EPG, which is this reader's to fetch. One

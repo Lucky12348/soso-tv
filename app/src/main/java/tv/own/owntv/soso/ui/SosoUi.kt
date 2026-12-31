@@ -148,3 +148,10 @@ fun rememberNow(): Long {
 /** In the 12 or 24 hour form set on the television. */
 @Composable
 fun clockText(ms: Long): String = android.text.format.DateFormat.getTimeFormat(LocalContext.current).format(Date(ms))
+
+/** A length such as "1 h 48" or "52 min". */
+@Composable
+fun clockLength(ms: Long): String {
+    val minutes = (ms / 60_000).toInt().coerceAtLeast(1)
+    return if (minutes < 60) stringResource(R.string.soso_minutes, minutes) else stringResource(R.string.soso_hours, minutes / 60, minutes % 60)
+}

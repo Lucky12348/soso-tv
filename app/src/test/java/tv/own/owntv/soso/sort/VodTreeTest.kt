@@ -1,0 +1,74 @@
+package tv.own.owntv.soso.sort
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class VodTreeTest {
+
+    private val names = listOf(
+        "VOD | FR - ACTION & WAR", "VOD | FR - FILMS 4K", "VOD | EN - ACTION & WAR", "VOD | AR - أفلام اجنبي اكشن",
+        "VOD | SPORTS", "VOD | FR - FAMILLE & ENFANTS", "SRS | RAMADAN MAGHREB 25", "SRS | RAMADAN 2021",
+    )
+    private val categories = names.mapIndexed { i, name -> VodCategory(i + 1L, name) }
+    private val items = listOf(
+        VodItem(1, "FR - Le Film - 2026 [VOSTFR]", "a", 1, 10),
+        VodItem(2, "FR - Le Film - 2026 [4K]", null, 2, 30),
+        VodItem(3, "EN - Movie - 2026", null, 3, 99),
+        VodItem(4, "AR - فيلم - 2024", null, 4, 20),
+        VodItem(5, "EN - Match", null, 5, 99),
+        VodItem(6, "FR - Match", null, 5, 5),
+        VodItem(7, "FR - Petit Ours - 2020", null, 6, 1),
+        VodItem(8, "Dar", null, 7, 2),
+        VodItem(9, "Bab", null, 8, 3),
+    )
+    private fun library(kids: Boolean = false) = VodPlan(categories, setOf("fr", "ar"), kids).sort(items)
+
+    @Test
+    fun `categories are read by what they are about`() {
+        assertEquals(VodShelf.ACTION, VodShelf.of("VOD | AR - أفلام اجنبي حرب"))
+        assertEquals(VodShelf.ASIAN, VodShelf.of("VOD | ARABIC [ASIA]"))
+        assertEquals(VodShelf.ARAB, VodShelf.of("VOD | AR - أفلام عربية جديدة"))
+        assertEquals(VodShelf.STAGE, VodShelf.of("VOD | AR - مسرحيات عربية"))
+        assertEquals(VodShelf.HEROES, VodShelf.of("VOD | FR - DC"))
+        assertEquals(VodShelf.TELEVISION, VodShelf.of("SRS | FR - TELE REALITE"))
+        assertEquals(VodShelf.TURKISH, VodShelf.of("SRS | ARABIC [TR] مدبلج"))
+        assertEquals(VodShelf.PLATFORMS, VodShelf.of("VOD | FR - DISNEY+"))
+        assertEquals(VodShelf.UHD, VodShelf.of("VOD | AR -  [4K] أفلام اجنبية"))
+        assertEquals(VodShelf.OTHER, VodShelf.of("VOD | FR - DIVERS"))
+        assertEquals(2026, VodShelf.yearOf("SRS | RAMADAN EGYPT 26"))
+        assertEquals(2021, VodShelf.yearOf("SRS | RAMADAN 2021"))
+    }
+
+    @Test
+    fun `one film is listed once, in each of its categories, dubbed first`() {
+        val library = library()
+        val film = library.groupOf(1)!!
+        assertEquals(listOf(2L, 1L), film.versions.map { it.id })
+        assertEquals("a", film.poster)
+        assertTrue(film in library.list(VodRow.OnShelf(VodShelf.ACTION), emptySet()))
+        assertTrue(film in library.list(VodRow.OnShelf(VodShelf.UHD), emptySet()))
+        assertEquals(listOf(film), library.list(VodRow.Mine, setOf(1L, 2L)))
+    }
+
+    @Test
+    fun `other languages never appear, the latest comes first`() {
+        assertEquals(listOf("Le Film", "فيلم", "Match", "Bab", "Dar", "Petit Ours"), library().groups.map { it.title })
+        assertEquals(listOf("Dar", "Bab"), library().list(VodRow.OnShelf(VodShelf.RAMADAN), emptySet()).map { it.title })
+        assertEquals(VodRow.InLanguage("fr"), library().rows[2])
+    }
+
+    @Test
+    fun `a child sees only films for children`() {
+        assertEquals(listOf("Petit Ours"), library(kids = true).groups.map { it.title })
+    }
+}
+
+class EpisodeTitleTest {
+    @Test
+    fun `only the title is left`() {
+        assertEquals("Le retour", episodeTitle("FR - Bab - S01E02 - Le retour"))
+        assertEquals(null, episodeTitle("FR - Bab - S01 E02"))
+        assertEquals("Le retour", episodeTitle(" Le retour "))
+    }
+}
