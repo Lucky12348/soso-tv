@@ -100,7 +100,7 @@
     <string name="soso_vod_episodes_loading">Je cherche les épisodes…</string>
     <string name="soso_vod_no_episode">Aucun épisode pour l\'instant.</string>
     <string name="soso_shelf_new">Nouveautés</string>
-    <string name="soso_shelf_ramadan">Ramadan</string>
+    <string name="soso_shelf_arab_series">Séries arabes</string>
     <string name="soso_shelf_uhd">En 4K</string>
     <string name="soso_shelf_action">Action</string>
     <string name="soso_shelf_adventure">Aventure</string>
@@ -121,12 +121,10 @@
     <string name="soso_shelf_platforms">Autres plateformes</string>
     <string name="soso_shelf_television">Télévision</string>
     <string name="soso_shelf_western">Western</string>
-    <string name="soso_shelf_christmas">Noël</string>
     <string name="soso_shelf_classics">Classiques</string>
     <string name="soso_shelf_stage">Théâtre et spectacles</string>
     <string name="soso_shelf_music">Concerts</string>
     <string name="soso_shelf_sport">Sport</string>
-    <string name="soso_shelf_religion">Coran</string>
     <string name="soso_shelf_other">Autres</string>
 
     <string name="soso_direct_shelf_kids">France Jeunesse</string>
@@ -134,7 +132,7 @@
     <string name="soso_direct_shelf_arab_news">Infos arabes</string>
     <string name="soso_direct_shelf_arab_sport">Sport arabe</string>
     <string name="soso_direct_shelf_arab_kids">Jeunesse arabe</string>
-    <string name="soso_direct_shelf_arab_religion">Religion</string>
+    <string name="soso_theme_culture">Culture</string>
     <string name="soso_settings_on">activé</string>
     <string name="soso_settings_off">désactivé</string>
     <string name="soso_settings_hint">OK pour changer  ·  Retour pour l\'accueil</string>
@@ -144,7 +142,7 @@
     <string name="soso_settings_french_text">Ce qui est dans une langue désactivée disparaît du Direct, des Films et des Séries. Il reste toujours au moins une langue.</string>
     <string name="soso_settings_arabic">Arabe</string>
     <string name="soso_settings_arabic_title">Chaînes, films et séries en arabe</string>
-    <string name="soso_settings_arabic_text">Maghreb, Moyen-Orient, sport, religion et musique, rangés par pays ou par thème.</string>
+    <string name="soso_settings_arabic_text">Maghreb, Moyen-Orient, sport, jeunesse et musique, rangés par pays ou par thème.</string>
     <string name="soso_settings_english">Anglais</string>
     <string name="soso_settings_english_title">Ajouter l\'anglais</string>
     <string name="soso_settings_spanish">Espagnol</string>
@@ -198,4 +196,5 @@
     <string name="soso_phone_source_name">Ma source</string>
     <string name="soso_settings_phone_title">Plus simple au doigt</string>
     <string name="soso_settings_phone_text">Saisis ta source et choisis tes langues et tes catégories sur ton téléphone. La télé se met à jour toute seule.</string>
+    <string name="soso_about_origin">Version modifiée d\'OwnTV (github.com/ahXN00/OwnTV), sous licence GPLv3.</string>
 </resources>

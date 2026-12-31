@@ -54,7 +54,7 @@ class VodTreeTest {
     @Test
     fun `other languages never appear, the latest comes first`() {
         assertEquals(listOf("Le Film", "فيلم", "Match", "Bab", "Dar", "Petit Ours"), library().groups.map { it.title })
-        assertEquals(listOf("Dar", "Bab"), library().list(VodRow.OnShelf(VodShelf.RAMADAN), emptySet()).map { it.title })
+        assertEquals(listOf("Dar", "Bab"), library().list(VodRow.OnShelf(VodShelf.ARAB_SERIES), emptySet()).map { it.title })
         assertEquals(VodRow.InLanguage("fr"), library().rows[2])
     }
 

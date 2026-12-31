@@ -1,30 +1,27 @@
 # soso tv
 
-Lecteur Xtream pour Google TV et Android TV, pensé pour la télécommande : seulement
-tes langues, une seule ligne par chaîne, et les chaînes rangées par région puis par pays.
+![Claude et GitHub demandent « Are you sure? », la personne assise répond « Yes »](docs/images/meme.png)
 
-L'appli ne contient aucune chaîne ni aucun contenu. Chacun y ajoute sa propre source.
+*Ce projet a été écrit de A à Z par Claude. Moi, j'ai répondu « Yes ».*
 
-## Construire l'appli
+Un lecteur Xtream pour Google TV et Android TV : seulement tes langues, une ligne par chaîne, et tout se règle depuis ton téléphone.
 
-Chaque envoi sur GitHub fabrique deux APK, à télécharger dans l'onglet **Actions** :
+| Accueil | Films | Téléphone |
+| --- | --- | --- |
+| ![Écran d'accueil](docs/images/accueil.jpg) | ![Liste des films](docs/images/films.jpg) | ![QR code pour le téléphone](docs/images/telephone.jpg) |
 
-- `soso-tv-streamer.apk` pour un boîtier Google TV ou Android TV
-- `soso-tv-emulateur.apk` pour l'émulateur d'Android Studio
+## Installer
 
-En local, ouvre le dossier dans Android Studio, ou lance `./gradlew assembleStandardDebug`
-(JDK 25).
+1. Télécharge le fichier `.apk` de la [dernière version](https://github.com/Lucky12348/soso-tv/releases/latest).
+2. Ouvre-le sur ta télé et autorise l'installation.
+3. Ajoute ta source Xtream, sur la télé ou depuis ton téléphone.
 
-## À ne jamais envoyer ici
+L'appli ne contient aucune chaîne ni aucun film. À toi d'y ajouter une source que tu as le droit d'utiliser.
 
-Ce dépôt est public. N'y mets jamais l'adresse de ta source, tes identifiants, ni la
-liste de tes chaînes.
+## Construire
 
-## Origine et licence
+`./gradlew assembleStandardDebug` avec le JDK 25, ou ouvre le dossier dans Android Studio. Les nouveautés sont dans [CHANGELOG.md](CHANGELOG.md).
 
-soso tv est une version modifiée d'[OwnTV](https://github.com/ahXN00/OwnTV) (version
-5.2.3), commencée le 31 décembre 2026. Elle utilise aussi
-[OwnTV_Core](https://github.com/ahXN00/OwnTV_Core). soso tv n'est pas liée à leur auteur.
+## Licence
 
-Le tout est sous licence [GPLv3](LICENSE). Le README d'origine est dans
-[docs/README-OwnTV.md](docs/README-OwnTV.md).
+soso tv est une version modifiée d'[OwnTV](https://github.com/ahXN00/OwnTV) 5.2.3, commencée le 31 décembre 2026, et n'est pas liée à son auteur. Le code est sous licence [GPLv3](LICENSE). Les polices et les drapeaux ont [leurs propres licences](licenses).

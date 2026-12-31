@@ -24,7 +24,6 @@ enum class Shelf(val country: Country?, val theme: Theme?, val usual: Boolean = 
     ARAB_NEWS(null, Theme.NEWS),
     ARAB_SPORT(null, Theme.SPORT),
     ARAB_KIDS(null, Theme.KIDS),
-    ARAB_RELIGION(null, Theme.RELIGION),
     ;
 
     companion object {
@@ -46,6 +45,8 @@ sealed interface Bouquet {
     data object Favorites : Bouquet
     data class OnShelf(val shelf: Shelf) : Bouquet
     data class Whole(val country: Country) : Bouquet
+    /** The culture categories of [country], or of no country in particular, under one name. */
+    data class Culture(val country: Country?) : Bouquet
     data class Category(val id: Long, val name: String) : Bouquet
 }
 
@@ -88,11 +89,11 @@ class DirectTree(val categories: List<LiveCategory>, languages: Set<String>, pri
                 // One category needs no page of its own.
                 val opens = if (own.size == 1) DirectPage.Channels(Bouquet.Whole(country)) else DirectPage.InCountry(country)
                 DirectRow(opens, own.ids())
-            } + inside.filter { it.place.country == null }.map { it.row() }
+            } + rows(inside.filter { it.place.country == null }, null)
         }
         is DirectPage.InCountry -> {
             val own = placed.filter { it.place.country == page.country }
-            listOf(DirectRow(DirectPage.Channels(Bouquet.Whole(page.country)), own.ids())) + own.map { it.row() }
+            listOf(DirectRow(DirectPage.Channels(Bouquet.Whole(page.country)), own.ids())) + rows(own, page.country)
         }
         is DirectPage.Channels -> emptyList()
     }
@@ -102,6 +103,7 @@ class DirectTree(val categories: List<LiveCategory>, languages: Set<String>, pri
         Bouquet.Favorites -> emptyList()
         is Bouquet.OnShelf -> on(bouquet.shelf)
         is Bouquet.Whole -> placed.filter { it.place.country == bouquet.country }.ids()
+        is Bouquet.Culture -> placed.filter { it.place.country == bouquet.country && it.place.theme == Theme.CULTURE }.ids()
         is Bouquet.Category -> listOf(bouquet.id)
     }
 
@@ -118,6 +120,11 @@ class DirectTree(val categories: List<LiveCategory>, languages: Set<String>, pri
             categoriesOf(bouquet).takeIf { it.isNotEmpty() }?.let { DirectRow(DirectPage.Channels(bouquet), it) }
         }
         return listOf(favorites) + shelves + DirectRow(DirectPage.Everything, categoryIds)
+    }
+
+    private fun rows(inside: List<Placed>, country: Country?): List<DirectRow> {
+        val (culture, others) = inside.partition { it.place.theme == Theme.CULTURE }
+        return others.map { it.row() } + listOfNotNull(culture.takeIf { it.isNotEmpty() }?.let { DirectRow(DirectPage.Channels(Bouquet.Culture(country)), it.ids()) })
     }
 
     private fun Placed.row() = DirectRow(DirectPage.Channels(Bouquet.Category(category.id, shortName(category.name))), listOf(category.id))

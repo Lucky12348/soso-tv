@@ -30,7 +30,7 @@ enum class ChannelGenre(@param:StringRes val displayLabelRes: Int, val canonical
     DOCUMENTARY(R.string.content_genre_documentary, "Documentary", Color(0xFF26A69A)),
     ANIME(R.string.content_genre_anime, "Anime", Color(0xFFD500F9)),
     ENTERTAINMENT(R.string.content_genre_entertainment, "Entertainment", Color(0xFF7C4DFF)),
-    RELIGIOUS(R.string.content_genre_religious, "Religious", Color(0xFF8D6E63)),
+    RELIGIOUS(R.string.soso_theme_culture, "Religious", Color(0xFF8D6E63)),
     ADULT(R.string.content_genre_adult, "Adult", Color(0xFF78909C)),
     // Film/series sub-genres — mainly for Movies & Series category rails (VOD categories like
     // "Action", "Comedy", "Drama"). Distinct hues spaced around the wheel from the channel genres.

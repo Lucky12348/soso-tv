@@ -33,6 +33,7 @@ fun titleOf(page: DirectPage): String = when (page) {
         Bouquet.Favorites -> stringResource(R.string.soso_direct_favorites)
         is Bouquet.OnShelf -> nameOf(from.shelf)
         is Bouquet.Whole -> nameOf(from.country)
+        is Bouquet.Culture -> stringResource(R.string.soso_theme_culture)
         is Bouquet.Category -> from.name
     }
 }
@@ -64,6 +65,7 @@ fun artOf(row: DirectRow): DirectArt = when (val page = row.opens) {
         Bouquet.Favorites -> DirectArt.Drawing(SosoIcon.STAR)
         is Bouquet.OnShelf -> artOf(from.shelf)
         is Bouquet.Whole -> DirectArt.Picture(flagOf(from.country))
+        is Bouquet.Culture -> DirectArt.Drawing(drawingOf(Theme.CULTURE))
         is Bouquet.Category -> DirectArt.Drawing(drawingOf(CategorySorter.live(from.name).theme))
     }
 }
@@ -82,7 +84,7 @@ private fun drawingOf(theme: Theme): SosoIcon = when (theme) {
     Theme.DOCUMENTARY -> SosoIcon.GLOBE
     Theme.KIDS -> SosoIcon.BALLOON
     Theme.MUSIC -> SosoIcon.NOTE
-    Theme.RELIGION -> SosoIcon.MOON
+    Theme.CULTURE -> SosoIcon.PEOPLE
     Theme.ENTERTAINMENT -> SosoIcon.SERIES
     Theme.GENERAL, Theme.REGIONAL, Theme.OTHER -> SosoIcon.TV
 }
@@ -100,7 +102,6 @@ fun nameOf(shelf: Shelf): String = when (shelf) {
     Shelf.ARAB_NEWS -> stringResource(R.string.soso_direct_shelf_arab_news)
     Shelf.ARAB_SPORT -> stringResource(R.string.soso_direct_shelf_arab_sport)
     Shelf.ARAB_KIDS -> stringResource(R.string.soso_direct_shelf_arab_kids)
-    Shelf.ARAB_RELIGION -> stringResource(R.string.soso_direct_shelf_arab_religion)
     Shelf.ALGERIA, Shelf.TUNISIA, Shelf.EGYPT, Shelf.LEBANON, Shelf.BELGIUM, Shelf.SWITZERLAND, Shelf.QUEBEC, Shelf.SENEGAL ->
         shelf.country?.let { nameOf(it) }.orEmpty()
 }

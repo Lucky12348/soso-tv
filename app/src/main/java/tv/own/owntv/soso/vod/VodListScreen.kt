@@ -280,7 +280,7 @@ private fun nameOf(row: VodRow): String = when (row) {
 @StringRes
 private fun nameOf(shelf: VodShelf): Int = when (shelf) {
     VodShelf.NEW -> R.string.soso_shelf_new
-    VodShelf.RAMADAN -> R.string.soso_shelf_ramadan
+    VodShelf.ARAB_SERIES -> R.string.soso_shelf_arab_series
     VodShelf.UHD -> R.string.soso_shelf_uhd
     VodShelf.ACTION -> R.string.soso_shelf_action
     VodShelf.ADVENTURE -> R.string.soso_shelf_adventure
@@ -302,12 +302,10 @@ private fun nameOf(shelf: VodShelf): Int = when (shelf) {
     VodShelf.PLATFORMS -> R.string.soso_shelf_platforms
     VodShelf.TELEVISION -> R.string.soso_shelf_television
     VodShelf.WESTERN -> R.string.soso_shelf_western
-    VodShelf.CHRISTMAS -> R.string.soso_shelf_christmas
     VodShelf.CLASSICS -> R.string.soso_shelf_classics
     VodShelf.STAGE -> R.string.soso_shelf_stage
     VodShelf.MUSIC -> R.string.soso_shelf_music
     VodShelf.SPORT -> R.string.soso_shelf_sport
-    VodShelf.RELIGION -> R.string.soso_shelf_religion
     VodShelf.OTHER -> R.string.soso_shelf_other
 }
 
@@ -316,8 +314,8 @@ private fun iconOf(row: VodRow): SosoIcon = when (row) {
     VodRow.Mine -> SosoIcon.STAR
     is VodRow.InLanguage -> SosoIcon.GLOBE
     is VodRow.OnShelf -> when (row.shelf) {
-        VodShelf.RAMADAN, VodShelf.RELIGION -> SosoIcon.MOON
-        VodShelf.FAMILY, VodShelf.ANIME, VodShelf.CHRISTMAS -> SosoIcon.BALLOON
+        VodShelf.ARAB_SERIES -> SosoIcon.SERIES
+        VodShelf.FAMILY, VodShelf.ANIME -> SosoIcon.BALLOON
         VodShelf.ADVENTURE, VodShelf.DOCUMENTARY, VodShelf.ARAB, VodShelf.MAGHREB, VodShelf.TURKISH, VodShelf.ASIAN, VodShelf.QUEBEC, VodShelf.WESTERN -> SosoIcon.GLOBE
         VodShelf.COMEDY, VodShelf.DRAMA, VodShelf.STAGE -> SosoIcon.PEOPLE
         VodShelf.MUSIC -> SosoIcon.NOTE

@@ -69,7 +69,7 @@ class SampleScreensActivity : ComponentActivity() {
 private val names = listOf(
     "EU | FR | GÉNÉRAL", "EU | FR | NEWS", "EU | FR | SPORTS", "EU | FR | CINÉMA", "EU | FR | DOCUMENTAIRE", "EU | FR | ENFANTS",
     "EU | BELGIUM", "EU | SWISS | GENERAL", "AR | MOROCCO", "AR | ALGERIA", "AR | TUNISIA", "AR | EGYPT", "AR | LEBANON",
-    "AR | ISLAMIC", "AR | ARABIC KIDS", "AF | SENEGAL", "AM | CA | QUÉBEC", "EU | ES | GENERAL",
+    "AR | ARABIC NEWS", "AR | ARABIC KIDS", "AF | SENEGAL", "AM | CA | QUÉBEC", "EU | ES | GENERAL",
 )
 
 private val sampleChannels: Map<Long, List<ChannelEntity>> = names.indices.associate { c ->
@@ -179,7 +179,7 @@ private fun SampleSettings(tree: DirectTree, onLeave: () -> Unit) {
 
 private val sampleCategories = listOf(
     "VOD | FR - LATEST MOVIES", "VOD | FR - ACTION & WAR", "VOD | FR - COMÉDIE", "VOD | FR - FAMILLE & ENFANTS", "VOD | FR - FILMS 4K",
-    "VOD | FR - NETFLIX", "VOD | AR - أفلام مغربية", "VOD | AR - أفلام عربية", "VOD | AR - أفلام اجنبي دراما", "SRS | RAMADAN MAGHREB 26", "VOD | EN - DRAMA",
+    "VOD | FR - NETFLIX", "VOD | AR - أفلام مغربية", "VOD | AR - أفلام عربية", "VOD | AR - أفلام اجنبي دراما", "VOD | ARABIC [TR]", "VOD | EN - DRAMA",
 )
 private val sampleTitles = listOf(
     "FR - La Route du Sel - 2026", "FR - L'Orbite - 2025", "AR - ليلة في تونس - 2024", "FR - Dernier train de nuit - 2023", "FR - Le Grand Ballon - 2022",

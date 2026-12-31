@@ -1,6 +1,6 @@
 package tv.own.owntv.soso.sort
 
-enum class Theme { GENERAL, NEWS, SPORT, CINEMA, DOCUMENTARY, KIDS, MUSIC, RELIGION, ENTERTAINMENT, REGIONAL, EVENTS, OTHER }
+enum class Theme { GENERAL, NEWS, SPORT, CINEMA, DOCUMENTARY, KIDS, MUSIC, CULTURE, ENTERTAINMENT, REGIONAL, EVENTS, OTHER }
 
 /** Where a live category belongs. [languages] is empty when the name does not tell. */
 data class CategoryPlace(
@@ -66,7 +66,7 @@ object CategorySorter {
         Theme.DOCUMENTARY to listOf("DOCU"),
         Theme.CINEMA to listOf("CINE", "MOVIE", "FILM", "NETFLIX", "OSN", "ROTANA", "SHAHID", "24/7"),
         Theme.MUSIC to listOf("MUSIC", "MUSIQUE", "CONCERT"),
-        Theme.RELIGION to listOf("ISLAM", "CHRISTIAN", "RELIGIO"),
+        Theme.CULTURE to listOf("ISLAM", "CHRISTIAN", "RELIGIO"),
         Theme.REGIONAL to listOf("REGIONAL", "CARAIBES", "REUNION"),
         Theme.ENTERTAINMENT to listOf("ENTERTAIN", "DIVERTISSEMENT"),
         Theme.GENERAL to listOf("GENERAL"),

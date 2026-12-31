@@ -47,9 +47,17 @@ class DirectTreeTest {
             tree.rows(DirectPage.First, setOf(Shelf.ALGERIA, Shelf.FRANCE_KIDS, Shelf.TUNISIA)).map { it.opens },
         )
         assertEquals(
-            listOf(Shelf.FRANCE, Shelf.FRANCE_SPORT, Shelf.FRANCE_KIDS, Shelf.MOROCCO, Shelf.ALGERIA, Shelf.ARAB_KIDS, Shelf.ARAB_RELIGION),
+            listOf(Shelf.FRANCE, Shelf.FRANCE_SPORT, Shelf.FRANCE_KIDS, Shelf.MOROCCO, Shelf.ALGERIA, Shelf.ARAB_KIDS),
             tree.shelves(),
         )
+    }
+
+    @Test
+    fun `culture categories share one neutral line`() {
+        val themes = tree.rows(DirectPage.InRegion(Region.THEMES))
+        assertEquals(DirectPage.Channels(Bouquet.Culture(null)), themes.last().opens)
+        assertEquals(listOf(8L), themes.last().categories)
+        assertEquals(listOf(8L), tree.categoriesOf(Bouquet.Culture(null)))
     }
 
     @Test

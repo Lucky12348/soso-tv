@@ -4,7 +4,8 @@ package tv.own.owntv.soso.sort
 enum class VodShelf(vararg words: String) {
     // The order of the names is the order on screen; CHECKED below is the order they are looked for.
     NEW("LATEST", "NEW RELEASES", "جديدة"),
-    RAMADAN("RAMADAN"),
+    // Sources name the yearly Arabic series after the month they are first shown in.
+    ARAB_SERIES("RAMADAN"),
     UHD("4K"),
     ACTION("ACTION", "اكشن", "حرب"),
     ADVENTURE("AVENTURE", "مغامرة"),
@@ -26,12 +27,10 @@ enum class VodShelf(vararg words: String) {
     PLATFORMS("DISNEY", "AMAZON", "PARAMOUNT", "HBO", "APPLE", "CANAL+"),
     TELEVISION("TELE REALITE", "TELEFILM"),
     WESTERN("WESTERN"),
-    CHRISTMAS("NOEL"),
     CLASSICS("CLASSIQUE"),
     STAGE("THEATRE", "STAND UP", "مسرحيات"),
     MUSIC("CONCERT", "MUSIQUE"),
     SPORT("SPORT"),
-    RELIGION("القرآن"),
     OTHER,
     ;
 
@@ -39,15 +38,15 @@ enum class VodShelf(vararg words: String) {
 
     companion object {
         // The more precise first: "ARABIC [ASIA]" is Asian, "TELE REALITE" is not drama, a play is not a film.
-        private val CHECKED = listOf(RAMADAN, STAGE, FAMILY, UHD, DUBBED, TURKISH, ASIAN, MAGHREB, ARAB) +
-            entries.filterNot { it in setOf(RAMADAN, STAGE, FAMILY, UHD, DUBBED, TURKISH, ASIAN, MAGHREB, ARAB) }
+        private val CHECKED = listOf(ARAB_SERIES, STAGE, FAMILY, UHD, DUBBED, TURKISH, ASIAN, MAGHREB, ARAB) +
+            entries.filterNot { it in setOf(ARAB_SERIES, STAGE, FAMILY, UHD, DUBBED, TURKISH, ASIAN, MAGHREB, ARAB) }
 
         fun of(category: String): VodShelf {
             val text = category.plain()
             return CHECKED.firstOrNull { shelf -> shelf.words.any { it in text } } ?: OTHER
         }
 
-        /** The Ramadan the category is for, so that the last one comes first. */
+        /** The year the category is for, so that the last one comes first. */
         fun yearOf(category: String): Int =
             NUMBER.find(category)?.value?.toInt()?.let { if (it < 100) 2000 + it else it } ?: 0
 
@@ -68,7 +67,7 @@ data class VodItem(
 data class VodVersion(val id: Long, val name: VodName)
 
 /** One film or series, whatever the number of times the source lists it. The best version comes first. */
-class VodGroup(val key: String, val title: String, val poster: String?, val versions: List<VodVersion>, val shelves: Set<VodShelf>, val recent: Long, val ramadan: Int) {
+class VodGroup(val key: String, val title: String, val poster: String?, val versions: List<VodVersion>, val shelves: Set<VodShelf>, val recent: Long, val season: Int) {
     val year: Int? get() = versions.first().name.year
     val languages: Set<String> get() = versions.first().name.languages
 }
@@ -86,14 +85,14 @@ data class VodCategory(val id: Long, val name: String)
 /** The categories worth reading for [languages], and what each holds. */
 class VodPlan(categories: List<VodCategory>, val languages: Set<String>, val kids: Boolean) {
 
-    class Place(val languages: Set<String>, val shelf: VodShelf, val ramadan: Int)
+    class Place(val languages: Set<String>, val shelf: VodShelf, val season: Int)
 
     val places: Map<Long, Place> = categories.mapNotNull { category ->
         val spoken = CategorySorter.vodLanguages(category.name)
         val shelf = VodShelf.of(category.name)
         // A category that does not tell its language can hold anything: its titles are read one by one.
         val kept = (spoken.isEmpty() || spoken.any { it in languages }) && (!kids || shelf == VodShelf.FAMILY)
-        if (kept) category.id to Place(spoken, shelf, if (shelf == VodShelf.RAMADAN) VodShelf.yearOf(category.name) else 0) else null
+        if (kept) category.id to Place(spoken, shelf, if (shelf == VodShelf.ARAB_SERIES) VodShelf.yearOf(category.name) else 0) else null
     }.toMap()
 
     fun sort(items: List<VodItem>): VodLibrary {
@@ -112,7 +111,7 @@ class VodPlan(categories: List<VodCategory>, val languages: Set<String>, val kid
                 versions = best.map { VodVersion(it.item.id, it.name) },
                 shelves = same.mapTo(LinkedHashSet()) { it.place.shelf },
                 recent = same.maxOf { it.item.addedAt },
-                ramadan = same.maxOf { it.place.ramadan },
+                season = same.maxOf { it.place.season },
             )
         }
         // The sort is stable: titles without a date keep the order of the source.
@@ -126,7 +125,7 @@ class VodLibrary(val groups: List<VodGroup>, languages: Set<String>) {
 
     private val shelves: Map<VodShelf, List<VodGroup>> = VodShelf.entries.associateWith { shelf ->
         val list = groups.filter { shelf in it.shelves }
-        if (shelf == VodShelf.RAMADAN) list.sortedByDescending { it.ramadan } else list
+        if (shelf == VodShelf.ARAB_SERIES) list.sortedByDescending { it.season } else list
     }
 
     private val spoken = languages.associateWith { code -> groups.filter { code in it.languages } }.filterValues { it.isNotEmpty() }

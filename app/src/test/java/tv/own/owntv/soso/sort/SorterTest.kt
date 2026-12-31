@@ -20,7 +20,7 @@ class SorterTest {
 
     @Test
     fun `arabic bouquets without a country go to themes`() {
-        assertEquals(CategoryPlace(Region.THEMES, null, Theme.RELIGION, setOf("ar")), CategorySorter.live("AR | ISLAMIC"))
+        assertEquals(CategoryPlace(Region.THEMES, null, Theme.CULTURE, setOf("ar")), CategorySorter.live("AR | ISLAMIC"))
         assertEquals(Theme.KIDS, CategorySorter.live("AR | ARABIC KIDS").theme)
     }
 
