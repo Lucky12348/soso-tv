@@ -175,6 +175,8 @@ fun SeriesListScreen(
     val shownEpisodes = remember(episodes, season) { episodes.filter { it.seasonNumber == season }.sortedBy { it.episodeNumber } }
     val meta = details?.takeIf { it.seriesId == picked.id }?.cache
 
+    val backdrop = MetadataImages.backdrop(meta?.backdropPath, "w1280") ?: show?.backdropUrl?.ifBlank { null }
+
     fun play(episode: EpisodeEntity) {
         val from = episodeProgress[episode.id]?.positionMs?.takeIf { it >= WORTH_RESUMING_MS && episode.id !in seen } ?: 0
         seriesVm.playEpisode(episode, from)
@@ -206,7 +208,7 @@ fun SeriesListScreen(
             title = group.title,
             facts = facts(group, meta, show?.year, seasons.count { it > 0 }.takeIf { it > 0 }?.let { seasonCount(it) }),
             summary = meta?.overview?.ifBlank { null } ?: show?.plot?.ifBlank { null },
-            backdrop = MetadataImages.backdrop(meta?.backdropPath, "w1280") ?: show?.backdropUrl?.ifBlank { null },
+            backdrop = backdrop,
             poster = group.poster,
             scene = R.drawable.soso_scene_lanternes,
             buttons = buttons,
@@ -224,7 +226,7 @@ fun SeriesListScreen(
                         title == null -> seasonName(e.seasonNumber)
                         else -> number
                     },
-                    picture = MetadataImages.backdrop(still?.posterPath ?: still?.backdropPath) ?: e.imageUrl?.ifBlank { null },
+                    picture = MetadataImages.backdrop(still?.posterPath ?: still?.backdropPath) ?: e.imageUrl?.ifBlank { null } ?: backdrop,
                     progress = p?.takeIf { it.durationMs > 0 }?.let { it.positionMs.toFloat() / it.durationMs },
                     seen = e.id in seen,
                     play = { play(e) },

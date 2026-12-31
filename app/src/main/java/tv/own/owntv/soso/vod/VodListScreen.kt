@@ -161,7 +161,7 @@ fun VodList(
                 Modifier.offset(x = u(4), y = u(9)).width(u(60)), color = SosoColors.Soft, style = sosoText(1.7, line = 1.5),
             )
         } else {
-            Box(Modifier.offset(x = u(4), y = u(8.2)).width(u(25)).height(u(42.8))) {
+            Box(Modifier.offset(x = u(4), y = u(8.2)).width(u(25)).height(u(43.2))) {
                 Categories(library, rows, at, mine, focused && !inGrid) { goTo(it); place.inGrid = false }
             }
             Box(Modifier.offset(x = u(31.6), y = u(7.8)).width(u(64.8)).height(u(44))) {
@@ -239,6 +239,8 @@ private fun Poster(group: VodGroup, focused: Boolean, progress: Float?, modifier
             .then(if (focused) Modifier.border(u(0.35), SosoColors.Gold, RoundedCornerShape(u(1.2))) else Modifier)
             .padding(u(0.5)).clip(RoundedCornerShape(u(0.8))).background(SosoColors.Panel),
     ) {
+        // Seen while the poster loads, or when there is none.
+        SosoIconView(SosoIcon.FILM, u(4), Modifier.align(Alignment.Center).offset(y = u(-2)), SosoColors.Track)
         if (group.poster != null) AsyncImage(group.poster, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.5f to Color.Transparent, 0.9f to SosoColors.Ground.copy(alpha = 0.95f))))
         Column(Modifier.align(Alignment.BottomStart).padding(horizontal = u(0.9), vertical = u(1))) {
@@ -253,8 +255,11 @@ private fun Poster(group: VodGroup, focused: Boolean, progress: Float?, modifier
 @Composable
 fun languageOf(group: VodGroup): String? {
     val code = group.languages.firstOrNull() ?: return null
-    val name = languageName(code)
-    return if (group.versions.first().name.subtitled) stringResource(R.string.soso_vod_subtitled_in, name) else name
+    return when {
+        !group.versions.first().name.subtitled -> languageName(code)
+        code == "fr" -> stringResource(R.string.soso_vod_subtitled_french)
+        else -> stringResource(R.string.soso_vod_subtitled)
+    }
 }
 
 private fun languageName(code: String): String =

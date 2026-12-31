@@ -147,9 +147,12 @@ private val sampleTitles = listOf(
     "FR - La Route du Sel - 2026", "FR - L'Orbite - 2025", "AR - ليلة في تونس - 2024", "FR - Dernier train de nuit - 2023", "FR - Le Grand Ballon - 2022",
     "AR - Bab El Qamar - 2026", "FR - Brigade du Port - 2025 [VOSTFR]", "EN - Not Shown - 2026", "FR - Un titre bien plus long que les autres pour voir - 2021",
 )
-private val sampleScenes = listOf("desert", "espace", "medina", "foret", "ballons", "lanternes", "mer", "ville", "montagne")
+private val sampleScenes = listOf(
+    R.drawable.soso_scene_desert, R.drawable.soso_scene_espace, R.drawable.soso_scene_medina, R.drawable.soso_scene_foret, R.drawable.soso_scene_ballons,
+    R.drawable.soso_scene_lanternes, R.drawable.soso_scene_mer, R.drawable.soso_scene_ville, R.drawable.soso_scene_montagne,
+)
 
-private fun scene(i: Int) = "android.resource://tv.soso.player/drawable/soso_scene_" + sampleScenes[i % sampleScenes.size]
+private fun scene(i: Int) = "android.resource://tv.soso.player/" + sampleScenes[i % sampleScenes.size]
 
 @Composable
 private fun SampleVod(series: Boolean, onLeave: () -> Unit) {

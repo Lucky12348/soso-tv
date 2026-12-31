@@ -54,6 +54,8 @@ import kotlinx.coroutines.launch
 import tv.own.owntv.R
 import tv.own.owntv.soso.ui.Line
 import tv.own.owntv.soso.ui.SosoColors
+import tv.own.owntv.soso.ui.SosoIcon
+import tv.own.owntv.soso.ui.SosoIconView
 import tv.own.owntv.soso.ui.SosoScreen
 import tv.own.owntv.soso.ui.requestFocusRetrying
 import tv.own.owntv.soso.ui.sosoText
@@ -206,6 +208,7 @@ private fun Episode(episode: EpisodeCard, modifier: Modifier) {
             .padding(u(0.5)).clip(RoundedCornerShape(u(0.8))).background(SosoColors.Panel)
             .clickable(remember { MutableInteractionSource() }, null, onClick = episode.play),
     ) {
+        SosoIconView(SosoIcon.SERIES, u(3), Modifier.align(Alignment.TopCenter).offset(y = u(1.6)), SosoColors.Track)
         if (episode.picture != null) AsyncImage(episode.picture, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.2f to Color.Transparent, 0.88f to SosoColors.Ground.copy(alpha = 0.95f))))
         Column(Modifier.align(Alignment.BottomStart).padding(horizontal = u(1.1), vertical = u(1))) {

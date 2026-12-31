@@ -77,7 +77,8 @@
     <string name="soso_vod_hint_film">OK pour valider  ·  Retour à la liste</string>
     <string name="soso_vod_hint_series">Bas pour les épisodes  ·  Retour à la liste</string>
     <string name="soso_vod_hint_episodes">OK pour lire  ·  Haut pour les options</string>
-    <string name="soso_vod_subtitled_in">%1$s, sous-titré</string>
+    <string name="soso_vod_subtitled_french">VOSTFR</string>
+    <string name="soso_vod_subtitled">Sous-titré</string>
     <string name="soso_vod_play">Lire</string>
     <string name="soso_vod_play_film">Lire le film</string>
     <string name="soso_vod_resume">Reprendre à %1$s</string>

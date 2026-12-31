@@ -1164,7 +1164,7 @@
 1	technical	app/src/main/java/tv/own/owntv/soso/ui/SosoIcons.kt	M9 4a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7M2.5 20c0-4 3-6 6.5-6s6.5 2 6.5 6M16 4.5a3.2 3.2 0 0 1 0 6.2M18 14.5c2.3 .8 3.5 2.7 3.5 5.5
 1	technical	app/src/main/java/tv/own/owntv/soso/vod/VodListScreen.kt	%,d
 1	locale	app/src/main/java/tv/own/owntv/soso/vod/VodListScreen.kt	ar
-2	locale	app/src/main/java/tv/own/owntv/soso/vod/VodListScreen.kt	fr
+3	locale	app/src/main/java/tv/own/owntv/soso/vod/VodListScreen.kt	fr
 1	technical	app/src/main/java/tv/own/owntv/soso/vod/VodListScreen.kt	·
 1	empty	app/src/main/java/tv/own/owntv/soso/vod/VodScreens.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/soso/vod/VodScreens.kt	${e.episodeNumber}. $title
