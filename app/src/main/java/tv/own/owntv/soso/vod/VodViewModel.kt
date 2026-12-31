@@ -121,7 +121,7 @@ class VodViewModel(
         val counts = if (type == MediaType.MOVIE) movieDao.observeCountsByCategory(ids) else seriesDao.observeCountsByCategory(ids)
         val chosen = combine(categoryDao.observe(ids, type), customize.observeVisible(active.profileId, type), soso.languages) { list, custom, languages ->
             val hidden = AdultCategoryClassifier.hiddenCategoryIds(list, custom.hiddenCategories, kids)
-            Chosen(list.filter { it.id !in hidden }.map { VodCategory(it.id, it.name) }, languages, custom.hiddenItems)
+            Chosen(list.filter { it.id !in hidden }.map { VodCategory(it.id, it.name) }, languages, custom.hiddenItems.keys)
         }.distinctUntilChanged()
         // While a playlist is being read the counts change all the time.
         combine(chosen, counts.distinctUntilChanged()) { c, _ -> c }.paced().map { c ->
