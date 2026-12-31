@@ -2,7 +2,7 @@
 
 ## 0.1.2
 
-- Une vraie icône et une bannière soso tv.
+- Le logo soso : une petite télé qui regarde avec toi.
 
 ## 0.1.1
 
