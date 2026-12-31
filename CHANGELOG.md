@@ -1,5 +1,10 @@
 # Versions
 
+## 0.1.1
+
+- Une ligne « Mise à jour » dans les Réglages.
+- Le nom soso tv sur les écrans du premier lancement.
+
 ## 0.1.0
 
 Première version à essayer.

@@ -550,7 +550,7 @@ fun PopupSizeSample(sizePercent: Int) {
     val a = stageAccent
     CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides sized) {
         Column(Modifier.width(560.mpx).stageGlass(30.mpx, overContent = true).padding(30.mpx)) {
-            Text(stringResource(R.string.content_exit_owntv), style = stageText(38, 800), color = StageColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(stringResource(R.string.soso_exit), style = stageText(38, 800), color = StageColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(stringResource(R.string.content_exit_confirmation), style = stageText(18, 400), color = StageColors.Muted, modifier = Modifier.padding(top = 10.mpx))
             Row(Modifier.fillMaxWidth().padding(top = 46.mpx), horizontalArrangement = Arrangement.spacedBy(14.mpx, Alignment.End)) {
                 Box(Modifier.height(56.mpx).background(a.accent, RoundedCornerShape(StageRadii.Button)).padding(horizontal = 26.mpx), contentAlignment = Alignment.Center) {

@@ -681,7 +681,7 @@ fun AddSourceScreen(
             onClick = { if (sourceTest == null && canTest) runSourceTest() },
             enabled = canTest,
             modifier = toSubmit,
-            help = help(testTitle, stringResource(R.string.setup_byo_source_description), listOf(ok to testTitle, back to parent)),
+            help = help(testTitle, stringResource(R.string.soso_setup_source), listOf(ok to testTitle, back to parent)),
         )
         // Every Xtream source, add and edit: support is only known after a sync, so the choice is never hidden.
         if (kind == SourceKind.XTREAM) {

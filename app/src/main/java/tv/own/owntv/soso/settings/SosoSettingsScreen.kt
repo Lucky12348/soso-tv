@@ -57,7 +57,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Text
 import java.util.Locale
 import org.koin.androidx.compose.koinViewModel
+import tv.own.owntv.BuildConfig
 import tv.own.owntv.R
+import tv.own.owntv.features.update.UpdateDialog
 import tv.own.owntv.soso.live.DirectArt
 import tv.own.owntv.soso.live.DirectFigures
 import tv.own.owntv.soso.live.DirectViewModel
@@ -92,6 +94,7 @@ class SettingsActions(
     val showHidden: () -> Unit,
     val sources: () -> Unit,
     val phone: () -> Unit,
+    val update: () -> Unit,
     val others: () -> Unit,
     val leave: () -> Unit,
 )
@@ -122,11 +125,13 @@ fun SosoSettingsScreen(
 ) {
     val choices by vm.choices.collectAsStateWithLifecycle()
     val figures by directVm.figures.collectAsStateWithLifecycle()
+    var updating by remember { mutableStateOf(false) }
     SettingsContent(
         profileName, choices, figures, place,
-        SettingsActions(vm::toggleLanguage, vm::toggleMerge, vm::toggleShelf, vm::nextQuality, vm::showHidden, onSources, onPhone, onOthers, onLeave),
+        SettingsActions(vm::toggleLanguage, vm::toggleMerge, vm::toggleShelf, vm::nextQuality, vm::showHidden, onSources, onPhone, { updating = true }, onOthers, onLeave),
         modifier.onFocusChanged { if (it.hasFocus) onFocused() },
     )
+    if (updating) UpdateDialog(onDismiss = { updating = false }, checkOnOpen = true)
 }
 
 /** The page without its data sources, so that it can be drawn with sample figures. */
@@ -234,6 +239,11 @@ private fun settingLines(choices: Choices, shelves: List<Shelf>, actions: Settin
         language("en", R.string.soso_settings_english, DirectArt.Picture(R.drawable.soso_flag_gb), R.string.soso_settings_english_title, R.string.soso_settings_language_text),
         language("es", R.string.soso_settings_spanish, DirectArt.Picture(R.drawable.soso_flag_es), R.string.soso_settings_spanish_title, R.string.soso_settings_language_text),
         language("tr", R.string.soso_settings_turkish, DirectArt.Picture(R.drawable.soso_flag_tr), R.string.soso_settings_turkish_title, R.string.soso_settings_language_text),
+        SettingLine(
+            stringResource(R.string.soso_settings_update), DirectArt.Drawing(SosoIcon.UPDATE),
+            stringResource(R.string.soso_settings_update_title), stringResource(R.string.soso_settings_update_text),
+            tag = BuildConfig.VERSION_NAME + "  ›", press = actions.update,
+        ),
         SettingLine(
             stringResource(R.string.soso_settings_others), DirectArt.Drawing(SosoIcon.SETTINGS),
             stringResource(R.string.soso_settings_others_title), stringResource(R.string.soso_settings_others_text), tag = "›", press = actions.others,

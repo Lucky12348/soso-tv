@@ -171,7 +171,7 @@ private fun SampleSettings(tree: DirectTree, onLeave: () -> Unit) {
             shelf = { choices = choices.copy(shelves = choices.shelves.toggle(it)) },
             quality = { choices = choices.copy(quality = TopQuality.entries[(choices.quality.ordinal + 1) % 3]) },
             showHidden = { choices = choices.copy(hidden = 0) },
-            sources = {}, phone = { onPhone = true }, others = {}, leave = onLeave,
+            sources = {}, phone = { onPhone = true }, update = {}, others = {}, leave = onLeave,
         ),
         Modifier.fillMaxSize(),
     )

@@ -199,4 +199,14 @@
     <string name="soso_settings_phone_title">Plus simple au doigt</string>
     <string name="soso_settings_phone_text">Saisis ta source et choisis tes langues et tes catégories sur ton téléphone. La télé se met à jour toute seule.</string>
     <string name="soso_about_origin">Version modifiée d\'OwnTV (github.com/ahXN00/OwnTV), sous licence GPLv3.</string>
+    <string name="soso_settings_update">Mise à jour</string>
+    <string name="soso_settings_update_title">Vérifier maintenant</string>
+    <string name="soso_settings_update_text">L\'appli regarde aussi à chaque démarrage si une nouvelle version est sortie. Android te demande toujours avant de l\'installer.</string>
+    <string name="soso_update_ready">soso tv %1$s est prête (tu as la %2$s).</string>
+    <string name="soso_exit">Quitter soso tv ?</string>
+    <string name="soso_setup_welcome">Bienvenue dans soso tv</string>
+    <string name="soso_setup_begin">Configurer soso tv</string>
+    <string name="soso_setup_disclaimer">soso tv est seulement un lecteur. Il ne contient aucune chaîne, aucun film et aucune série. Ajoute une source que tu as le droit d\'utiliser.</string>
+    <string name="soso_setup_sync">Copie tout depuis ton autre appareil soso tv, par le Wi-Fi</string>
+    <string name="soso_setup_source">Ajoute ta source Xtream, M3U, Stalker ou Jellyfin.</string>
 </resources>

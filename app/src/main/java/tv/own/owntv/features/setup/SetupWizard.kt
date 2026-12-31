@@ -115,7 +115,7 @@ fun Onboarding(firstRun: Boolean, onDone: (Long?) -> Unit, onCancel: () -> Unit,
             Step.DISCLAIMER -> WizardFrame(
                 step = WizardStep.DISPLAY,
                 title = stringResource(R.string.setup_before_you_start),
-                sub = stringResource(R.string.setup_disclaimer),
+                sub = stringResource(R.string.soso_setup_disclaimer),
                 back = WizardAction(stringResource(R.string.common_back), { step = Step.DISPLAY_SIZE }),
                 next = WizardAction(stringResource(R.string.setup_i_understand), { step = Step.SETUP_CHOICE }, rememberFirstFocus()),
             )
@@ -125,7 +125,7 @@ fun Onboarding(firstRun: Boolean, onDone: (Long?) -> Unit, onCancel: () -> Unit,
                 val first = rememberFirstFocus()
                 WizardFrame(
                     step = WizardStep.PROFILE,
-                    title = stringResource(R.string.setup_set_up_owntv),
+                    title = stringResource(R.string.soso_setup_begin),
                     sub = stringResource(R.string.setup_setup_choice_description),
                     back = WizardAction(stringResource(R.string.common_back), { step = Step.DISCLAIMER }),
                     next = null,
@@ -136,7 +136,7 @@ fun Onboarding(firstRun: Boolean, onDone: (Long?) -> Unit, onCancel: () -> Unit,
                             WizardCard(OwnTVIcon.DOWNLOADS, stringResource(R.string.setup_restore_a_backup), stringResource(R.string.setup_restore_card_line)) {
                                 backupOrigin = Step.SETUP_CHOICE; step = Step.IMPORT_BACKUP_CHOOSER
                             },
-                            WizardCard(OwnTVIcon.PHONE, stringResource(R.string.setup_sync_device), stringResource(R.string.setup_sync_device_description)) { step = Step.SYNC_DEVICE },
+                            WizardCard(OwnTVIcon.PHONE, stringResource(R.string.setup_sync_device), stringResource(R.string.soso_setup_sync)) { step = Step.SYNC_DEVICE },
                         ),
                         first,
                     )
@@ -308,7 +308,7 @@ private fun rememberFirstFocus(): FocusRequester {
 private fun WelcomeStep(onNext: () -> Unit) {
     WizardFrame(
         step = WizardStep.LANGUAGE,
-        title = stringResource(R.string.setup_welcome_title),
+        title = stringResource(R.string.soso_setup_welcome),
         sub = stringResource(R.string.setup_welcome_sub),
         back = null,
         next = WizardAction(stringResource(R.string.setup_get_started), onNext),
