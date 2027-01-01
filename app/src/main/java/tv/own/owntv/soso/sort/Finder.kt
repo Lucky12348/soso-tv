@@ -1,8 +1,5 @@
 package tv.own.owntv.soso.sort
 
-import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.map
-
 /**
  * Looks for names the way people type them: no accents, no punctuation, words in any order and only
  * their first letters. The Arabic letters that are often typed one for the other count as the same.

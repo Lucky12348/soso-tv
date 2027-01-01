@@ -159,7 +159,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Must be installed BEFORE super.onCreate() per the library's contract. It also applies
-        // postSplashScreenTheme (Theme.OwnTV), so the activity ends up in the same theme as before.
+        // postSplashScreenTheme (Theme.Soso).
         val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
         tv.own.owntv.features.pip.PictureInPictureWindow.attach(this, get())

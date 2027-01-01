@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -36,8 +35,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Text
 import java.util.Locale
-import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.map
 import org.koin.androidx.compose.koinViewModel
 import tv.own.owntv.BuildConfig
 import tv.own.owntv.R
@@ -78,6 +75,7 @@ class SettingsActions(
     val rate: () -> Unit,
     val next: () -> Unit,
     val opens: () -> Unit,
+    val keepsPlaying: () -> Unit,
     val leave: () -> Unit,
 )
 
@@ -105,12 +103,13 @@ fun SosoSettingsScreen(
 ) {
     val choices by vm.choices.collectAsStateWithLifecycle()
     val opens by vm.opens.collectAsStateWithLifecycle()
+    val keepsPlaying = vm.keepsPlaying?.collectAsStateWithLifecycle()?.value
     val figures by directVm.figures.collectAsStateWithLifecycle()
     SettingsContent(
-        profileName, choices, opens, figures, place,
+        profileName, choices, opens, keepsPlaying, figures, place,
         SettingsActions(
             onPage, vm::toggleLanguage, vm::toggleMerge, vm::toggleShelf, vm::showHidden, vm::nextQuality, vm::nextAudio, vm::nextSubtitles,
-            vm::nextSubtitleSize, vm::nextZoom, vm::toggleRate, vm::toggleNext, vm::toggleOpens, onLeave,
+            vm::nextSubtitleSize, vm::nextZoom, vm::toggleRate, vm::toggleNext, vm::toggleOpens, vm::toggleKeepsPlaying, onLeave,
         ),
         modifier,
     )
@@ -118,10 +117,10 @@ fun SosoSettingsScreen(
 
 /** The page without its data sources, so that it can be drawn with sample figures. */
 @Composable
-fun SettingsContent(profileName: String, choices: Choices, opens: Boolean, figures: DirectFigures?, place: SettingsPlace, actions: SettingsActions, modifier: Modifier = Modifier) {
+fun SettingsContent(profileName: String, choices: Choices, opens: Boolean, keepsPlaying: Boolean?, figures: DirectFigures?, place: SettingsPlace, actions: SettingsActions, modifier: Modifier = Modifier) {
     val shelves = figures?.shelves ?: Shelf.entries.filter { it in choices.shelves }
     val onShelves = place.onShelves && shelves.isNotEmpty()
-    val lines = if (onShelves) shelfLines(shelves, choices, actions) else settingLines(choices, opens, shelves, actions) { place.shelf = 0; place.onShelves = true }
+    val lines = if (onShelves) shelfLines(shelves, choices, actions) else settingLines(choices, opens, keepsPlaying, shelves, actions) { place.shelf = 0; place.onShelves = true }
     val at = (if (onShelves) place.shelf else place.line).coerceIn(0, lines.lastIndex)
     fun goTo(line: Int) { if (onShelves) place.shelf = line else place.line = line }
 
@@ -158,7 +157,7 @@ fun SettingsContent(profileName: String, choices: Choices, opens: Boolean, figur
 }
 
 @Composable
-private fun settingLines(choices: Choices, opens: Boolean, shelves: List<Shelf>, actions: SettingsActions, openShelves: () -> Unit): List<SettingLine> {
+private fun settingLines(choices: Choices, opens: Boolean, keepsPlaying: Boolean?, shelves: List<Shelf>, actions: SettingsActions, openShelves: () -> Unit): List<SettingLine> {
     @Composable
     fun line(name: Int, icon: SosoIcon, title: Int, text: Int, on: Boolean? = null, tag: String? = null, header: Int? = null, press: () -> Unit) =
         SettingLine(stringResource(name), RowArt.Drawing(icon), stringResource(title), stringResource(text), on, tag, header?.let { stringResource(it) }, press)
@@ -170,7 +169,7 @@ private fun settingLines(choices: Choices, opens: Boolean, shelves: List<Shelf>,
     val picture = choices.picture
     val more = "›"
     val left = stringResource(R.string.soso_settings_by_source)
-    return listOf(
+    return listOfNotNull(
         line(R.string.soso_settings_source, SosoIcon.SERIES, R.string.soso_settings_source_title, R.string.soso_settings_source_text, tag = (choices.source ?: stringResource(R.string.soso_settings_source_add)) + "  " + more) { actions.go(SettingsPage.SOURCE) },
         line(R.string.soso_phone_title, SosoIcon.PHONE, R.string.soso_settings_phone_title, R.string.soso_settings_phone_text, tag = more) { actions.go(SettingsPage.PHONE) },
         line(R.string.soso_profiles, SosoIcon.PEOPLE, R.string.soso_profiles_title, R.string.soso_profiles_text, tag = more) { actions.go(SettingsPage.PROFILES) },
@@ -217,6 +216,7 @@ private fun settingLines(choices: Choices, opens: Boolean, shelves: List<Shelf>,
         line(R.string.soso_settings_next, SosoIcon.PLAY, R.string.soso_settings_next_title, R.string.soso_settings_next_text, on = picture.next, press = actions.next),
 
         line(R.string.soso_settings_opens, SosoIcon.MOON, R.string.soso_settings_opens_title, R.string.soso_settings_opens_text, on = opens, header = R.string.soso_settings_part_app, press = actions.opens),
+        keepsPlaying?.let { line(R.string.soso_settings_small, SosoIcon.SCREEN, R.string.soso_settings_small_title, R.string.soso_settings_small_text, on = it, press = actions.keepsPlaying) },
         line(R.string.soso_settings_update, SosoIcon.UPDATE, R.string.soso_settings_update_title, R.string.soso_settings_update_text, tag = BuildConfig.VERSION_NAME + "  " + more) { actions.go(SettingsPage.UPDATE) },
     )
 }

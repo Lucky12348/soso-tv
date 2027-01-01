@@ -5,7 +5,6 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import java.util.Locale
-import kotlinx.coroutines.flow.map
 import tv.own.owntv.R
 import tv.own.owntv.soso.sort.Bouquet
 import tv.own.owntv.soso.sort.CategorySorter

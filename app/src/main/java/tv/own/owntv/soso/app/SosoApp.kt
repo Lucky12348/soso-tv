@@ -1,7 +1,5 @@
 package tv.own.owntv.soso.app
 
-import tv.own.owntv.features.profiles.shellMayCompose
-import tv.own.owntv.features.profiles.profileGateRequired
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -17,6 +15,8 @@ import tv.own.owntv.core.launcher.LauncherDeepLink
 import tv.own.owntv.features.profiles.ProfileGateSessionViewModel
 import tv.own.owntv.features.profiles.ProfileLoadState
 import tv.own.owntv.features.profiles.ProfilesViewModel
+import tv.own.owntv.features.profiles.profileGateRequired
+import tv.own.owntv.features.profiles.shellMayCompose
 import tv.own.owntv.player.PlaybackEngines
 import tv.own.owntv.soso.account.WhoScreen
 import tv.own.owntv.soso.settings.SettingsPage

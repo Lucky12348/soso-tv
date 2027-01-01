@@ -25,8 +25,6 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.key.utf16CodePoint
 import androidx.compose.ui.res.stringResource
-import kotlinx.coroutines.flow.map
-import org.koin.android.ext.android.get
 import tv.own.owntv.R
 
 /** A key of the keyboard on screen. [wide] is its width, in letters. */

@@ -23,20 +23,13 @@ import androidx.lifecycle.ViewModel
  * A ViewModel tied to the Activity's `ViewModelStore` has exactly that lifetime: it survives
  * configuration recreations through store retention, and is cleared when the process dies. There is
  * deliberately **no `SavedStateHandle`** and **no saved-state key** for the authentication flag. The
- * neighbouring in-session navigation flags (`addingProfile`, `switchProfileRequested`) share that
- * lifetime because they are transient UI navigation the user expects to survive a rotation but not a
- * kill; they were audited individually rather than batch-converted (see the table in the same
- * section of the plan). The active profile's existence and membership are observed from the Room
+ * neighbouring `switchProfileRequested` shares that lifetime. The active profile's existence and membership are observed from the Room
  * list and persisted active id in `MainActivity`, never remembered as launch permission.
  */
 class ProfileGateSessionViewModel : ViewModel() {
 
     /** The profile authenticated in this Activity session; never a process-wide boolean. */
     var authenticatedProfileId by mutableStateOf<Long?>(null)
-        private set
-
-    /** True while the "add a profile" onboarding flow is open from the gate. Resets on process death. */
-    var addingProfile by mutableStateOf(false)
         private set
 
     /**
@@ -59,14 +52,6 @@ class ProfileGateSessionViewModel : ViewModel() {
     }
 
     /**
-     * Clear authentication only when the profile being deleted is the active profile. Deleting an
-     * unrelated profile must not reopen the gate for the profile that remains on screen.
-     */
-    fun invalidateIfDeletingActiveProfile(deletedProfileId: Long, activeProfileId: Long?) {
-        if (deletedProfileId == activeProfileId) invalidateAuthentication()
-    }
-
-    /**
      * Defensive binding for asynchronous active-profile changes. A stale authentication can never
      * authorize a newly selected profile, even during the brief DataStore/Room transition.
      */
@@ -76,23 +61,6 @@ class ProfileGateSessionViewModel : ViewModel() {
         if (activeProfileId != null && authenticatedProfileId != null && authenticatedProfileId != activeProfileId) {
             authenticatedProfileId = null
         }
-    }
-
-    /** Open the add-profile onboarding from the gate. */
-    fun startAddingProfile() {
-        addingProfile = true
-        switchProfileRequested = false
-    }
-
-    /** Add-profile onboarding completed: enter the shell as the newly active profile. */
-    fun completeAddingProfile(profileId: Long?) {
-        addingProfile = false
-        authenticateProfile(profileId)
-    }
-
-    /** Add-profile onboarding cancelled: back to the gate. */
-    fun cancelAddingProfile() {
-        addingProfile = false
     }
 
     /** Back out of a user-requested switch: restore authentication for the unchanged active profile. */

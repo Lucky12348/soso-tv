@@ -14,7 +14,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
-import kotlinx.coroutines.flow.first
 import tv.own.owntv.R
 import tv.own.owntv.core.epg.displayLogoUrl
 import tv.own.owntv.soso.live.DirectState

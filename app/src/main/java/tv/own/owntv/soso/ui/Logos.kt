@@ -32,7 +32,6 @@ import coil3.request.allowHardware
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.withContext
 import tv.own.owntv.R
 import tv.own.owntv.soso.sort.plain

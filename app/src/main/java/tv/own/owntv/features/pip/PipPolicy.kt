@@ -3,7 +3,7 @@ package tv.own.owntv.features.pip
 import kotlin.math.roundToInt
 
 /** Everything that decides whether leaving OwnTV right now moves the video into a picture-in-picture window. */
-internal data class PipConditions(
+data class PipConditions(
     /** Settings › Video player › Picture-in-picture when leaving the app. */
     val optionOn: Boolean,
     /** The TV offers picture-in-picture at all. */
@@ -19,13 +19,13 @@ internal data class PipConditions(
 )
 
 /** A window shape, width to height, inside the range Android accepts for picture-in-picture. */
-internal data class PipAspect(val width: Int, val height: Int)
+data class PipAspect(val width: Int, val height: Int)
 
 /** A rectangle in window pixels. */
-internal data class PipBounds(val left: Int, val top: Int, val right: Int, val bottom: Int)
+data class PipBounds(val left: Int, val top: Int, val right: Int, val bottom: Int)
 
 /** When to offer picture-in-picture, and in what shape. Pure, so the rules are tested without a device. */
-internal object PipPolicy {
+object PipPolicy {
 
     /** Android refuses a window wider than 2.39:1 or taller than 1:2.39. */
     private val WIDEST = PipAspect(239, 100)

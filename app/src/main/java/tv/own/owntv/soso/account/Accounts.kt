@@ -32,8 +32,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.core.content.edit
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Text
-import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import tv.own.owntv.R
@@ -135,7 +133,6 @@ fun ProfilesScreen(profileName: String, onSwitch: () -> Unit, onBack: () -> Unit
     var adding by remember { mutableStateOf(false) }
     var asked by remember { mutableStateOf<ProfileEntity?>(null) }
     val place = remember { FormPlace() }
-    val scope = rememberCoroutineScope()
     val title = stringResource(R.string.soso_home_settings) + "  ›  " + stringResource(R.string.soso_profiles)
 
     val locked = asked
@@ -162,7 +159,7 @@ fun ProfilesScreen(profileName: String, onSwitch: () -> Unit, onBack: () -> Unit
                     stringResource(R.string.soso_profiles_locked).takeIf { p.pinHash != null },
                 )
                 FormLine.Action(p.name, SosoIcon.SETTINGS, kind.joinToString(" · ").ifEmpty { null }) {
-                    scope.launch { if (vm.changeNeedsPin(p, active) && p.pinHash != null) asked = p else edited = p }
+                    if (p.id != active && p.pinHash != null) asked = p else edited = p
                 }
             } +
             FormLine.Action(stringResource(R.string.soso_profiles_add), SosoIcon.PLUS) { adding = true },

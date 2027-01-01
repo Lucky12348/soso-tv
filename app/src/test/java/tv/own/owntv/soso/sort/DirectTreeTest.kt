@@ -53,6 +53,15 @@ class DirectTreeTest {
     }
 
     @Test
+    fun `back from a channel goes to the list that holds it`() {
+        assertEquals(listOf(DirectPage.First, shelf(Shelf.FRANCE_SPORT)), tree.pathTo(2, Shelf.Usual))
+        val algeria = tree.pathTo(7, Shelf.Usual)!!
+        assertEquals(listOf(DirectPage.First, DirectPage.Everything, DirectPage.InRegion(Region.MAGHREB)), algeria.dropLast(1))
+        assertTrue(7L in tree.categoriesOf((algeria.last() as DirectPage.Channels).from))
+        assertEquals(null, tree.pathTo(5, Shelf.Usual))
+    }
+
+    @Test
     fun `culture categories share one neutral line`() {
         val themes = tree.rows(DirectPage.InRegion(Region.THEMES))
         assertEquals(DirectPage.Channels(Bouquet.Culture(null)), themes.last().opens)

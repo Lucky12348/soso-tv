@@ -26,8 +26,6 @@ import androidx.tv.material3.Text
 import org.koin.compose.koinInject
 import tv.own.owntv.core.settings.SettingsRepository
 import tv.own.owntv.core.settings.SubtitleStyle
-import tv.own.owntv.ui.theme.LocalUiFontScaleFactor
-import tv.own.owntv.ui.theme.asComposeFamily
 
 /**
  * App-drawn subtitles for the direct render path: the decoder owns the video surface there, so mpv
@@ -50,7 +48,6 @@ fun SubtitleOverlay(
     // This overlay draws mpv's own subtitle line (polled from the direct render path), so it takes the
     // mpv size — including in the mini player, where sizeScale then shrinks it to the window.
     val scale by settings.subtitleScaleMpv.collectAsStateWithLifecycle(initialValue = SubtitleStyle.SCALE_DEFAULT)
-    val font by settings.subtitleFont.collectAsStateWithLifecycle(initialValue = null)
     val colorHex by settings.subtitleColor.collectAsStateWithLifecycle(initialValue = SubtitleStyle.COLOR_DEFAULT)
     val position by settings.subtitlePosition.collectAsStateWithLifecycle(initialValue = SubtitleStyle.Position.DEFAULT)
     val bgOpacity by settings.subtitleBgOpacity.collectAsStateWithLifecycle(initialValue = SubtitleStyle.OPACITY_DEFAULT)
@@ -64,8 +61,6 @@ fun SubtitleOverlay(
         Color.Black.copy(alpha = 0.45f)
     }
     val anchor = if (styleOn) position else SubtitleStyle.Position.DEFAULT
-    // Font customization is UI-only. Subtitles keep their dedicated size control and system family.
-    val uiFontCompensation = 1f / LocalUiFontScaleFactor.current
 
     val alignment = anchor.alignment()
     val textAlign = anchor.textAlign()
@@ -83,9 +78,9 @@ fun SubtitleOverlay(
             textAlign = textAlign,
             style = TextStyle(
                 color = textColor,
-                fontSize = (24 * textScale * sizeScale * uiFontCompensation).sp,
-                lineHeight = (30 * textScale * sizeScale * uiFontCompensation).sp,
-                fontFamily = if (styleOn) font?.asComposeFamily() ?: FontFamily.SansSerif else FontFamily.SansSerif,
+                fontSize = (24 * textScale * sizeScale).sp,
+                lineHeight = (30 * textScale * sizeScale).sp,
+                fontFamily = FontFamily.SansSerif,
                 fontWeight = FontWeight.Medium,
                 shadow = Shadow(color = Color.Black, offset = Offset(0f, 2f), blurRadius = 6f),
                 textDirection = if (isRtlSubtitle(line)) TextDirection.Rtl else TextDirection.Ltr,

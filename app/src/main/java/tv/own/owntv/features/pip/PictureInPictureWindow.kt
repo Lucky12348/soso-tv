@@ -18,7 +18,7 @@ import androidx.lifecycle.LifecycleOwner
  * closing the window stops the activity, and `MainActivity.onStop` releases the players exactly as it
  * does for Home without picture-in-picture.
  */
-internal object PictureInPictureWindow {
+object PictureInPictureWindow {
 
     fun attach(activity: ComponentActivity, pip: PictureInPicture) {
         pip.onWindowChanged(activity.isInPictureInPictureMode)

@@ -4,14 +4,5 @@
         <activity
             android:name="tv.own.owntv.core.i18n.LocaleTestActivity"
             android:exported="false" />
-        <activity
-            android:name="tv.own.owntv.core.i18n.FontFallbackQaActivity"
-            android:exported="true" />
-        <!-- The soso tv screens with sample channels, for the pictures taken on GitHub. -->
-        <activity
-            android:name="tv.own.owntv.soso.SampleScreensActivity"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density"
-            android:screenOrientation="landscape"
-            android:exported="true" />
     </application>
 </manifest>

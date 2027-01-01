@@ -23,6 +23,7 @@ import tv.own.owntv.core.settings.SettingsRepository
 import tv.own.owntv.features.autostart.AutoStart
 import tv.own.owntv.features.autostart.AutoStartOptions
 import tv.own.owntv.features.autostart.AutoStartStore
+import tv.own.owntv.features.pip.PictureInPicture
 import tv.own.owntv.player.ZoomMode
 import tv.own.owntv.soso.SosoSettings
 import tv.own.owntv.soso.sort.ChannelSorter
@@ -57,6 +58,7 @@ class SosoSettingsViewModel(
     private val context: Context,
     private val settings: SettingsRepository,
     sourceDao: SourceDao,
+    private val small: PictureInPicture,
 ) : ViewModel() {
 
     private val source = activeProfileSources(settings, sourceDao).map { it.sources.firstOrNull()?.name }
@@ -122,6 +124,11 @@ class SosoSettingsViewModel(
         AutoStart.update(context, store.read(), AutoStartOptions(onBoot = on, onWake = on))
         _opens.value = on
     }
+
+    /** Goes on in a small picture when one leaves the app. Null where the television cannot do it. */
+    val keepsPlaying: StateFlow<Boolean>? = small.enabled.takeIf { small.supported }
+
+    fun toggleKeepsPlaying() = small.setEnabled(!small.enabled.value)
 
     private fun set(change: suspend SettingsRepository.() -> Unit) { viewModelScope.launch { settings.change() } }
 

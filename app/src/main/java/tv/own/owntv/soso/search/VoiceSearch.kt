@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.provider.Settings
 import android.speech.RecognizerIntent
-import kotlinx.coroutines.flow.map
 
 /**
  * Voice search through the system's speech recogniser ([RecognizerIntent]). The recogniser app does the

@@ -1,12 +1,12 @@
 package tv.own.owntv.soso.source
 
-import androidx.work.ExistingWorkPolicy
 import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.work.ExistingWorkPolicy
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -28,10 +28,10 @@ import tv.own.owntv.core.settings.PlaylistAutoRefresh
 import tv.own.owntv.core.settings.PlaylistRefresh
 import tv.own.owntv.core.settings.SettingsRepository
 import tv.own.owntv.core.setup.SourceImporter
+import tv.own.owntv.core.setup.displayText
 import tv.own.owntv.core.sync.SyncContentTypes
 import tv.own.owntv.core.sync.work.CatalogSyncScheduler
 import tv.own.owntv.soso.phone.PhoneServer
-import tv.own.owntv.core.setup.displayText
 
 /** What the page tells of the source in place. The password is never read back. */
 data class ExistingSource(val id: Long, val server: String, val user: String)

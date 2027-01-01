@@ -7,7 +7,6 @@
     <string name="soso_home_movies">Films</string>
     <string name="soso_home_series">Séries</string>
     <string name="soso_home_search">Recherche</string>
-    <string name="soso_home_profiles">Profils</string>
     <string name="soso_home_settings">Réglages</string>
     <string name="soso_home_resume">Reprendre</string>
     <string name="soso_home_hint_menu">Gauche et droite pour choisir  ·  OK pour ouvrir  ·  Bas pour reprendre</string>
@@ -78,7 +77,6 @@
 
     <string name="soso_minutes">%1$d min</string>
     <string name="soso_hours">%1$d h %2$02d</string>
-    <string name="soso_vod_everything">Tout voir</string>
     <string name="soso_vod_tab_everything">Tout</string>
     <string name="soso_vod_tab_genres">Genres</string>
     <string name="soso_vod_every_language">Toutes les langues</string>
@@ -98,7 +96,6 @@
     <string name="soso_vod_loading">Je range tes titres…</string>
     <string name="soso_vod_no_source">Rien en français ou en arabe pour l\'instant. Ajoute ta source dans Réglages.</string>
     <string name="soso_vod_mine_empty">Ta liste est vide. Ouvre un titre, puis choisis Ajouter à ma liste.</string>
-    <string name="soso_vod_hint_categories">Haut et bas pour choisir  ·  Droite pour les titres</string>
     <string name="soso_vod_hint_grid">OK pour la fiche  ·  Haut pour la langue</string>
     <string name="soso_vod_hint_film">OK pour valider  ·  Retour à la liste</string>
     <string name="soso_vod_hint_series">Bas pour les épisodes  ·  Retour à la liste</string>
@@ -128,32 +125,18 @@
     <string name="soso_vod_episodes_loading">Je cherche les épisodes…</string>
     <string name="soso_vod_no_episode">Aucun épisode pour l\'instant.</string>
     <string name="soso_shelf_new">Nouveautés</string>
-    <string name="soso_shelf_arab_series">Séries arabes</string>
-    <string name="soso_shelf_uhd">En 4K</string>
     <string name="soso_shelf_action">Action</string>
-    <string name="soso_shelf_adventure">Aventure</string>
     <string name="soso_shelf_comedy">Comédie</string>
     <string name="soso_shelf_drama">Drame et romance</string>
     <string name="soso_shelf_thriller">Thriller et horreur</string>
-    <string name="soso_shelf_science_fiction">Science-fiction</string>
     <string name="soso_shelf_family">Famille</string>
     <string name="soso_shelf_anime">Animés</string>
-    <string name="soso_shelf_heroes">Super-héros</string>
     <string name="soso_shelf_documentary">Documentaires</string>
     <string name="soso_shelf_arab">Productions arabes</string>
     <string name="soso_shelf_maghreb">Maghreb</string>
-    <string name="soso_shelf_turkish">Turquie</string>
-    <string name="soso_shelf_asian">Asie et Inde</string>
-    <string name="soso_shelf_dubbed">Étranger en arabe</string>
-    <string name="soso_shelf_netflix">Netflix</string>
     <string name="soso_shelf_platforms">Plateformes</string>
-    <string name="soso_shelf_television">Télévision</string>
-    <string name="soso_shelf_western">Western</string>
-    <string name="soso_shelf_classics">Classiques</string>
-    <string name="soso_shelf_stage">Théâtre et spectacles</string>
     <string name="soso_shelf_music">Concerts</string>
     <string name="soso_shelf_sport">Sport</string>
-    <string name="soso_shelf_other">Autres</string>
 
     <string name="soso_direct_shelf_kids">France Jeunesse</string>
     <string name="soso_direct_shelf_entertainment">France Divertissement</string>
@@ -198,9 +181,6 @@
     <string name="soso_settings_hidden_text">Une chaîne masquée depuis le Direct reste ici. Appuie sur OK pour toutes les remettre.</string>
     <string name="soso_settings_hidden_none">Aucune</string>
     <string name="soso_settings_hidden_some">%1$d · Tout remettre</string>
-    <string name="soso_settings_others">Tous les autres réglages</string>
-    <string name="soso_settings_others_title">Lecteur, sous-titres, guide, sauvegarde</string>
-    <string name="soso_settings_others_text">Les réglages détaillés, dans leur présentation d\'origine.</string>
     <string name="soso_settings_sent">Ta source envoie</string>
     <string name="soso_settings_channels">%1$s chaînes</string>
     <string name="soso_settings_kept">Tu vois</string>
@@ -231,10 +211,7 @@
     <string name="soso_update_ready">soso tv %1$s est prête (tu as la %2$s).</string>
     <string name="soso_exit">Quitter soso tv ?</string>
     <string name="soso_setup_welcome">Bienvenue dans soso tv</string>
-    <string name="soso_setup_begin">Configurer soso tv</string>
     <string name="soso_setup_disclaimer">soso tv est seulement un lecteur. Il ne contient aucune chaîne, aucun film et aucune série. Ajoute une source que tu as le droit d\'utiliser.</string>
-    <string name="soso_setup_sync">Copie tout depuis ton autre appareil soso tv, par le Wi-Fi</string>
-    <string name="soso_setup_source">Ajoute ta source Xtream, M3U, Stalker ou Jellyfin.</string>
     <string name="soso_player_channels">Chaînes</string>
     <string name="soso_player_quality">Qualité</string>
     <string name="soso_player_tracks">Audio et sous-titres</string>
@@ -371,6 +348,9 @@
     <string name="soso_settings_opens">Ouvrir à l\'allumage</string>
     <string name="soso_settings_opens_title">soso tv dès que la télé s\'allume</string>
     <string name="soso_settings_opens_text">L\'appli s\'ouvre toute seule quand la télé démarre ou se réveille. Android demande une autorisation la première fois.</string>
+    <string name="soso_settings_small">Petite fenêtre</string>
+    <string name="soso_settings_small_title">Continuer en petit dans un coin</string>
+    <string name="soso_settings_small_text">Si tu quittes l\'appli pendant une chaîne ou un film, l\'image continue dans une petite fenêtre.</string>
     <string name="soso_update_looking">Je regarde s\'il y a du nouveau…</string>
     <string name="soso_update_none">soso tv est à jour</string>
     <string name="soso_update_none_text">Tu as la version %1$s.</string>

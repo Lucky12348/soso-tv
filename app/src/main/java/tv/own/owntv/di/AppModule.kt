@@ -1,7 +1,6 @@
 package tv.own.owntv.di
 
 import org.koin.core.module.dsl.singleOf
-import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
 import tv.own.owntv.core.home.HomeFeedReader
@@ -49,64 +48,7 @@ val appModule = module {
     single<kotlinx.coroutines.CoroutineScope> {
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default)
     }
-    // Takes a Context first; Koin resolves it from androidContext().
-    //
-    // Spelled out rather than `viewModelOf(::LiveViewModel)`: that reflective helper is generated for
-    // up to 22 constructor parameters and this class now has 25. The failure is a "none of the
-    // following candidates is applicable" at the call above, which says nothing about arity — hence
-    // this note. Every argument is resolved by type, so the order here does not matter.
-    viewModel {
-        LiveViewModel(
-            get(),
-            get(),
-            get(),
-            get(),
-            get(),
-            get(),
-            get(),
-            get(),
-            get(),
-            get(),
-            get(),
-            get(),
-            get(),
-            get(),
-            get(),
-            get(),
-            get(),
-            get(),
-            get(),
-            get(),
-            get(),
-            get(),
-            get(),
-            get(),
-            get(),
-        )
-    }
-    // 23 constructor parameters, like SeriesViewModel below.
-    viewModel {
-        MovieViewModel(
-            movieDao = get(), catalogPriority = get(), categoryDao = get(), favoriteDao = get(),
-            historyDao = get(), userDataWriter = get(), progressDao = get(), profileDao = get(),
-            sourceDao = get(), settings = get(), customize = get(), player = get(),
-            downloadManager = get(), launcherIntegrationRepository = get(), contentOrderDao = get(),
-            customCategoryDao = get(), metadata = get(), externalPlayerLauncher = get(),
-            streamUrlResolver = get(), subtitleController = get(), skip = get(),
-            jellyfinProgress = get(), providerDetails = get(),
-        )
-    }
-    // 23 constructor parameters — one past the highest arity Koin's `*Of` DSL generates; named
-    // arguments for the same reason as the binding below.
-    viewModel {
-        SeriesViewModel(
-            seriesDao = get(), catalogPriority = get(), categoryDao = get(), favoriteDao = get(),
-            historyDao = get(), userDataWriter = get(), progressDao = get(), profileDao = get(),
-            sourceDao = get(), seriesRepository = get(), settings = get(), customize = get(),
-            player = get(), downloadManager = get(), launcherIntegrationRepository = get(),
-            contentOrderDao = get(), customCategoryDao = get(), seriesSortOrderDao = get(),
-            metadata = get(), externalPlayerLauncher = get(), streamUrlResolver = get(),
-            subtitleController = get(), skip = get(),
-        )
-    }
+    // Takes a Context first; Koin resolve    viewModelOf(::LiveViewModel)
+    viewModelOf(::MovieViewModel)
+    viewModelOf(::SeriesViewModel)
 }

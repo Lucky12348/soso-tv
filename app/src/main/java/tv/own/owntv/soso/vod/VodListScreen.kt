@@ -41,10 +41,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
-import org.koin.android.ext.android.get
 import tv.own.owntv.R
 import tv.own.owntv.soso.sort.Genre
 import tv.own.owntv.soso.sort.VodGroup

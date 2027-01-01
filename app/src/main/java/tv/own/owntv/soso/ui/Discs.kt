@@ -26,7 +26,6 @@ import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
-import kotlinx.coroutines.flow.map
 
 /** One stroke of a [Disc]: white, or in the color of the disc when [cut]. Filled when [width] is 0. */
 internal class Mark(val path: String, val width: Float = 0f, val cut: Boolean = false, val turn: Float = 0f)

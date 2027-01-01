@@ -1,10 +1,5 @@
 package tv.own.owntv.soso.sort
 
-import androidx.compose.ui.input.key.key
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
-import org.koin.android.ext.android.get
-
 /** Declared from the best automatic choice to the last resort: TV boxes rarely play a real 8K stream. */
 enum class Quality { UHD, FHD, HD, UNKNOWN, SD, EIGHT_K }
 

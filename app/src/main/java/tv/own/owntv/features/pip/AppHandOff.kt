@@ -13,7 +13,7 @@ package tv.own.owntv.features.pip
  *
  * Main thread only, like the engines it stops.
  */
-internal class AppHandOff(
+class AppHandOff(
     private val holdWindow: (Boolean) -> Unit,
     private val stopPlayback: () -> Unit,
     private val restorePlayback: () -> Unit,

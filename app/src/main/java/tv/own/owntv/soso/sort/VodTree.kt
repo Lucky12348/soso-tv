@@ -1,12 +1,5 @@
 package tv.own.owntv.soso.sort
 
-import androidx.compose.runtime.getValue
-import androidx.compose.ui.input.key.key
-import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
-import org.koin.android.ext.android.get
-
 /** What a film or series category is about, in the order of the list on screen. */
 enum class VodShelf(vararg words: String) {
     // The order of the names is the order on screen; CHECKED below is the order they are looked for.

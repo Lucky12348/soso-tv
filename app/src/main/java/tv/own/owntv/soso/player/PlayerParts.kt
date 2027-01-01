@@ -44,7 +44,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.tv.material3.Text
 import java.util.Locale
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.map
 import tv.own.owntv.R
 import tv.own.owntv.player.PlaybackEngine
 import tv.own.owntv.player.TrackOption

@@ -46,16 +46,36 @@ class VodTreeTest {
         val film = library.groupOf(1)!!
         assertEquals(listOf(2L, 1L), film.versions.map { it.id })
         assertEquals("a", film.poster)
-        assertTrue(film in library.list(VodRow.OnShelf(VodShelf.ACTION), emptySet()))
-        assertTrue(film in library.list(VodRow.OnShelf(VodShelf.UHD), emptySet()))
-        assertEquals(listOf(film), library.list(VodRow.Mine, setOf(1L, 2L)))
+        assertTrue(film in library.list(Genre.ACTION, null))
+        assertEquals(listOf(film), library.of(listOf(1L, 2L)))
     }
 
     @Test
     fun `other languages never appear, the latest comes first`() {
         assertEquals(listOf("Le Film", "فيلم", "Match", "Bab", "Dar", "Petit Ours"), library().groups.map { it.title })
-        assertEquals(listOf("Dar", "Bab"), library().list(VodRow.OnShelf(VodShelf.ARAB_SERIES), emptySet()).map { it.title })
-        assertEquals(VodRow.InLanguage("fr"), library().rows[2])
+        // The series of the last year lead.
+        assertEquals(listOf("Dar", "Bab"), library().list(Genre.ARAB, null).map { it.title })
+    }
+
+    @Test
+    fun `the language narrows the list, the genres and the search`() {
+        val library = library()
+        assertEquals(listOf("fr", "ar"), library.languages)
+        assertEquals(listOf("Le Film", "Match", "Petit Ours"), library.list(null, "fr").map { it.title })
+        assertEquals(listOf(Genre.ACTION, Genre.ARAB), library.genres("ar"))
+        assertEquals(emptyList<String>(), library.find("film", "ar").map { it.title })
+        assertEquals(listOf("Le Film"), library.find("film", "fr").map { it.title })
+    }
+
+    @Test
+    fun `a title in two languages is one title, and is found under both`() {
+        val library = VodPlan(categories, setOf("fr", "ar"), kids = false).sort(
+            listOf(VodItem(1, "FR - Atlas - 2025", "a", 1, 10), VodItem(2, "AR - Atlas - 2025", null, 4, 20)),
+        )
+        assertEquals(1, library.list(null, null).size)
+        assertEquals(listOf(1L, 2L), library.list(null, null).single().versions.map { it.id })
+        assertEquals(listOf(listOf(1L), listOf(2L)), listOf("fr", "ar").map { code -> library.list(null, code).single().versions.map { it.id } })
+        assertEquals(1, library.find("atlas", "ar").size)
     }
 
     @Test

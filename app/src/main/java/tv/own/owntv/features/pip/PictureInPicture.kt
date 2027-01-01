@@ -19,7 +19,7 @@ import org.koin.core.context.GlobalContext
  * Main thread only. Every change reaches the window at once, not on a later frame, so a window held
  * for an [AppHandOff] is already off when the other screen starts.
  */
-internal class PictureInPicture(context: Context) {
+class PictureInPicture(context: Context) {
 
     private val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 

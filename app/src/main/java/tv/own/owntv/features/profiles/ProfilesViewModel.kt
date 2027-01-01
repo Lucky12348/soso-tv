@@ -11,7 +11,6 @@ import kotlinx.coroutines.launch
 import tv.own.owntv.core.database.dao.ProfileDao
 import tv.own.owntv.core.database.entity.ProfileEntity
 import tv.own.owntv.core.profile.ProfileManager
-import tv.own.owntv.core.util.Pin
 import tv.own.owntv.core.settings.SettingsRepository
 
 /**
@@ -22,34 +21,8 @@ class ProfilesViewModel(
     private val profileDao: ProfileDao,
     private val settings: SettingsRepository,
     private val manager: ProfileManager,
-    private val protection: tv.own.owntv.core.profile.ProfileProtection,
     private val sourceDao: tv.own.owntv.core.database.dao.SourceDao,
 ) : ViewModel() {
-
-    /**
-     * Whether changing [profile] from the profile in use ([activeId]) needs one of its PINs first: it
-     * has a profile lock or a Settings lock, and it is not the one in use.
-     */
-    suspend fun changeNeedsPin(profile: ProfileEntity, activeId: Long): Boolean =
-        profile.id != activeId && protection.isProtected(profile)
-
-    /** A protected profile's profile PIN or Settings PIN. */
-    suspend fun verifyProtected(profile: ProfileEntity, pin: String) = protection.verify(profile, pin)
-
-    /** Whether [profileId] may download (Settings › Watching & recording › Allow downloads). */
-    fun downloadsAllowed(profileId: Long): kotlinx.coroutines.flow.Flow<Boolean> = settings.downloadsAllowed(profileId)
-
-    fun setDownloadsAllowed(profileId: Long, allowed: Boolean) {
-        viewModelScope.launch { settings.setDownloadsAllowed(profileId, allowed) }
-    }
-
-    /** Whether [profileId] keeps a watch history for [type]'s section (Settings › Watching & recording › Save watch history). */
-    fun historyEnabled(profileId: Long, type: tv.own.owntv.core.model.MediaType): kotlinx.coroutines.flow.Flow<Boolean> =
-        settings.historyEnabled(profileId, type)
-
-    fun setHistoryEnabled(profileId: Long, type: tv.own.owntv.core.model.MediaType, enabled: Boolean) {
-        viewModelScope.launch { manager.setHistoryEnabled(profileId, type, enabled) }
-    }
 
     // Eagerly on purpose: MainActivity's splash gate blocks the first frame on this list, so the
     // query has to start when the ViewModel is built, not on first collection inside composition.
@@ -109,16 +82,6 @@ class ProfilesViewModel(
         }
     }
 
-    /** Give the profile [profileId] the picture in [source]; core copies and scales it. */
-    fun setPicture(profileId: Long, source: java.io.File) {
-        viewModelScope.launch { setPictureNow(profileId, source) }
-    }
-
-    /** Drop [profileId]'s own picture; the drawn tile it already had comes back. */
-    fun clearPicture(profileId: Long) {
-        viewModelScope.launch { profileDao.getById(profileId)?.let { manager.clearCustomAvatar(it) } }
-    }
-
     // Read fresh by id rather than taking a caller's entity: the picture is written as a copy of the
     // whole row, so a stale one would put back whatever the editor has just changed.
     private suspend fun setPictureNow(profileId: Long, source: java.io.File) {
@@ -132,14 +95,6 @@ class ProfilesViewModel(
      */
     fun edit(profile: ProfileEntity, name: String, avatarId: Int, isKids: Boolean, pin: String?) {
         viewModelScope.launch { manager.edit(profileDao.getById(profile.id) ?: profile, name, avatarId, isKids, pin) }
-    }
-
-    fun rename(profile: ProfileEntity, name: String) {
-        viewModelScope.launch { profileDao.update(profile.copy(name = name.ifBlank { profile.name })) }
-    }
-
-    fun setPin(profile: ProfileEntity, pin: String?) {
-        viewModelScope.launch { profileDao.setPin(profile.id, pin?.takeIf { it.isNotBlank() }?.let { Pin.hash(it) }) }
     }
 
     fun delete(profile: ProfileEntity) {

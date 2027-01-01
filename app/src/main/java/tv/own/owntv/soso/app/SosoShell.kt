@@ -21,9 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import org.koin.androidx.compose.koinViewModel
@@ -123,14 +121,14 @@ fun SosoShell(
         val chosen = directVm.versions.value
         val wanted = (version ?: group.pick(chosen)).item
         app.channels = list
-        liveVm.watchFromGuide(wanted, list.map { if (it.id == group.id) wanted else it.pick(chosen).item }, null)
+        liveVm.watch(wanted, list.map { if (it.id == group.id) wanted else it.pick(chosen).item })
         show(OnPlayer.CHANNEL)
     }
 
     /** A channel opened away from Direct: it plays at once, and the list around it comes when it is read. */
     fun watch(wanted: ChannelEntity) {
         app.channels = emptyList()
-        liveVm.watchFromGuide(wanted, emptyList(), null)
+        liveVm.watch(wanted, emptyList())
         app.screen = Screen.DIRECT
         show(OnPlayer.CHANNEL)
         scope.launch {

@@ -21,7 +21,6 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import tv.own.owntv.core.settings.SettingsRepository
 import tv.own.owntv.core.settings.SubtitleStyle
-import tv.own.owntv.ui.theme.asAndroidTypeface
 
 private const val SURFACE_LAYOUT_NUDGES = 30
 private const val SURFACE_LAYOUT_NUDGE_MS = 100L
@@ -275,14 +274,12 @@ private fun StyledSubtitleView(cues: List<androidx.media3.common.text.Cue>, modi
     // Media3 cues, so this is the ExoPlayer size — both the live ExoPlayer path and the VOD
     // image-subtitle handoff render through here.
     val scale by settings.subtitleScaleExo.collectAsStateWithLifecycle(initialValue = SubtitleStyle.SCALE_DEFAULT)
-    val font by settings.subtitleFont.collectAsStateWithLifecycle(initialValue = null)
     val colorHex by settings.subtitleColor.collectAsStateWithLifecycle(initialValue = SubtitleStyle.COLOR_DEFAULT)
     val position by settings.subtitlePosition.collectAsStateWithLifecycle(initialValue = SubtitleStyle.Position.DEFAULT)
     val bgOpacity by settings.subtitleBgOpacity.collectAsStateWithLifecycle(initialValue = SubtitleStyle.OPACITY_DEFAULT)
 
     val customColor = styleOn && SubtitleStyle.hasColor(colorHex)
     val customBackground = styleOn && SubtitleStyle.hasOpacity(bgOpacity)
-    val customFont = styleOn && font != null
     val customPosition = if (styleOn) position else SubtitleStyle.Position.DEFAULT
     val textScale = if (styleOn) scale else SubtitleStyle.SCALE_DEFAULT
 
@@ -291,7 +288,7 @@ private fun StyledSubtitleView(cues: List<androidx.media3.common.text.Cue>, modi
         factory = { ctx -> androidx.media3.ui.SubtitleView(ctx) },
         update = { view ->
             val stock = androidx.media3.ui.CaptionStyleCompat.DEFAULT
-            if (customColor || customBackground || customFont) {
+            if (customColor || customBackground) {
                 view.setApplyEmbeddedStyles(false)
                 view.setStyle(
                     androidx.media3.ui.CaptionStyleCompat(
@@ -300,7 +297,7 @@ private fun StyledSubtitleView(cues: List<androidx.media3.common.text.Cue>, modi
                         android.graphics.Color.TRANSPARENT,
                         androidx.media3.ui.CaptionStyleCompat.EDGE_TYPE_OUTLINE,
                         android.graphics.Color.BLACK,
-                        if (customFont) font?.asAndroidTypeface(view.context) else null,
+                        null,
                     ),
                 )
             } else {

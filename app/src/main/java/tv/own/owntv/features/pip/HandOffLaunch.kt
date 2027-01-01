@@ -16,7 +16,7 @@ import org.koin.core.context.GlobalContext
  * starts untouched, exactly as it did before the option existed. Off the main thread the offer cannot
  * be read, so a launch there only gets the flag, and only while the option is on.
  */
-internal fun <T> startAsHandOff(intent: Intent, start: (Intent) -> T): T {
+fun <T> startAsHandOff(intent: Intent, start: (Intent) -> T): T {
     val koin = GlobalContext.getOrNull() ?: return start(intent)
     val pip = koin.getOrNull<PictureInPicture>() ?: return start(intent)
     val notLeaving = { Intent(intent).addFlags(Intent.FLAG_ACTIVITY_NO_USER_ACTION) }

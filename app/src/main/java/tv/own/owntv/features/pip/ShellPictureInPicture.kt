@@ -19,14 +19,14 @@ import kotlin.math.roundToInt
  * window, where the shell shows only the video (no HUD, mini-player chrome, subtitles or prompts).
  * [source] goes on the player's box, so the window opens from where the video is.
  */
-internal data class ShellPictureInPictureState(val inWindow: Boolean, val source: Modifier)
+data class ShellPictureInPictureState(val inWindow: Boolean, val source: Modifier)
 
 /**
  * The shell's half of picture-in-picture: keeps [PictureInPicture.offer] in step with what is on
  * screen and reports where the player is laid out.
  */
 @Composable
-internal fun rememberShellPictureInPicture(
+fun rememberShellPictureInPicture(
     playerShown: Boolean,
     engine: PlaybackEngine,
     videoAspect: StateFlow<Float?>,
