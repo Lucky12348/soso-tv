@@ -48,7 +48,7 @@ val appModule = module {
     single<kotlinx.coroutines.CoroutineScope> {
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default)
     }
-    // Takes a Context first; Koin resolve    viewModelOf(::LiveViewModel)
+    viewModelOf(::LiveViewModel)
     viewModelOf(::MovieViewModel)
     viewModelOf(::SeriesViewModel)
 }

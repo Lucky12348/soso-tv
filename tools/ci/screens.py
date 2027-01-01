@@ -21,6 +21,15 @@ def adb(*args, **more):
     return subprocess.run(["adb", *args], capture_output=True, timeout=60, **more).stdout
 
 
+def end(problem=None):
+    if problem:
+        print(adb("logcat", "-b", "crash", "-d").decode(errors="replace"))
+        failed.append(problem)
+    if failed:
+        sys.exit("Failed: " + ", ".join(failed))
+    sys.exit()
+
+
 def press(*keys, wait=0.35):
     for key in keys:
         adb("shell", "input", "keyevent", key if key in ("BACK", "MEDIA_PLAY_PAUSE", "CHANNEL_UP") else "DPAD_" + key)
@@ -35,6 +44,9 @@ def write(text):
 def shot(name, wait=1.0):
     global count
     count += 1
+    # Nothing after a crash is worth looking at: the keys would go to another app.
+    if not adb("shell", "pidof", PACKAGE).strip() or b"FATAL EXCEPTION" in adb("logcat", "-b", "crash", "-d"):
+        end("crash before " + name)
     time.sleep(wait)
     with open(f"{OUT}/{count:02d}-{name}.png", "wb") as f:
         f.write(adb("exec-out", "screencap", "-p"))
@@ -80,6 +92,8 @@ def start():
 adb("shell", "wm", "size", "1920x1080")
 adb("shell", "wm", "density", "320")
 adb("shell", "settings", "put", "system", "time_12_24", "24")
+# A television has no bars at the top and the bottom.
+adb("shell", "settings", "put", "global", "policy_control", "immersive.full=*")
 adb("shell", "pm", "clear", PACKAGE)
 adb("logcat", "-b", "crash", "-c")
 start()
@@ -207,10 +221,4 @@ shot("accueil", 3)
 press("UP", "RIGHT", "RIGHT", "RIGHT", "RIGHT", "RIGHT")
 shot("accueil-droite")
 
-crash = adb("logcat", "-b", "crash", "-d").decode(errors="replace")
-if PACKAGE in crash:
-    print(crash)
-    failed.append("crash")
-if failed:
-    print("Failed: " + ", ".join(failed))
-    sys.exit(1)
+end()
