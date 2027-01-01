@@ -30,4 +30,4 @@ soso tv is a modified version of [OwnTV](https://github.com/ahXN00/OwnTV) 5.2.3,
 
 ![Claude and GitHub ask "Are you sure?", the person sitting answers "Yes"](docs/images/meme.png)
 
-*This project was written from A to Z by Claude. I just answered "Yes".*
+*This project was written from A to Z by Claude.*
