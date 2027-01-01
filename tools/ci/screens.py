@@ -314,7 +314,7 @@ def films_and_series():
 def matches_and_settings():
     add_source("Ta source est prête")
     home()
-    wait_for("Ton abonnement finit dans 20 jours", "alerte de fin d'abonnement", 30)
+    wait_for("Ton abonnement se termine dans 20 jours", "alerte de fin d'abonnement", 30)
     shot("abonnement")
     press("CENTER")
     time.sleep(1)
