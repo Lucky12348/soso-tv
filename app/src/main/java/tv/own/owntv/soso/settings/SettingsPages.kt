@@ -1,33 +1,65 @@
 package tv.own.owntv.soso.settings
 
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Modifier
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.flow.filter
 import org.koin.androidx.compose.koinViewModel
-import tv.own.owntv.features.settings.ManageSourcesScreen
+import tv.own.owntv.R
+import tv.own.owntv.core.util.Pin
+import tv.own.owntv.features.profiles.ProfilesViewModel
+import tv.own.owntv.soso.account.PinScreen
+import tv.own.owntv.soso.account.ProfilesScreen
 import tv.own.owntv.soso.phone.PhoneScreen
+import tv.own.owntv.soso.source.SourceScreen
 
-/** The page of soso tv, the phone, the sources, and everything else that OwnTV can set. */
-enum class SettingsPage(val wholeScreen: Boolean) { SOSO(true), PHONE(true), SOURCES(false), OTHERS(false) }
+enum class SettingsPage { MAIN, PHONE, SOURCE, PROFILES, UPDATE }
+
+/** Where the settings were left, kept outside them. */
+class SettingsPlace {
+    var page by mutableStateOf(SettingsPage.MAIN)
+    var line by mutableIntStateOf(0)
+    var shelf by mutableIntStateOf(0)
+    var onShelves by mutableStateOf(false)
+
+    fun reset() {
+        page = SettingsPage.MAIN
+        line = 0
+        onShelves = false
+    }
+}
 
 @Composable
-fun SettingsPages(
-    page: SettingsPage,
-    place: SettingsPlace,
-    profileName: String,
-    onPage: (SettingsPage) -> Unit,
-    onFocused: () -> Unit,
-    onLeave: () -> Unit,
-    vm: SosoSettingsViewModel = koinViewModel(),
-    others: @Composable () -> Unit,
-) {
-    val choices by vm.choices.collectAsStateWithLifecycle()
-    when (page) {
-        SettingsPage.SOSO -> SosoSettingsScreen(profileName, place, { onPage(SettingsPage.SOURCES) }, { onPage(SettingsPage.PHONE) }, { onPage(SettingsPage.OTHERS) }, onLeave, onFocused, Modifier.fillMaxSize(), vm)
-        SettingsPage.PHONE -> PhoneScreen(profileName, { onPage(SettingsPage.SOSO) }, onFocused, Modifier.fillMaxSize())
-        SettingsPage.SOURCES -> ManageSourcesScreen(onBack = { onPage(SettingsPage.SOSO) }, modifier = Modifier.fillMaxSize(), startOnAdd = choices.source == null)
-        SettingsPage.OTHERS -> others()
+fun SettingsPages(place: SettingsPlace, profileName: String, onSwitchProfile: () -> Unit, onHome: () -> Unit, profilesVm: ProfilesViewModel = koinViewModel()) {
+    val profiles by profilesVm.profiles.collectAsStateWithLifecycle()
+    val active by profilesVm.activeProfileId.collectAsStateWithLifecycle()
+    var asked by remember { mutableStateOf<SettingsPage?>(null) }
+    val toMain = { place.page = SettingsPage.MAIN }
+
+    /** A child does not get to the source or the profiles without the code of a grown-up, when one has a code. */
+    val guards = if (profiles.firstOrNull { it.id == active }?.isKids == true) profiles.filter { !it.isKids && it.pinHash != null } else emptyList()
+    fun go(page: SettingsPage) {
+        if (guards.isNotEmpty() && page != SettingsPage.UPDATE) asked = page else place.page = page
+    }
+
+    asked?.let { page ->
+        PinScreen(
+            stringResource(R.string.soso_pin_parent), stringResource(R.string.soso_pin_parent_text),
+            onEntered = { pin -> guards.any { Pin.verify(pin, it.pinHash) }.also { if (it) { asked = null; place.page = page } } },
+            onBack = { asked = null },
+        )
+        return
+    }
+    when (place.page) {
+        SettingsPage.MAIN -> SosoSettingsScreen(profileName, place, ::go, onHome)
+        SettingsPage.PHONE -> PhoneScreen(profileName, toMain, { toMain(); onHome() })
+        SettingsPage.SOURCE -> SourceScreen(profileName, onPhone = { place.page = SettingsPage.PHONE }, onHome = { toMain(); onHome() }, onBack = toMain)
+        SettingsPage.PROFILES -> ProfilesScreen(profileName, onSwitchProfile, toMain)
+        SettingsPage.UPDATE -> UpdateScreen(toMain)
     }
 }

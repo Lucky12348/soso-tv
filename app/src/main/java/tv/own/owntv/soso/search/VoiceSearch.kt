@@ -1,14 +1,15 @@
-package tv.own.owntv.features.search
+package tv.own.owntv.soso.search
 
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
 import android.speech.RecognizerIntent
+import kotlinx.coroutines.flow.map
 
 /**
  * Voice search through the system's speech recogniser ([RecognizerIntent]). The recogniser app does the
- * listening, so OwnTV needs no microphone permission. Fire TV and many boxes ship no recogniser at all,
+ * listening, so the app needs no microphone permission. Fire TV and many boxes ship no recogniser at all,
  * so the microphone shows only where one answers the intent.
  */
 internal object VoiceSearch {

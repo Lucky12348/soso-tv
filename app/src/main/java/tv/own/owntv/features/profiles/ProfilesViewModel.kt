@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -22,6 +23,7 @@ class ProfilesViewModel(
     private val settings: SettingsRepository,
     private val manager: ProfileManager,
     private val protection: tv.own.owntv.core.profile.ProfileProtection,
+    private val sourceDao: tv.own.owntv.core.database.dao.SourceDao,
 ) : ViewModel() {
 
     /**
@@ -89,8 +91,21 @@ class ProfilesViewModel(
     fun create(name: String, avatarId: Int, isKids: Boolean, pin: String?, defaultName: String, picture: java.io.File? = null, onCreated: (Long) -> Unit = {}) {
         viewModelScope.launch {
             val id = manager.create(name, avatarId, isKids, pin, defaultName)
+            // Core leaves out the sources of a profile with a code. Here everyone watches the same one.
+            val linked = sourceDao.observeForProfile(id).first().map { it.id }
+            sourceDao.observeForProfile(settings.activeProfileId.first()).first().filter { it.id !in linked }
+                .forEach { sourceDao.link(tv.own.owntv.core.database.entity.ProfileSourceCrossRef(profileId = id, sourceId = it.id)) }
             if (picture != null) setPictureNow(id, picture)
             onCreated(id)
+        }
+    }
+
+    /** The profile of a new installation, made active at once. [onReady] runs before the app shows it. */
+    fun createFirst(name: String, onReady: () -> Unit) {
+        viewModelScope.launch {
+            val id = manager.create("", 0, false, null, name)
+            onReady()
+            manager.switchTo(id)
         }
     }
 

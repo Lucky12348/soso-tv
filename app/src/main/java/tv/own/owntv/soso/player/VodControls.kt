@@ -1,0 +1,199 @@
+package tv.own.owntv.soso.player
+
+import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.delay
+import org.koin.compose.koinInject
+import tv.own.owntv.R
+import tv.own.owntv.player.PlaybackEngine
+import tv.own.owntv.player.SkipAction
+import tv.own.owntv.player.SkipSegmentController
+import tv.own.owntv.player.ZoomMode
+import tv.own.owntv.soso.ui.BarPill
+import tv.own.owntv.soso.ui.SosoIcon
+import tv.own.owntv.soso.ui.pageKeys
+import tv.own.owntv.soso.ui.rememberPageKeys
+
+private enum class Up { NOTHING, BAR, TRACKS }
+
+private const val BAR_MS = 6_000L
+
+/**
+ * Everything drawn over a film or an episode, and every key pressed while it plays. Left and right move in
+ * it, OK stops it and starts it again, down shows the buttons. Back hides the bar, then leaves.
+ */
+@Composable
+fun VodControls(engine: PlaybackEngine, onExit: () -> Unit, modifier: Modifier = Modifier, skip: SkipSegmentController = koinInject()) {
+    val meta by engine.currentMeta.collectAsStateWithLifecycle()
+    val running by engine.isPlaying.collectAsStateWithLifecycle()
+    val waiting by engine.buffering.collectAsStateWithLifecycle()
+    val error by engine.error.collectAsStateWithLifecycle()
+    val backOff by engine.providerBackOff.collectAsStateWithLifecycle()
+    val position by engine.position.collectAsStateWithLifecycle()
+    val duration by engine.duration.collectAsStateWithLifecycle()
+    val nav by engine.nav.collectAsStateWithLifecycle()
+    val nextTitle by engine.nextUpTitle.collectAsStateWithLifecycle()
+    val stops by engine.stopsAtItemEnd.collectAsStateWithLifecycle()
+    val step by engine.seekStepMs.collectAsStateWithLifecycle()
+    val zoom by engine.zoomMode.collectAsStateWithLifecycle()
+    val part by skip.active.collectAsStateWithLifecycle()
+    val upNext by skip.upNext.collectAsStateWithLifecycle()
+
+    var up by remember { mutableStateOf(Up.BAR) }
+    var inPills by remember { mutableStateOf(false) }
+    var at by remember { mutableIntStateOf(0) }
+    var touched by remember { mutableIntStateOf(0) }
+    var refused by remember(nextTitle) { mutableStateOf(false) }
+
+    LaunchedEffect(up, touched, running) {
+        // The bar stays while the film is stopped.
+        if (up != Up.BAR || !running) return@LaunchedEffect
+        delay(BAR_MS)
+        up = Up.NOTHING
+        inPills = false
+    }
+
+    fun close() { up = Up.NOTHING; inPills = false }
+    val failed = error != null
+    val toNext = upNext.advanceAtMs - position
+    val offersNext = !failed && duration > 0 && nav.hasNext && nextTitle != null && !stops && !refused && position >= upNext.cardAtMs && toNext >= 0
+    val offersSkip = part != null && !failed && !offersNext
+
+    val tracks = if (up == Up.TRACKS) trackLines(engine, ::close) else emptyList()
+    val pills = buildList {
+        add(if (running) BarPill(stringResource(R.string.soso_player_pause), SosoIcon.PAUSE) { engine.togglePlayPause() } else BarPill(stringResource(R.string.soso_player_play), SosoIcon.PLAY) { engine.togglePlayPause() })
+        add(BarPill(stringResource(R.string.soso_vod_restart), SosoIcon.BACK) { engine.seekBy(-position) })
+        if (nav.hasPrev) add(BarPill(stringResource(R.string.soso_player_previous_episode)) { engine.previous() })
+        if (nav.hasNext) add(BarPill(stringResource(R.string.soso_player_next_episode), SosoIcon.SERIES) { engine.next() })
+        add(BarPill(stringResource(R.string.soso_player_tracks), SosoIcon.SOUND) { at = 0; up = Up.TRACKS })
+        add(BarPill(stringResource(zoom.shape()), SosoIcon.SCREEN) { engine.setZoomModeByUser(SHAPES[(SHAPES.indexOf(zoom) + 1) % SHAPES.size]) })
+    }
+    val corner = when {
+        offersNext -> listOf(
+            BarPill(stringResource(R.string.soso_player_watch_now), SosoIcon.PLAY) { engine.next() },
+            BarPill(stringResource(R.string.soso_player_stay)) { refused = true; engine.cancelAutoNext() },
+        )
+        offersSkip -> listOf(BarPill(stringResource(part!!.action.label()), SosoIcon.PLAY) { skip.skip() })
+        else -> emptyList()
+    }
+    val repairs = listOf(
+        BarPill(stringResource(R.string.soso_player_retry), SosoIcon.UPDATE) { engine.retry() },
+        BarPill(stringResource(R.string.soso_player_leave), SosoIcon.BACK, run = onExit),
+    )
+    LaunchedEffect(failed, offersNext) { at = 0 }
+
+    val row = when {
+        up == Up.TRACKS -> null
+        failed -> repairs
+        up == Up.BAR && inPills -> pills
+        up == Up.NOTHING && corner.isNotEmpty() -> corner
+        else -> null
+    }
+    val keys = rememberPageKeys()
+    BackHandler { if (up == Up.NOTHING || failed) onExit() else close() }
+
+    Box(
+        modifier.fillMaxSize().pageKeys(
+            keys, said = meta.title.orEmpty(),
+            move = { key ->
+                touched++
+                val side = when (key) { Key.DirectionLeft -> -1; Key.DirectionRight -> 1; else -> 0 }
+                when {
+                    up == Up.TRACKS -> when (key) {
+                        Key.DirectionUp -> at = (at - 1).coerceAtLeast(0)
+                        Key.DirectionDown -> at = (at + 1).coerceAtMost((tracks.size - 1).coerceAtLeast(0))
+                        Key.DirectionLeft -> close()
+                        else -> Unit
+                    }
+                    failed -> at = (at + side).coerceIn(0, repairs.lastIndex)
+                    row != null && side != 0 -> at = (at + side).coerceIn(0, row.lastIndex)
+                    side != 0 -> { engine.seekBy(side * step); up = Up.BAR }
+                    up == Up.BAR && key == Key.DirectionUp -> if (inPills) inPills = false else close()
+                    up == Up.BAR -> if (inPills) close() else { at = 0; inPills = true }
+                    else -> { up = Up.BAR; inPills = key == Key.DirectionDown; at = 0 }
+                }
+            },
+            press = {
+                touched++
+                when {
+                    up == Up.TRACKS -> tracks.getOrNull(at)?.run?.invoke()
+                    row != null -> row.getOrNull(at)?.run?.invoke()
+                    else -> { engine.togglePlayPause(); up = Up.BAR }
+                }
+            },
+            other = { e ->
+                val run: (() -> Unit)? = when (e.key) {
+                    Key.MediaPlayPause, Key.Spacebar -> engine::togglePlayPause
+                    Key.MediaPlay -> ({ if (!running) engine.togglePlayPause() })
+                    Key.MediaPause -> ({ if (running) engine.togglePlayPause() })
+                    Key.MediaRewind -> ({ engine.seekBy(-step) })
+                    Key.MediaFastForward -> ({ engine.seekBy(step) })
+                    Key.MediaNext -> ({ if (nav.hasNext) engine.next() })
+                    Key.MediaPrevious -> ({ if (nav.hasPrev) engine.previous() })
+                    else -> null
+                }
+                if (run != null && e.type == KeyEventType.KeyDown) { touched++; up = Up.BAR; run() }
+                run != null
+            },
+        ),
+    ) {
+        if (lasting(waiting && !failed)) Turning(text = backOff?.let { stringResource(R.string.soso_player_source_waits, it.secondsLeft) })
+        if (failed) PlayerNotice(stringResource(R.string.soso_player_title_failed), stringResource(R.string.soso_player_title_failed_text), repairs, at)
+        if (up == Up.BAR && !failed) {
+            val season = meta.seasonNumber
+            val episode = meta.episodeNumber
+            PlayerBar(
+                BarText(
+                    title = meta.title.orEmpty(),
+                    line = if (season != null && episode != null) stringResource(R.string.soso_home_episode, season, episode) else meta.subtitle ?: meta.year,
+                    start = clockOf(position),
+                    end = clockOf(duration),
+                    part = if (duration > 0) position.toFloat() / duration else 0f,
+                ),
+                pills, at.takeIf { inPills }, onTimeline = !inPills,
+            )
+        }
+        if (corner.isNotEmpty() && up == Up.NOTHING) {
+            CornerCard(
+                if (offersNext) stringResource(R.string.soso_player_next_in, (toNext / 1000).toInt()) else null,
+                nextTitle.takeIf { offersNext }, corner, at,
+            )
+        }
+        if (up == Up.TRACKS) PlayerMenu(stringResource(R.string.soso_player_tracks), tracks, at)
+    }
+}
+
+/** The shapes of picture worth a button. The others stay possible as a setting. */
+private val SHAPES = listOf(ZoomMode.FIT, ZoomMode.FILL, ZoomMode.STRETCH)
+
+@StringRes
+fun ZoomMode.shape(): Int = when (this) {
+    ZoomMode.FILL -> R.string.soso_player_zoom_fill
+    ZoomMode.STRETCH -> R.string.soso_player_zoom_stretch
+    else -> R.string.soso_player_zoom_fit
+}
+
+@StringRes
+private fun SkipAction.label(): Int = when (this) {
+    SkipAction.SKIP_INTRO -> R.string.soso_player_skip_intro
+    SkipAction.SKIP_RECAP -> R.string.soso_player_skip_recap
+    SkipAction.SKIP_CREDITS -> R.string.soso_player_skip_credits
+    SkipAction.SKIP_PREVIEW -> R.string.soso_player_skip_preview
+    SkipAction.NEXT_EPISODE -> R.string.soso_player_next_episode
+}

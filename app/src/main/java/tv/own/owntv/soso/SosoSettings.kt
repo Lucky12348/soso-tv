@@ -5,6 +5,8 @@ import androidx.core.content.edit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import tv.own.owntv.soso.sort.Shelf
 import tv.own.owntv.soso.sort.TopQuality
 

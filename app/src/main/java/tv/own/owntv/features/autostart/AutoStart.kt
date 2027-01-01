@@ -82,13 +82,12 @@ internal object AutoStart {
     /**
      * Opens OwnTV the way the launcher does, so the existing App startup choice (Home, last channel, a
      * specific channel) decides what shows on a cold start, and a running OwnTV comes back where it was,
-     * behind the profile PIN again ([AutoStartLaunchMark]). Through the launcher activity that is enabled
-     * now: with another icon colour chosen, `MainActivity` itself is disabled and opens nothing.
+     * behind the profile PIN again ([AutoStartLaunchMark]).
      */
     private fun launch(context: Context) {
         val intent = Intent(Intent.ACTION_MAIN)
             .addCategory(if (isTelevision(context)) Intent.CATEGORY_LEANBACK_LAUNCHER else Intent.CATEGORY_LAUNCHER)
-            .setComponent(tv.own.owntv.core.brand.AppIconSwitcher.launchComponent(context))
+            .setComponent(android.content.ComponentName(context, tv.own.owntv.MainActivity::class.java))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
         AutoStartLaunchMark.set(context)
         runCatching { context.startActivity(intent) }.onFailure { AutoStartLaunchMark.clear(context) }

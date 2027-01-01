@@ -1,10 +1,14 @@
 package tv.own.owntv.soso.settings
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlin.math.abs
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
@@ -16,6 +20,10 @@ import tv.own.owntv.core.database.dao.SourceDao
 import tv.own.owntv.core.model.MediaType
 import tv.own.owntv.core.repository.activeProfileSources
 import tv.own.owntv.core.settings.SettingsRepository
+import tv.own.owntv.features.autostart.AutoStart
+import tv.own.owntv.features.autostart.AutoStartOptions
+import tv.own.owntv.features.autostart.AutoStartStore
+import tv.own.owntv.player.ZoomMode
 import tv.own.owntv.soso.SosoSettings
 import tv.own.owntv.soso.sort.ChannelSorter
 import tv.own.owntv.soso.sort.Shelf
@@ -29,12 +37,24 @@ data class Choices(
     val quality: TopQuality = TopQuality.AUTO,
     val source: String? = null,
     val hidden: Int = 0,
+    val picture: PictureChoices = PictureChoices(),
+)
+
+/** How films and channels are shown and heard. A language is "" when the source decides. */
+data class PictureChoices(
+    val audio: String = "",
+    val subtitles: String = "",
+    val subtitleSize: Float = 1f,
+    val zoom: ZoomMode = ZoomMode.FIT,
+    val rate: Boolean = false,
+    val next: Boolean = true,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SosoSettingsViewModel(
     private val soso: SosoSettings,
     private val customize: CustomizationStore,
+    private val context: Context,
     private val settings: SettingsRepository,
     sourceDao: SourceDao,
 ) : ViewModel() {
@@ -46,11 +66,25 @@ class SosoSettingsViewModel(
         custom.hiddenItems.values.map { ChannelSorter.parse(it)?.key ?: it }.distinct().size
     }
 
+    private val picture = combine(
+        combine(settings.preferredAudioLang, settings.preferredSubLang, settings.subtitleScaleMpv) { audio, subtitles, size -> Triple(audio, subtitles, size) },
+        settings.defaultZoom,
+        settings.autoFrameRateFilms,
+        settings.autoPlayNext,
+    ) { (audio, subtitles, size), zoom, rate, next ->
+        PictureChoices(audio, subtitles, size, ZoomMode.entries.firstOrNull { it.name == zoom } ?: ZoomMode.FIT, rate, next)
+    }
+
+    /** Opens the app when the television starts or wakes up. */
+    private val _opens = MutableStateFlow(AutoStartStore(context).read().onWake)
+    val opens: StateFlow<Boolean> = _opens.asStateFlow()
+
     val choices: StateFlow<Choices> = combine(
         combine(soso.languages, soso.merge, soso.shelves, soso.quality) { languages, merge, shelves, quality -> Choices(languages, merge, shelves, quality) },
         source,
         hidden,
-    ) { chosen, name, count -> chosen.copy(source = name, hidden = count) }
+        picture,
+    ) { chosen, name, count, picture -> chosen.copy(source = name, hidden = count, picture = picture) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Choices(soso.languages.value, soso.merge.value, soso.shelves.value, soso.quality.value))
 
     fun toggleLanguage(code: String) = soso.toggleLanguage(code)
@@ -61,11 +95,50 @@ class SosoSettingsViewModel(
 
     fun nextQuality() = soso.nextQuality()
 
+    fun nextAudio() = set { setPreferredAudioLang(after(AUDIO, choices.value.picture.audio)) }
+
+    fun nextSubtitles() = set { setPreferredSubLang(after(SUBTITLES, choices.value.picture.subtitles)) }
+
+    fun nextSubtitleSize() = set {
+        val size = after(SIZES, SIZES.minBy { abs(it - choices.value.picture.subtitleSize) })
+        setSubtitleScaleMpv(size)
+        setSubtitleScaleExo(size)
+    }
+
+    fun nextZoom() = set { setDefaultZoom(after(ZOOMS, choices.value.picture.zoom).name) }
+
+    fun toggleRate() = set {
+        val on = !choices.value.picture.rate
+        setAutoFrameRateFilms(on)
+        setAutoFrameRateLive(on)
+    }
+
+    fun toggleNext() = set { setAutoPlayNext(!choices.value.picture.next) }
+
+    /** Android may first ask for the right to open over other apps. */
+    fun toggleOpens() {
+        val store = AutoStartStore(context)
+        val on = !_opens.value
+        AutoStart.update(context, store.read(), AutoStartOptions(onBoot = on, onWake = on))
+        _opens.value = on
+    }
+
+    private fun set(change: suspend SettingsRepository.() -> Unit) { viewModelScope.launch { settings.change() } }
+
+    private fun <T> after(all: List<T>, now: T): T = all[(all.indexOf(now) + 1) % all.size]
+
     fun showHidden() {
         viewModelScope.launch {
             val profile = settings.activeProfileId.first()
             val items = customize.observe(profile, MediaType.LIVE).first().hiddenItems
             if (items.isNotEmpty()) customize.setItemsHidden(profile, MediaType.LIVE, items, hidden = false)
         }
+    }
+
+    companion object {
+        private val AUDIO = listOf("", "fr", "ar", "en")
+        private val SUBTITLES = listOf("", "fr", "ar", "en")
+        val SIZES = listOf(0.8f, 1f, 1.3f, 1.6f)
+        private val ZOOMS = listOf(ZoomMode.FIT, ZoomMode.FILL, ZoomMode.STRETCH)
     }
 }

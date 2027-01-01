@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
@@ -31,6 +32,7 @@ import tv.own.owntv.core.setup.displayText
 import tv.own.owntv.soso.SosoSettings
 import tv.own.owntv.soso.sort.Shelf
 import tv.own.owntv.soso.sort.TopQuality
+import tv.own.owntv.soso.source.SourceViewModel
 
 /** What the television shows while it waits for the phone. */
 sealed interface PhoneLink {
@@ -176,7 +178,7 @@ class PhoneViewModel(
             } else {
                 val profile = profileDao.resolveExistingProfileId(settings.activeProfileId.first()) ?: return@launch
                 importer.useProfile(profile)
-                importer.xtream(name = name.ifEmpty { context.getString(R.string.soso_phone_source_name) }, server = server, username = user, password = password)
+                importer.xtream(name = name.ifEmpty { context.getString(R.string.soso_phone_source_name) }, server = server, username = user, password = password, autoRefresh = SourceViewModel.EVERY_DAY)
             }
         }
         return true

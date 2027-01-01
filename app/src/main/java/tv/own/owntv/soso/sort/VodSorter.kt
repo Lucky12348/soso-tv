@@ -1,5 +1,8 @@
 package tv.own.owntv.soso.sort
 
+import kotlinx.coroutines.flow.map
+import org.koin.android.ext.android.get
+
 data class VodName(
     val title: String,
     /** Equal for two versions of the same film. */

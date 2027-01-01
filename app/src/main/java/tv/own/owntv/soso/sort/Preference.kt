@@ -1,5 +1,7 @@
 package tv.own.owntv.soso.sort
 
+import kotlinx.coroutines.flow.first
+
 /** The best quality to choose without being asked. The better ones stay within reach, by hand. */
 enum class TopQuality { AUTO, FHD, HD }
 

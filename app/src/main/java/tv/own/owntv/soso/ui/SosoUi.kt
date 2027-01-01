@@ -91,24 +91,28 @@ fun Line(text: String, size: Double, modifier: Modifier = Modifier, weight: Int 
     Text(text, modifier, color = color, style = sosoText(size, weight), textAlign = align, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
+/** Gives [u] its value: every size below is a share of the width this takes. */
+@Composable
+fun SosoUnits(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        CompositionLocalProvider(LocalUnit provides maxWidth / 100) { Box(Modifier.fillMaxSize(), content = content) }
+    }
+}
+
 /** The whole screen: ground, picture behind, name and time above, a line of help below. */
 @Composable
 fun SosoScreen(title: String, profile: String, hint: String, modifier: Modifier = Modifier, hintAtStart: Boolean = false, behind: @Composable BoxScope.() -> Unit = {}, content: @Composable BoxScope.() -> Unit) {
-    BoxWithConstraints(modifier.fillMaxSize().background(SosoColors.Ground)) {
-        CompositionLocalProvider(LocalUnit provides maxWidth / 100) {
-            Box(Modifier.fillMaxSize()) {
-                behind()
-                Row(Modifier.padding(start = u(4), end = u(4), top = u(2.4)).fillMaxWidth().height(u(3.6)), verticalAlignment = Alignment.CenterVertically) {
-                    Brand()
-                    Spacer(Modifier.width(u(1.6)))
-                    Line(title, 1.7, Modifier.weight(1f), 500, SosoColors.Soft)
-                    Line(profile, 1.4, Modifier.padding(horizontal = u(1.6)), color = SosoColors.Soft)
-                    Line(clockText(rememberNow()), 2.3, weight = 500)
-                }
-                content()
-                Line(hint, 1.25, Modifier.align(if (hintAtStart) Alignment.BottomStart else Alignment.BottomCenter).padding(start = u(if (hintAtStart) 4.8 else 0.0), bottom = u(1)), color = SosoColors.Soft)
-            }
+    SosoUnits(modifier.background(SosoColors.Ground)) {
+        behind()
+        Row(Modifier.padding(start = u(4), end = u(4), top = u(2.4)).fillMaxWidth().height(u(3.6)), verticalAlignment = Alignment.CenterVertically) {
+            Brand()
+            Spacer(Modifier.width(u(1.6)))
+            Line(title, 1.7, Modifier.weight(1f), 500, SosoColors.Soft)
+            Line(profile, 1.4, Modifier.padding(horizontal = u(1.6)), color = SosoColors.Soft)
+            Line(clockText(rememberNow()), 2.3, weight = 500)
         }
+        content()
+        Line(hint, 1.25, Modifier.align(if (hintAtStart) Alignment.BottomStart else Alignment.BottomCenter).padding(start = u(if (hintAtStart) 4.8 else 0.0), bottom = u(1)), color = SosoColors.Soft)
     }
 }
 

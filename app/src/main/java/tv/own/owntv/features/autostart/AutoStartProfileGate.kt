@@ -16,7 +16,7 @@ import tv.own.owntv.MainActivity
 import tv.own.owntv.features.profiles.ProfileGateSessionViewModel
 import tv.own.owntv.features.profiles.ProfileLoadState
 import tv.own.owntv.features.profiles.ProfilesViewModel
-import tv.own.owntv.features.profiles.stopPlaybackForProfileGate
+import tv.own.owntv.soso.app.stopForGate
 
 /**
  * Locks a profile with a PIN again when auto start brings OwnTV back (see [AutoStartPolicy.regateOnLaunch]),
@@ -84,7 +84,7 @@ internal class AutoStartProfileGate(private val app: Application) : Application.
             ?.profiles.orEmpty()
         val hasPin = profiles.any { it.id == authenticated && it.pinHash != null }
         if (!AutoStartPolicy.regateOnLaunch(launchMarkAgeMs, hasPin)) return
-        stopPlaybackForProfileGate(activity.getViewModel(), activity.get())
+        stopForGate(activity.getViewModel<tv.own.owntv.soso.app.AppViewModel>(), activity.get())
         session.invalidateAuthentication()
     }
 

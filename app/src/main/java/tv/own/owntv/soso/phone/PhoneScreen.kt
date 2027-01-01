@@ -3,7 +3,6 @@ package tv.own.owntv.soso.phone
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,24 +13,19 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Text
+import kotlinx.coroutines.flow.filter
 import org.koin.androidx.compose.koinViewModel
 import tv.own.owntv.R
 import tv.own.owntv.core.companion.CompanionLink
@@ -39,15 +33,18 @@ import tv.own.owntv.soso.live.DirectViewModel
 import tv.own.owntv.soso.live.nameOf
 import tv.own.owntv.soso.sort.Shelf
 import tv.own.owntv.soso.ui.Line
+import tv.own.owntv.soso.ui.PillButton
 import tv.own.owntv.soso.ui.SosoColors
+import tv.own.owntv.soso.ui.SosoIcon
 import tv.own.owntv.soso.ui.SosoScreen
-import tv.own.owntv.soso.ui.requestFocusRetrying
+import tv.own.owntv.soso.ui.pageKeys
+import tv.own.owntv.soso.ui.rememberPageKeys
 import tv.own.owntv.soso.ui.sosoText
 import tv.own.owntv.soso.ui.u
 
 /** The phone can reach the television only while this page is up. */
 @Composable
-fun PhoneScreen(profileName: String, onLeave: () -> Unit, onFocused: () -> Unit, modifier: Modifier = Modifier, vm: PhoneViewModel = koinViewModel(), directVm: DirectViewModel = koinViewModel()) {
+fun PhoneScreen(profileName: String, onLeave: () -> Unit, onHome: () -> Unit, modifier: Modifier = Modifier, vm: PhoneViewModel = koinViewModel(), directVm: DirectViewModel = koinViewModel()) {
     val link by vm.link.collectAsStateWithLifecycle()
     val sending by vm.sending.collectAsStateWithLifecycle()
     val figures by directVm.figures.collectAsStateWithLifecycle()
@@ -58,13 +55,13 @@ fun PhoneScreen(profileName: String, onLeave: () -> Unit, onFocused: () -> Unit,
         vm.start()
         onStopOrDispose { vm.stop() }
     }
-    PhoneContent(profileName, link, sending, onLeave, modifier.onFocusChanged { if (it.hasFocus) onFocused() })
+    PhoneContent(profileName, link, sending, onLeave, onHome, modifier)
 }
 
 @Composable
-fun PhoneContent(profileName: String, link: PhoneLink, sending: Sending?, onLeave: () -> Unit, modifier: Modifier = Modifier) {
-    val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { requestFocusRetrying(focus) }
+fun PhoneContent(profileName: String, link: PhoneLink, sending: Sending?, onLeave: () -> Unit, onHome: () -> Unit, modifier: Modifier = Modifier) {
+    val keys = rememberPageKeys()
+    val done = sending != null && !sending.running && !sending.failed
     BackHandler { onLeave() }
     // The screen saver would close the page in the middle of typing.
     val view = LocalView.current
@@ -78,7 +75,7 @@ fun PhoneContent(profileName: String, link: PhoneLink, sending: Sending?, onLeav
         profile = profileName,
         hint = stringResource(R.string.soso_phone_hint),
         hintAtStart = true,
-        modifier = modifier.focusRequester(focus).focusable().semantics { contentDescription = heading },
+        modifier = modifier.pageKeys(keys, heading, move = {}, press = { if (done) onHome() }),
     ) {
         if (link !is PhoneLink.On) {
             if (link == PhoneLink.NoNetwork) {
@@ -100,6 +97,7 @@ fun PhoneContent(profileName: String, link: PhoneLink, sending: Sending?, onLeav
             Line(link.code.chunked(3).joinToString(" "), 4.6, weight = 700, color = SosoColors.Gold)
             val status = sending?.text ?: if (link.linked) stringResource(R.string.soso_phone_linked) else null
             status?.let { Text(it, Modifier.padding(top = u(0.8)), color = Color.White, style = sosoText(1.6, 500, 1.4), maxLines = 3) }
+            if (done) PillButton(stringResource(R.string.soso_source_go), true, Modifier.padding(top = u(1.2)), icon = SosoIcon.PLAY, onTap = onHome)
         }
     }
 }

@@ -37,9 +37,6 @@ class OwnTVApp : Application(), SingletonImageLoader.Factory, androidx.work.Conf
 
         /** Lower bound: below this the cache thrashes and stops saving any downloads. */
         private const val MIN_IMAGE_CACHE_BYTES = 32L * 1024 * 1024
-
-        /** Sports' Auto rebuild waits this long after launch, so it never competes with the first screen. */
-        private const val SPORTS_START_DELAY_MS = 15_000L
     }
 
     /** Application-lifetime scope for small fire-and-forget IO that must not touch the launch path. */
@@ -92,12 +89,6 @@ class OwnTVApp : Application(), SingletonImageLoader.Factory, androidx.work.Conf
     override fun onCreate() {
         Perf.begin() // zero-point for the OwnTVPerf startup timeline (adb logcat -s OwnTVPerf)
         super.onCreate()
-        // The six icon colours are MainActivity + a suffix (see MainActivityColours.kt); core switches them.
-        // Before the early returns: auto start opens the app from its bare process through this name.
-        tv.own.owntv.core.brand.AppIconSwitcher.mainActivityClass = MainActivity::class.java.name
-        // "Restart now" after an icon change runs a few milliseconds in a process of its own; nothing
-        // below may start there (core's AppRestartActivity).
-        if (tv.own.owntv.core.brand.AppIconSwitcher.isRestartProcess(this)) return
         // The auto-start wake listener's process stays this bare (see AutoStart.isAutoStartProcess).
         if (tv.own.owntv.features.autostart.AutoStart.isAutoStartProcess(this)) return
         // Core has its own BuildConfig, which carries none of this: a library gets no version at all,
@@ -132,9 +123,6 @@ class OwnTVApp : Application(), SingletonImageLoader.Factory, androidx.work.Conf
             modules(coreModule, appModule, databaseModule, dataModule, playerModule)
         }
         Perf.stamp("koin-started")
-        // A chosen icon colour ("Later", the first-run pick, a restore) reaches the launcher when the app
-        // is next in the background, never while it is on screen.
-        tv.own.owntv.core.brand.AppIconSwitcher.start(this, GlobalContext.get().get())
         // Auto start on wake-up: a force stop ends the wake listener, so the next app start brings it back.
         tv.own.owntv.features.autostart.AutoStart.onAppStarted(this)
         tv.own.owntv.features.autostart.AutoStartProfileGate(this).register()
@@ -145,22 +133,6 @@ class OwnTVApp : Application(), SingletonImageLoader.Factory, androidx.work.Conf
             scope = appScope,
             settings = GlobalContext.get().get(),
         )
-        // The Stage UI's own defaults, once per install: Docked · Compact rail, glass
-        // on at 50%, the Stage background; Movies & Series keep an update's layout.
-        appScope.launch {
-            runCatching {
-                GlobalContext.get().get<tv.own.owntv.core.settings.SettingsRepository>().applyStageDefaults()
-            }
-        }
-        // Sports: core decides from Auto rebuild whether the stored board is due ("on every app start",
-        // or older than the chosen hours). It reads one small file and touches no database.
-        appScope.launch {
-            kotlinx.coroutines.delay(SPORTS_START_DELAY_MS)
-            runCatching { GlobalContext.get().get<tv.own.owntv.core.sports.SportsRepository>().appStarted() }
-        }
-        // Local auto-sync: the paired-only listener and the moments a pass is tried (OwnTV to the
-        // front or the back, the network back). Core owns what that means; no hourly check on a TV.
-        runCatching { GlobalContext.get().get<tv.own.owntv.core.sync.work.LocalAutoSyncStarter>().start(periodic = false) }
         // NOTE: cold start does ZERO heavy DB work. Index + ANALYZE maintenance is piggy-backed onto the
         // operation that actually changes the data — ImportFinalizer.finalize() for normal re-syncs, the
         // deferred content-index worker after a fresh import, the EpgRepository refresh after every EPG

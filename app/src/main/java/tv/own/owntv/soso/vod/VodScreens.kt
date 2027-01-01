@@ -7,10 +7,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import org.koin.androidx.compose.koinViewModel
 import tv.own.owntv.R
 import tv.own.owntv.core.content.EpisodeOrder
@@ -41,33 +43,30 @@ private object Buttons {
 @Composable
 fun FilmsScreen(
     profileName: String,
-    restoreFocus: Boolean,
-    onRestored: () -> Unit,
-    onFocused: () -> Unit,
     onFullscreen: () -> Unit,
     onLeave: () -> Unit,
     modifier: Modifier = Modifier,
     vm: VodViewModel = koinViewModel(),
     movieVm: MovieViewModel = koinViewModel(),
+    onTitleClosed: (() -> Unit)? = null,
 ) {
     val side = vm.movies
     val opened by side.opened.collectAsStateWithLifecycle()
     val library by side.library.collectAsStateWithLifecycle()
     val favorites by movieVm.favoriteIds.collectAsStateWithLifecycle()
     val watched by movieVm.movieProgress.collectAsStateWithLifecycle()
-    val onScreen = modifier.onFocusChanged { if (it.hasFocus) onFocused() }
+    val resume by side.resume.collectAsStateWithLifecycle()
 
     val page = opened
     if (page == null) {
-        val progress = remember(watched) { watched.filterValues { it.durationMs > 0 }.mapValues { (_, p) -> p.positionMs.toFloat() / p.durationMs } }
-        VodList(R.string.soso_home_movies, profileName, library, favorites, progress, side.place, side::open, onLeave, onScreen, restoreFocus, onRestored)
+        VodList(R.string.soso_home_movies, profileName, library, favorites, resume, side.place, side::open, onLeave, modifier)
         return
     }
 
     val quality by vm.quality.collectAsStateWithLifecycle()
     val group = remember(page, quality) { page.group.upTo(quality) }
     val versions by vm.versions.collectAsStateWithLifecycle()
-    val picked = group.pick(versions)
+    val picked = group.pick(versions, resume)
     var read by remember(picked.id) { mutableStateOf<MovieEntity?>(null) }
     LaunchedEffect(picked.id) {
         // The clean title is the one the player shows, and the one the details are looked for by.
@@ -119,40 +118,37 @@ fun FilmsScreen(
             episodes = null,
         ),
         profileName, side.place,
-        onBack = { side.close(); if (page.outside) onLeave() },
-        modifier = onScreen, restoreFocus = restoreFocus, onRestored = onRestored,
+        onBack = { side.close(); onTitleClosed?.invoke() },
+        modifier = modifier,
     )
 }
 
 @Composable
 fun SeriesListScreen(
     profileName: String,
-    restoreFocus: Boolean,
-    onRestored: () -> Unit,
-    onFocused: () -> Unit,
     onFullscreen: () -> Unit,
     onLeave: () -> Unit,
     modifier: Modifier = Modifier,
     vm: VodViewModel = koinViewModel(),
     seriesVm: SeriesViewModel = koinViewModel(),
+    onTitleClosed: (() -> Unit)? = null,
 ) {
     val side = vm.series
     val opened by side.opened.collectAsStateWithLifecycle()
     val library by side.library.collectAsStateWithLifecycle()
     val favorites by seriesVm.favoriteIds.collectAsStateWithLifecycle()
-    val progress by seriesVm.seriesProgress.collectAsStateWithLifecycle()
-    val onScreen = modifier.onFocusChanged { if (it.hasFocus) onFocused() }
+    val resume by side.resume.collectAsStateWithLifecycle()
 
     val page = opened
     if (page == null) {
-        VodList(R.string.soso_home_series, profileName, library, favorites, progress, side.place, side::open, onLeave, onScreen, restoreFocus, onRestored)
+        VodList(R.string.soso_home_series, profileName, library, favorites, resume, side.place, side::open, onLeave, modifier)
         return
     }
 
     val quality by vm.quality.collectAsStateWithLifecycle()
     val group = remember(page, quality) { page.group.upTo(quality) }
     val versions by vm.versions.collectAsStateWithLifecycle()
-    val picked = group.pick(versions)
+    val picked = group.pick(versions, resume)
     var show by remember(picked.id) { mutableStateOf<SeriesEntity?>(null) }
     LaunchedEffect(picked.id) {
         show = vm.show(picked.id)?.let { it.copy(name = group.title, year = it.year ?: group.year) }
@@ -240,8 +236,8 @@ fun SeriesListScreen(
             episodesMessage = stringResource(if (loading || current?.id != picked.id) R.string.soso_vod_episodes_loading else R.string.soso_vod_no_episode),
         ),
         profileName, side.place,
-        onBack = { side.close(); seriesVm.closeSeries(); if (page.outside) onLeave() },
-        modifier = onScreen, restoreFocus = restoreFocus, onRestored = onRestored,
+        onBack = { side.close(); seriesVm.closeSeries(); onTitleClosed?.invoke() },
+        modifier = modifier,
     )
 }
 
@@ -258,9 +254,10 @@ private fun genres(meta: MetadataCacheEntity?): String = runCatching {
 @Composable
 private fun versionButton(group: VodGroup, picked: VodVersion, versions: Map<String, Long>, onChoose: (String, Long?) -> Unit): PageButton? {
     // The same version can sit in several categories: it is offered once.
-    val offered = group.versions.map { versionName(it) to it }.distinctBy { it.first }
+    val several = group.versions.distinctBy { it.name.languages }.size > 1
+    val offered = group.versions.map { versionName(it, several) to it }.distinctBy { it.first }
     if (offered.size < 2) return null
-    val name = versionName(picked)
+    val name = versionName(picked, several)
     val automatic = group.key !in versions
     val at = offered.indexOfFirst { it.first == name }.coerceAtLeast(0)
     return PageButton(
@@ -270,8 +267,10 @@ private fun versionButton(group: VodGroup, picked: VodVersion, versions: Map<Str
 }
 
 @Composable
-private fun versionName(version: VodVersion): String {
-    val quality = stringResource(if (version.name.uhd) R.string.soso_quality_uhd else R.string.soso_vod_quality_normal)
+private fun versionName(version: VodVersion, tellLanguage: Boolean): String {
+    val language = version.name.languages.firstOrNull()?.takeIf { tellLanguage }?.let { java.util.Locale.forLanguageTag(it).getDisplayLanguage(java.util.Locale.FRENCH) }
+    val picture = stringResource(if (version.name.uhd) R.string.soso_quality_uhd else R.string.soso_vod_quality_normal)
+    val quality = if (language == null) picture else "$picture $language"
     return when {
         version.name.camera -> stringResource(R.string.soso_vod_camera)
         version.name.subtitled -> stringResource(R.string.soso_vod_quality_subtitled, quality)

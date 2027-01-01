@@ -54,97 +54,114 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import kotlin.math.abs
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import org.koin.androidx.compose.koinViewModel
 import tv.own.owntv.R
+import tv.own.owntv.core.database.entity.ChannelEntity
 import tv.own.owntv.core.epg.displayLogoUrl
 import tv.own.owntv.core.home.HeroItem
 import tv.own.owntv.core.home.homeKey
-import tv.own.owntv.features.home.HomeUiState
-import tv.own.owntv.features.home.HomeViewModel
+import tv.own.owntv.core.parser.XtEpgEntry
+import tv.own.owntv.features.live.LiveViewModel
 import tv.own.owntv.soso.sort.ChannelSorter
 import tv.own.owntv.soso.sort.VodSorter
 import tv.own.owntv.soso.ui.Line
+import tv.own.owntv.soso.ui.LogoPanel
+import tv.own.owntv.soso.ui.ProgressLine
 import tv.own.owntv.soso.ui.Scene
 import tv.own.owntv.soso.ui.SosoColors
 import tv.own.owntv.soso.ui.SosoIcon
 import tv.own.owntv.soso.ui.SosoIconView
 import tv.own.owntv.soso.ui.SosoScreen
-import tv.own.owntv.soso.ui.u
-import tv.own.owntv.ui.components.ChannelLogoTile
+import tv.own.owntv.soso.ui.clockLength
+import tv.own.owntv.soso.ui.rememberNow
 import tv.own.owntv.soso.ui.requestFocusRetrying
+import tv.own.owntv.soso.ui.u
 
 /** The round buttons of the home screen. */
 enum class HomeDoor(@StringRes val title: Int, val icon: SosoIcon, @DrawableRes val scene: Int) {
+    SETTINGS(R.string.soso_home_settings, SosoIcon.SETTINGS, R.drawable.soso_scene_ville),
+    SEARCH(R.string.soso_home_search, SosoIcon.SEARCH, R.drawable.soso_scene_espace),
     DIRECT(R.string.soso_home_direct, SosoIcon.TV, R.drawable.soso_scene_medina),
     MOVIES(R.string.soso_home_movies, SosoIcon.FILM, R.drawable.soso_scene_desert),
     SERIES(R.string.soso_home_series, SosoIcon.SERIES, R.drawable.soso_scene_lanternes),
-    SEARCH(R.string.soso_home_search, SosoIcon.SEARCH, R.drawable.soso_scene_espace),
-    PROFILES(R.string.soso_home_profiles, SosoIcon.PEOPLE, R.drawable.soso_scene_ballons),
-    SETTINGS(R.string.soso_home_settings, SosoIcon.SETTINGS, R.drawable.soso_scene_ville),
 }
 
 /** A card of the "resume" row. [logo] is for channels, [picture] for films and series. */
 class ResumeCard(val key: String, val title: String, val kind: ResumeKind, val picture: String?, val logo: String?, val progress: Float?, val play: () -> Unit)
 
 sealed interface ResumeKind {
-    data object Live : ResumeKind
-    data object Movie : ResumeKind
+    /** [programme] is what is on now. */
+    data class Live(val programme: String?) : ResumeKind
+    data class Movie(val leftMs: Long?) : ResumeKind
     data class Episode(val season: Int, val number: Int) : ResumeKind
 }
 
 /** Where the focus was, kept outside the screen: Back from a section lands on the button that opened it. */
 class HomePlace {
-    var door by mutableIntStateOf(0)
+    var door by mutableIntStateOf(HomeDoor.DIRECT.ordinal)
+    var card by mutableIntStateOf(0)
     var inCards by mutableStateOf(false)
 }
 
+/** What the cards do. */
+class HomeActions(
+    val open: (HomeDoor) -> Unit,
+    val movie: (Long, Long) -> Unit,
+    val episode: (Long, Long, Long) -> Unit,
+    val channel: (ChannelEntity) -> Unit,
+    val exit: () -> Unit,
+)
+
 @Composable
 fun SosoHomeScreen(
-    vm: HomeViewModel,
     place: HomePlace,
     profileName: String,
-    restoreFocus: Boolean,
-    onRestored: () -> Unit,
-    onFocused: () -> Unit,
-    onOpen: (HomeDoor) -> Unit,
-    onPlayMovie: (Long, Long) -> Unit,
-    onPlayEpisode: (Long, Long, Long) -> Unit,
-    onPlayChannel: (Long) -> Unit,
-    onExit: () -> Unit,
+    actions: HomeActions,
     modifier: Modifier = Modifier,
+    vm: HomeViewModel = koinViewModel(),
+    liveVm: LiveViewModel = koinViewModel(),
 ) {
-    val state by vm.uiState.collectAsStateWithLifecycle()
-    val cards = remember(state) { resumeCards(state, onPlayMovie, onPlayEpisode, onPlayChannel) }
-    HomeContent(place, profileName, cards, onOpen, onExit, modifier.onFocusChanged { if (it.hasFocus) onFocused() }, restoreFocus, onRestored)
+    val state by vm.state.collectAsStateWithLifecycle()
+    val programmes by liveVm.nowProgrammes.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { vm.refresh() }
+    LaunchedEffect(state.channels) { liveVm.ensureNowPlaying(state.channels.take(MOST_CARDS)) }
+    val now = rememberNow()
+    val cards = remember(state, programmes, now) { resumeCards(state, programmes, now, actions) }
+    HomeContent(place, profileName, cards, actions.open, actions.exit, modifier)
 }
 
+private const val MOST_CARDS = 4
+
 /** What was watched last: films and series half seen first, then channels, at most four. */
-private fun resumeCards(
-    state: HomeUiState,
-    onPlayMovie: (Long, Long) -> Unit,
-    onPlayEpisode: (Long, Long, Long) -> Unit,
-    onPlayChannel: (Long) -> Unit,
-): List<ResumeCard> {
+private fun resumeCards(state: HomeState, programmes: Map<Long, XtEpgEntry>, now: Long, actions: HomeActions): List<ResumeCard> {
     fun part(item: HeroItem) = if (item.durationMs > 0) (item.positionMs.toFloat() / item.durationMs).coerceIn(0f, 1f) else null
-    val videos = state.heroItems.mapNotNull { item ->
-        val art = state.heroMetadata[item.homeKey]?.backdropUrl
+    val videos = state.videos.mapNotNull { item ->
+        val picture = state.pictures[item.homeKey]
         when (item) {
             is HeroItem.MovieHero -> ResumeCard(
-                item.homeKey, VodSorter.parse(item.movie.name).title, ResumeKind.Movie, art ?: item.movie.posterUrl, null, part(item),
-            ) { onPlayMovie(item.movie.id, item.seekToMs) }
+                item.homeKey, VodSorter.parse(item.movie.name).title, ResumeKind.Movie((item.durationMs - item.positionMs).takeIf { item.durationMs > 0 }),
+                picture ?: item.movie.posterUrl, null, part(item),
+            ) { actions.movie(item.movie.id, item.seekToMs) }
             is HeroItem.SeriesHero -> ResumeCard(
                 item.homeKey, VodSorter.parse(item.series.name).title,
-                ResumeKind.Episode(item.episode.seasonNumber, item.episode.episodeNumber), art ?: item.series.posterUrl, null, part(item),
-            ) { onPlayEpisode(item.series.id, item.episode.id, item.seekToMs) }
+                ResumeKind.Episode(item.episode.seasonNumber, item.episode.episodeNumber), picture ?: item.series.posterUrl, null, part(item),
+            ) { actions.episode(item.series.id, item.episode.id, item.seekToMs) }
             is HeroItem.LiveHero -> null
         }
     }
-    val channels = ChannelSorter.group(state.recentLive) { it.name }.map { group ->
+    val channels = ChannelSorter.group(state.channels) { it.name }.map { group ->
         // The version watched last, not the best one.
-        val watched = state.recentLive.first { c -> group.versions.any { it.item.id == c.id } }
-        ResumeCard("live:" + group.id, group.title, ResumeKind.Live, null, watched.displayLogoUrl, null) { onPlayChannel(watched.id) }
+        val watched = state.channels.first { c -> group.versions.any { it.item.id == c.id } }
+        val on = programmes[watched.id]?.takeIf { now in it.startMs..it.stopMs && it.stopMs > it.startMs }
+        ResumeCard(
+            "live:" + group.id, group.title, ResumeKind.Live(on?.title), null, watched.displayLogoUrl,
+            on?.let { (now - it.startMs).toFloat() / (it.stopMs - it.startMs) },
+        ) { actions.channel(watched) }
     }
-    val kept = videos.take(if (channels.isEmpty()) 4 else maxOf(2, 4 - channels.size))
-    return kept + channels.take(4 - kept.size)
+    val kept = videos.take(if (channels.isEmpty()) MOST_CARDS else maxOf(2, MOST_CARDS - channels.size))
+    return kept + channels.take(MOST_CARDS - kept.size)
 }
 
 /** The home screen without its data, so that it can be drawn with sample cards. */
@@ -156,17 +173,13 @@ fun HomeContent(
     onOpen: (HomeDoor) -> Unit,
     onExit: () -> Unit,
     modifier: Modifier = Modifier,
-    restoreFocus: Boolean = false,
-    onRestored: () -> Unit = {},
 ) {
     val doors = HomeDoor.entries
     val doorFocus = remember { FocusRequester() }
     val cardFocus = remember { FocusRequester() }
 
-    LaunchedEffect(restoreFocus) {
-        requestFocusRetrying(if (place.inCards && cards.isNotEmpty()) cardFocus else doorFocus)
-        if (restoreFocus) onRestored()
-    }
+    // The cards come a moment later: coming back to one waits for them.
+    LaunchedEffect(place.inCards && cards.isNotEmpty()) { requestFocusRetrying(if (place.inCards && cards.isNotEmpty()) cardFocus else doorFocus) }
     BackHandler { if (place.inCards) doorFocus.requestFocus() else onExit() }
 
     SosoScreen(
@@ -184,16 +197,17 @@ fun HomeContent(
             onDown = { if (cards.isNotEmpty()) cardFocus.requestFocus() },
         )
         if (cards.isNotEmpty()) {
-            Line(stringResource(R.string.soso_home_resume), 1.6, Modifier.offset(x = u(4), y = u(36)), 600)
+            Line(stringResource(R.string.soso_home_resume), 1.6, Modifier.offset(x = u(4.5), y = u(35.4)), 600)
             Row(
-                Modifier.offset(x = u(4), y = u(39)).width(u(92)).onFocusChanged { if (it.hasFocus) place.inCards = true },
-                horizontalArrangement = Arrangement.spacedBy(u(1.6)),
+                Modifier.offset(x = u(4), y = u(38)).width(u(92)).onFocusChanged { if (it.hasFocus) place.inCards = true },
+                horizontalArrangement = Arrangement.spacedBy(u(1.2)),
             ) {
                 cards.forEachIndexed { i, card ->
                     Card(
                         card,
-                        Modifier.width(u(21.8))
-                            .then(if (i == 0) Modifier.focusRequester(cardFocus) else Modifier)
+                        Modifier.width(u(22.1))
+                            .then(if (i == place.card.coerceIn(0, cards.lastIndex)) Modifier.focusRequester(cardFocus) else Modifier)
+                            .onFocusChanged { if (it.isFocused) place.card = i }
                             .onPreviewKeyEvent { e ->
                                 val stays = (i == 0 && e.key == Key.DirectionLeft) || (i == cards.lastIndex && e.key == Key.DirectionRight) || e.key == Key.DirectionDown
                                 if (e.key == Key.DirectionUp && e.type == KeyEventType.KeyDown) doorFocus.requestFocus()
@@ -270,7 +284,7 @@ private fun Card(card: ResumeCard, modifier: Modifier) {
     var focused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(u(0.8))
     Box(
-        modifier.height(u(12))
+        modifier.height(u(13.4))
             .onFocusChanged { focused = it.isFocused }
             .then(if (focused) Modifier.border(u(0.35), SosoColors.Gold, RoundedCornerShape(u(1.2))) else Modifier)
             .padding(u(0.5))
@@ -278,21 +292,19 @@ private fun Card(card: ResumeCard, modifier: Modifier) {
             .clickable(remember { MutableInteractionSource() }, null, onClick = card.play),
     ) {
         if (card.picture != null) AsyncImage(card.picture, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        if (card.kind == ResumeKind.Live) {
-            ChannelLogoTile(card.logo, Modifier.align(Alignment.TopCenter).padding(top = u(1)).width(u(9)).height(u(5)), fill = Color.Transparent) {
-                SosoIconView(SosoIcon.TV, u(4), color = SosoColors.Soft)
-            }
+        if (card.kind is ResumeKind.Live) {
+            LogoPanel(card.title, card.logo, Modifier.fillMaxSize(), 5.6, textSize = 2.4, below = 4.4)
         }
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.25f to Color.Transparent, 0.88f to SosoColors.Ground.copy(alpha = 0.94f))))
         Column(Modifier.align(Alignment.BottomStart).padding(horizontal = u(1.1), vertical = u(1))) {
-            Line(card.title, 1.55, weight = 600)
+            Line(card.title, 1.65, weight = 700)
             val kind = when (val k = card.kind) {
-                ResumeKind.Live -> stringResource(R.string.soso_home_live)
-                ResumeKind.Movie -> stringResource(R.string.soso_home_movie)
+                is ResumeKind.Live -> k.programme ?: stringResource(R.string.soso_home_live)
+                is ResumeKind.Movie -> k.leftMs?.let { stringResource(R.string.soso_home_left, clockLength(it)) } ?: stringResource(R.string.soso_home_movie)
                 is ResumeKind.Episode -> stringResource(R.string.soso_home_episode, k.season, k.number)
             }
             Line(kind, 1.25, color = SosoColors.Soft)
         }
-        card.progress?.let { Box(Modifier.align(Alignment.BottomStart).fillMaxWidth(it).height(u(0.4)).background(SosoColors.Gold)) }
+        card.progress?.let { ProgressLine(it, Modifier.align(Alignment.BottomStart)) }
     }
 }

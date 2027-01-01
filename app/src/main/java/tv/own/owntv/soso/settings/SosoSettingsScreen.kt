@@ -1,12 +1,7 @@
 package tv.own.owntv.soso.settings
 
 import androidx.activity.compose.BackHandler
-import androidx.annotation.DrawableRes
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.focusable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,92 +16,80 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEvent
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Text
 import java.util.Locale
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import org.koin.androidx.compose.koinViewModel
 import tv.own.owntv.BuildConfig
 import tv.own.owntv.R
-import tv.own.owntv.features.update.UpdateDialog
-import tv.own.owntv.soso.live.DirectArt
 import tv.own.owntv.soso.live.DirectFigures
 import tv.own.owntv.soso.live.DirectViewModel
 import tv.own.owntv.soso.live.artOf
 import tv.own.owntv.soso.live.nameOf
+import tv.own.owntv.soso.player.languageName
+import tv.own.owntv.soso.player.shape
 import tv.own.owntv.soso.sort.Shelf
 import tv.own.owntv.soso.sort.TopQuality
 import tv.own.owntv.soso.ui.Line
+import tv.own.owntv.soso.ui.RowArt
+import tv.own.owntv.soso.ui.RowArtView
+import tv.own.owntv.soso.ui.SheetLine
 import tv.own.owntv.soso.ui.SosoColors
 import tv.own.owntv.soso.ui.SosoIcon
-import tv.own.owntv.soso.ui.SosoIconView
 import tv.own.owntv.soso.ui.SosoScreen
-import tv.own.owntv.soso.ui.requestFocusRetrying
+import tv.own.owntv.soso.ui.SwitchView
+import tv.own.owntv.soso.ui.follow
+import tv.own.owntv.soso.ui.pageKeys
+import tv.own.owntv.soso.ui.rememberPageKeys
 import tv.own.owntv.soso.ui.sosoText
 import tv.own.owntv.soso.ui.u
 
-private const val VISIBLE = 8
-
-/** Where the settings page was left, so that coming back from the sources or the other settings lands there. */
-class SettingsPlace {
-    var line by mutableIntStateOf(0)
-    var shelf by mutableIntStateOf(0)
-    var onShelves by mutableStateOf(false)
-}
-
 /** What the page can ask for. */
 class SettingsActions(
+    val go: (SettingsPage) -> Unit,
     val language: (String) -> Unit,
     val merge: () -> Unit,
     val shelf: (Shelf) -> Unit,
-    val quality: () -> Unit,
     val showHidden: () -> Unit,
-    val sources: () -> Unit,
-    val phone: () -> Unit,
-    val update: () -> Unit,
-    val others: () -> Unit,
+    val quality: () -> Unit,
+    val audio: () -> Unit,
+    val subtitles: () -> Unit,
+    val subtitleSize: () -> Unit,
+    val zoom: () -> Unit,
+    val rate: () -> Unit,
+    val next: () -> Unit,
+    val opens: () -> Unit,
     val leave: () -> Unit,
 )
 
-/** One line of the list. [on] draws a switch, [tag] a word at the end. */
+/** One line of the list. [on] draws a switch, [tag] a word at the end. [header] is written above it. */
 private class SettingLine(
     val name: String,
-    val art: DirectArt,
+    val art: RowArt,
     val title: String,
     val text: String,
     val on: Boolean? = null,
     val tag: String? = null,
+    val header: String? = null,
     val press: () -> Unit,
 )
 
@@ -114,57 +97,36 @@ private class SettingLine(
 fun SosoSettingsScreen(
     profileName: String,
     place: SettingsPlace,
-    onSources: () -> Unit,
-    onPhone: () -> Unit,
-    onOthers: () -> Unit,
+    onPage: (SettingsPage) -> Unit,
     onLeave: () -> Unit,
-    onFocused: () -> Unit,
     modifier: Modifier = Modifier,
     vm: SosoSettingsViewModel = koinViewModel(),
     directVm: DirectViewModel = koinViewModel(),
 ) {
     val choices by vm.choices.collectAsStateWithLifecycle()
+    val opens by vm.opens.collectAsStateWithLifecycle()
     val figures by directVm.figures.collectAsStateWithLifecycle()
-    var updating by remember { mutableStateOf(false) }
     SettingsContent(
-        profileName, choices, figures, place,
-        SettingsActions(vm::toggleLanguage, vm::toggleMerge, vm::toggleShelf, vm::nextQuality, vm::showHidden, onSources, onPhone, { updating = true }, onOthers, onLeave),
-        modifier.onFocusChanged { if (it.hasFocus) onFocused() },
+        profileName, choices, opens, figures, place,
+        SettingsActions(
+            onPage, vm::toggleLanguage, vm::toggleMerge, vm::toggleShelf, vm::showHidden, vm::nextQuality, vm::nextAudio, vm::nextSubtitles,
+            vm::nextSubtitleSize, vm::nextZoom, vm::toggleRate, vm::toggleNext, vm::toggleOpens, onLeave,
+        ),
+        modifier,
     )
-    if (updating) UpdateDialog(onDismiss = { updating = false }, checkOnOpen = true)
 }
 
 /** The page without its data sources, so that it can be drawn with sample figures. */
 @Composable
-fun SettingsContent(profileName: String, choices: Choices, figures: DirectFigures?, place: SettingsPlace, actions: SettingsActions, modifier: Modifier = Modifier) {
+fun SettingsContent(profileName: String, choices: Choices, opens: Boolean, figures: DirectFigures?, place: SettingsPlace, actions: SettingsActions, modifier: Modifier = Modifier) {
     val shelves = figures?.shelves ?: Shelf.entries.filter { it in choices.shelves }
     val onShelves = place.onShelves && shelves.isNotEmpty()
-    val lines = if (onShelves) shelfLines(shelves, choices, actions) else settingLines(choices, shelves, actions) { place.shelf = 0; place.onShelves = true }
+    val lines = if (onShelves) shelfLines(shelves, choices, actions) else settingLines(choices, opens, shelves, actions) { place.shelf = 0; place.onShelves = true }
     val at = (if (onShelves) place.shelf else place.line).coerceIn(0, lines.lastIndex)
     fun goTo(line: Int) { if (onShelves) place.shelf = line else place.line = line }
 
-    val focus = remember { FocusRequester() }
-    var focused by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { requestFocusRetrying(focus) }
+    val keys = rememberPageKeys()
     BackHandler { if (onShelves) place.onShelves = false else actions.leave() }
-
-    // As in the films list, the focus never leaves this box. OK acts when it is let go.
-    var pressed by remember { mutableStateOf(false) }
-    fun onKey(e: KeyEvent): Boolean {
-        val down = e.type == KeyEventType.KeyDown
-        when (e.key) {
-            Key.DirectionUp -> if (down) goTo((at - 1).coerceAtLeast(0))
-            Key.DirectionDown -> if (down) goTo((at + 1).coerceAtMost(lines.lastIndex))
-            Key.DirectionLeft -> if (down && onShelves) place.onShelves = false
-            Key.DirectionRight -> Unit
-            Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> {
-                if (!down && pressed) lines[at].press()
-                pressed = down
-            }
-            else -> return false
-        }
-        return true
-    }
 
     val line = lines[at]
     val said = listOfNotNull(line.name, line.tag, line.on?.let { stringResource(if (it) R.string.soso_settings_on else R.string.soso_settings_off) }).joinToString(", ")
@@ -174,15 +136,20 @@ fun SettingsContent(profileName: String, choices: Choices, figures: DirectFigure
         profile = profileName,
         hint = stringResource(if (onShelves) R.string.soso_settings_hint_shelves else R.string.soso_settings_hint),
         hintAtStart = true,
-        modifier = modifier
-            .focusRequester(focus)
-            .onFocusChanged { focused = it.isFocused }
-            .onPreviewKeyEvent { onKey(it) }
-            .focusable()
-            .semantics { contentDescription = said },
+        modifier = modifier.pageKeys(
+            keys, said,
+            move = { key ->
+                when (key) {
+                    Key.DirectionUp -> goTo((at - 1).coerceAtLeast(0))
+                    Key.DirectionDown -> goTo((at + 1).coerceAtMost(lines.lastIndex))
+                    Key.DirectionLeft -> if (onShelves) place.onShelves = false
+                }
+            },
+            press = { lines[at].press() },
+        ),
     ) {
         Box(Modifier.offset(x = u(4), y = u(8.2)).width(u(42)).height(u(43.2))) {
-            Lines(lines, at, focused, onShelves) { goTo(it); lines[it].press() }
+            Lines(lines, at, onShelves) { goTo(it); lines[it].press() }
         }
         Column(Modifier.offset(x = u(50), y = u(8.2)).width(u(46))) {
             if (onShelves) FirstPage(shelves.filter { it in choices.shelves }) else About(line, choices.merge, figures)
@@ -191,27 +158,37 @@ fun SettingsContent(profileName: String, choices: Choices, figures: DirectFigure
 }
 
 @Composable
-private fun settingLines(choices: Choices, shelves: List<Shelf>, actions: SettingsActions, openShelves: () -> Unit): List<SettingLine> {
+private fun settingLines(choices: Choices, opens: Boolean, shelves: List<Shelf>, actions: SettingsActions, openShelves: () -> Unit): List<SettingLine> {
     @Composable
-    fun language(code: String, name: Int, art: DirectArt, title: Int, text: Int) =
-        SettingLine(stringResource(name), art, stringResource(title), stringResource(text), on = code in choices.languages) { actions.language(code) }
+    fun line(name: Int, icon: SosoIcon, title: Int, text: Int, on: Boolean? = null, tag: String? = null, header: Int? = null, press: () -> Unit) =
+        SettingLine(stringResource(name), RowArt.Drawing(icon), stringResource(title), stringResource(text), on, tag, header?.let { stringResource(it) }, press)
 
-    val shown = shelves.count { it in choices.shelves }
+    @Composable
+    fun language(code: String, name: Int, art: RowArt, title: Int, text: Int, header: Int? = null) =
+        SettingLine(stringResource(name), art, stringResource(title), stringResource(text), on = code in choices.languages, header = header?.let { stringResource(it) }) { actions.language(code) }
+
+    val picture = choices.picture
+    val more = "›"
+    val left = stringResource(R.string.soso_settings_by_source)
     return listOf(
-        language("fr", R.string.soso_settings_french, DirectArt.Picture(R.drawable.soso_flag_fr), R.string.soso_settings_french_title, R.string.soso_settings_french_text),
-        language("ar", R.string.soso_settings_arabic, DirectArt.Drawing(SosoIcon.GLOBE), R.string.soso_settings_arabic_title, R.string.soso_settings_arabic_text),
-        SettingLine(
-            stringResource(R.string.soso_settings_merge), DirectArt.Drawing(SosoIcon.STACK),
-            stringResource(R.string.soso_settings_merge_title), stringResource(R.string.soso_settings_merge_text), on = choices.merge, press = actions.merge,
+        line(R.string.soso_settings_source, SosoIcon.SERIES, R.string.soso_settings_source_title, R.string.soso_settings_source_text, tag = (choices.source ?: stringResource(R.string.soso_settings_source_add)) + "  " + more) { actions.go(SettingsPage.SOURCE) },
+        line(R.string.soso_phone_title, SosoIcon.PHONE, R.string.soso_settings_phone_title, R.string.soso_settings_phone_text, tag = more) { actions.go(SettingsPage.PHONE) },
+        line(R.string.soso_profiles, SosoIcon.PEOPLE, R.string.soso_profiles_title, R.string.soso_profiles_text, tag = more) { actions.go(SettingsPage.PROFILES) },
+
+        language("fr", R.string.soso_settings_french, RowArt.Picture(R.drawable.soso_flag_fr), R.string.soso_settings_french_title, R.string.soso_settings_french_text, R.string.soso_settings_part_lists),
+        language("ar", R.string.soso_settings_arabic, RowArt.Drawing(SosoIcon.GLOBE), R.string.soso_settings_arabic_title, R.string.soso_settings_arabic_text),
+        language("en", R.string.soso_settings_english, RowArt.Picture(R.drawable.soso_flag_gb), R.string.soso_settings_english_title, R.string.soso_settings_language_text),
+        language("es", R.string.soso_settings_spanish, RowArt.Picture(R.drawable.soso_flag_es), R.string.soso_settings_spanish_title, R.string.soso_settings_language_text),
+        language("tr", R.string.soso_settings_turkish, RowArt.Picture(R.drawable.soso_flag_tr), R.string.soso_settings_turkish_title, R.string.soso_settings_language_text),
+        line(R.string.soso_settings_first_page, SosoIcon.TV, R.string.soso_settings_first_page_title, R.string.soso_settings_first_page_text, tag = "${shelves.count { it in choices.shelves }}  " + more, press = openShelves),
+        line(R.string.soso_settings_merge, SosoIcon.STACK, R.string.soso_settings_merge_title, R.string.soso_settings_merge_text, on = choices.merge, press = actions.merge),
+        line(
+            R.string.soso_settings_hidden, SosoIcon.HIDDEN, R.string.soso_settings_hidden_title, R.string.soso_settings_hidden_text,
+            tag = if (choices.hidden == 0) stringResource(R.string.soso_settings_hidden_none) else stringResource(R.string.soso_settings_hidden_some, choices.hidden), press = actions.showHidden,
         ),
-        SettingLine(
-            stringResource(R.string.soso_settings_first_page), DirectArt.Drawing(SosoIcon.TV),
-            stringResource(R.string.soso_settings_first_page_title), stringResource(R.string.soso_settings_first_page_text),
-            tag = "$shown  ›", press = openShelves,
-        ),
-        SettingLine(
-            stringResource(R.string.soso_settings_quality), DirectArt.Drawing(SosoIcon.STAR),
-            stringResource(R.string.soso_settings_quality_title), stringResource(R.string.soso_settings_quality_text),
+
+        line(
+            R.string.soso_settings_quality, SosoIcon.STAR, R.string.soso_settings_quality_title, R.string.soso_settings_quality_text, header = R.string.soso_settings_part_picture,
             tag = stringResource(
                 when (choices.quality) {
                     TopQuality.AUTO -> R.string.soso_direct_action_auto
@@ -221,33 +198,26 @@ private fun settingLines(choices: Choices, shelves: List<Shelf>, actions: Settin
             ),
             press = actions.quality,
         ),
-        SettingLine(
-            stringResource(R.string.soso_phone_title), DirectArt.Drawing(SosoIcon.PHONE),
-            stringResource(R.string.soso_settings_phone_title), stringResource(R.string.soso_settings_phone_text), tag = "›", press = actions.phone,
+        line(R.string.soso_player_sound, SosoIcon.SOUND, R.string.soso_settings_audio_title, R.string.soso_settings_audio_text, tag = languageName(picture.audio) ?: left, press = actions.audio),
+        line(R.string.soso_player_subtitles, SosoIcon.NEWS, R.string.soso_settings_subtitles_title, R.string.soso_settings_subtitles_text, tag = languageName(picture.subtitles) ?: left, press = actions.subtitles),
+        line(
+            R.string.soso_settings_size, SosoIcon.NEWS, R.string.soso_settings_size_title, R.string.soso_settings_size_text,
+            tag = stringResource(
+                when {
+                    picture.subtitleSize < 0.9f -> R.string.soso_settings_size_small
+                    picture.subtitleSize < 1.15f -> R.string.soso_settings_size_normal
+                    picture.subtitleSize < 1.45f -> R.string.soso_settings_size_big
+                    else -> R.string.soso_settings_size_bigger
+                },
+            ),
+            press = actions.subtitleSize,
         ),
-        SettingLine(
-            stringResource(R.string.soso_settings_source), DirectArt.Drawing(SosoIcon.SERIES),
-            stringResource(R.string.soso_settings_source_title), stringResource(R.string.soso_settings_source_text),
-            tag = (choices.source ?: stringResource(R.string.soso_settings_source_add)) + "  ›", press = actions.sources,
-        ),
-        SettingLine(
-            stringResource(R.string.soso_settings_hidden), DirectArt.Drawing(SosoIcon.HIDDEN),
-            stringResource(R.string.soso_settings_hidden_title), stringResource(R.string.soso_settings_hidden_text),
-            tag = if (choices.hidden == 0) stringResource(R.string.soso_settings_hidden_none) else stringResource(R.string.soso_settings_hidden_some, choices.hidden),
-            press = actions.showHidden,
-        ),
-        language("en", R.string.soso_settings_english, DirectArt.Picture(R.drawable.soso_flag_gb), R.string.soso_settings_english_title, R.string.soso_settings_language_text),
-        language("es", R.string.soso_settings_spanish, DirectArt.Picture(R.drawable.soso_flag_es), R.string.soso_settings_spanish_title, R.string.soso_settings_language_text),
-        language("tr", R.string.soso_settings_turkish, DirectArt.Picture(R.drawable.soso_flag_tr), R.string.soso_settings_turkish_title, R.string.soso_settings_language_text),
-        SettingLine(
-            stringResource(R.string.soso_settings_update), DirectArt.Drawing(SosoIcon.UPDATE),
-            stringResource(R.string.soso_settings_update_title), stringResource(R.string.soso_settings_update_text),
-            tag = BuildConfig.VERSION_NAME + "  ›", press = actions.update,
-        ),
-        SettingLine(
-            stringResource(R.string.soso_settings_others), DirectArt.Drawing(SosoIcon.SETTINGS),
-            stringResource(R.string.soso_settings_others_title), stringResource(R.string.soso_settings_others_text), tag = "›", press = actions.others,
-        ),
+        line(R.string.soso_settings_zoom, SosoIcon.SCREEN, R.string.soso_settings_zoom_title, R.string.soso_settings_zoom_text, tag = stringResource(picture.zoom.shape()), press = actions.zoom),
+        line(R.string.soso_settings_rate, SosoIcon.FILM, R.string.soso_settings_rate_title, R.string.soso_settings_rate_text, on = picture.rate, press = actions.rate),
+        line(R.string.soso_settings_next, SosoIcon.PLAY, R.string.soso_settings_next_title, R.string.soso_settings_next_text, on = picture.next, press = actions.next),
+
+        line(R.string.soso_settings_opens, SosoIcon.MOON, R.string.soso_settings_opens_title, R.string.soso_settings_opens_text, on = opens, header = R.string.soso_settings_part_app, press = actions.opens),
+        line(R.string.soso_settings_update, SosoIcon.UPDATE, R.string.soso_settings_update_title, R.string.soso_settings_update_text, tag = BuildConfig.VERSION_NAME + "  " + more) { actions.go(SettingsPage.UPDATE) },
     )
 }
 
@@ -256,51 +226,22 @@ private fun shelfLines(shelves: List<Shelf>, choices: Choices, actions: Settings
     shelves.map { shelf -> SettingLine(nameOf(shelf), artOf(shelf), "", "", on = shelf in choices.shelves) { actions.shelf(shelf) } }
 
 @Composable
-private fun Lines(lines: List<SettingLine>, at: Int, active: Boolean, onShelves: Boolean, onPick: (Int) -> Unit) {
-    var top by remember(onShelves) { mutableIntStateOf((at - VISIBLE + 1).coerceAtLeast(0)) }
-    val state = rememberLazyListState(initialFirstVisibleItemIndex = top)
-    LaunchedEffect(at, onShelves) {
-        if (at < top) top = at
-        if (at > top + VISIBLE - 1) top = at - VISIBLE + 1
-        state.scrollToItem(top)
-    }
-    val pick by rememberUpdatedState(onPick)
+private fun Lines(lines: List<SettingLine>, at: Int, onShelves: Boolean, onPick: (Int) -> Unit) {
+    val state = remember(onShelves) { LazyListState((at - 3).coerceAtLeast(0)) }
+    LaunchedEffect(at, state) { state.follow(at) }
     LazyColumn(state = state, userScrollEnabled = false, verticalArrangement = Arrangement.spacedBy(u(0.3))) {
         itemsIndexed(lines) { i, line ->
-            val shape = RoundedCornerShape(u(0.7))
-            val chosen = i == at
-            Row(
-                Modifier.fillMaxWidth().height(u(5.1)).clip(shape)
-                    .background(if (chosen && active) SosoColors.Wine else if (chosen) Color.White.copy(alpha = 0.12f) else Color.Transparent)
-                    .then(if (chosen && active) Modifier.border(u(0.25), SosoColors.Gold, shape) else Modifier)
-                    .pointerInput(i) { detectTapGestures { pick(i) } }
-                    .padding(start = u(0.8), end = u(1.2)),
-                horizontalArrangement = Arrangement.spacedBy(u(1.2)),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                when (val art = line.art) {
-                    is DirectArt.Picture -> Round(art.id)
-                    is DirectArt.Drawing -> Box(Modifier.size(u(3.7)).background(SosoColors.Chip, CircleShape), contentAlignment = Alignment.Center) { SosoIconView(art.icon, u(2.1)) }
+            Column {
+                line.header?.let { Line(it, 1.35, Modifier.padding(start = u(0.8), top = u(1.4), bottom = u(0.6)), 600, SosoColors.Gold) }
+                SheetLine(i == at, onTap = { onPick(i) }) {
+                    RowArtView(line.art, size = 3.7)
+                    Line(line.name, 1.7, Modifier.weight(1f), 500)
+                    line.tag?.let { Line(it, 1.3, Modifier.padding(start = u(1)).widthIn(max = u(15)), 500, SosoColors.Soft) }
+                    line.on?.let { SwitchView(it) }
                 }
-                Line(line.name, 1.7, Modifier.weight(1f), 500)
-                line.tag?.let { Line(it, 1.3, Modifier.padding(start = u(1)), 500, SosoColors.Soft) }
-                line.on?.let { Switch(it) }
             }
         }
     }
-}
-
-@Composable
-private fun Round(@DrawableRes picture: Int) {
-    Image(painterResource(picture), null, Modifier.size(u(3.7)).clip(CircleShape), contentScale = ContentScale.Crop)
-}
-
-@Composable
-private fun Switch(on: Boolean) {
-    Box(
-        Modifier.width(u(4.2)).height(u(2.4)).background(if (on) SosoColors.Gold else SosoColors.Track, CircleShape).padding(u(0.3)),
-        contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart,
-    ) { Box(Modifier.size(u(1.8)).background(Color.White, CircleShape)) }
 }
 
 /** What the line does, and what the source comes down to with the choices made so far. */

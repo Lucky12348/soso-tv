@@ -1589,6 +1589,9 @@ class LiveViewModel(
         recordLiveHistory(channel, immediate = true)
     }
 
+    /** The channels that CH+/CH- go through from now on, without touching what plays. */
+    fun zapWithin(channels: List<ChannelEntity>) = zapList.armFromBrowse(channels = channels, title = null, key = null, categoryId = null)
+
     /** Zap to the neighbouring channel ([delta] = +1 down / -1 up) — see [LiveZapList.next] for how
      *  the target is chosen. [ensurePlaying], reached through [zapTo], cancels any pending rebuild. */
     fun zap(delta: Int) {

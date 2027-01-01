@@ -10,9 +10,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
@@ -20,6 +23,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.withContext
 import tv.own.owntv.core.content.AdultCategoryClassifier
 import tv.own.owntv.core.customize.CustomizationStore
 import tv.own.owntv.core.customize.CustomizeKeys
@@ -40,6 +44,7 @@ import tv.own.owntv.soso.sort.ChannelSorter
 import tv.own.owntv.soso.sort.DirectPage
 import tv.own.owntv.soso.sort.DirectRow
 import tv.own.owntv.soso.sort.DirectTree
+import tv.own.owntv.soso.sort.Finder
 import tv.own.owntv.soso.sort.LiveCategory
 import tv.own.owntv.soso.sort.Shelf
 import tv.own.owntv.soso.sort.TopQuality
@@ -141,6 +146,45 @@ class DirectViewModel(
         _stack.value = _stack.value.dropLast(1)
         return true
     }
+
+    /**
+     * Opens the list that holds [channel], on its line: the one already open if it is there, or else the
+     * favorites it was added to, or the bouquet it belongs to. Returns the channels of that list.
+     */
+    suspend fun reveal(channel: Long): List<LiveGroup> {
+        val lib = library.first()
+        fun holds(list: List<LiveGroup>) = list.indexOfFirst { g -> g.versions.any { it.item.id == channel } }
+        fun listed(page: DirectPage) = (page as? DirectPage.Channels)?.let { groups(lib, it.from, soso.merge.value, soso.quality.value) }.orEmpty()
+        return withContext(Dispatchers.Default) {
+            val here = _stack.value
+            val open = listed(here.last())
+            val at = holds(open)
+            if (at >= 0) {
+                lines[here.last()] = at
+                return@withContext open
+            }
+            val category = lib.channels.entries.firstOrNull { (_, list) -> list.any { it.id == channel } }?.key
+            val path = category?.let { lib.tree.pathTo(it, soso.shelves.value) }
+                ?: listOf(DirectPage.First, DirectPage.Channels(Bouquet.Favorites))
+            val list = listed(path.last())
+            val line = holds(list)
+            if (line < 0) return@withContext emptyList()
+            lines[path.last()] = line
+            _stack.value = path
+            list
+        }
+    }
+
+    private val finder: Flow<Finder<LiveGroup>> = combine(library, soso.merge, soso.quality) { lib, merge, quality ->
+        // A channel can sit in several categories.
+        val all = lib.channels.values.flatten().distinctBy { it.id }
+        Finder(ChannelSorter.group(all, merge) { it.name }.map { it.upTo(quality) }) { it.title }
+    }.flowOn(Dispatchers.Default).shareIn(viewModelScope, SharingStarted.WhileSubscribed(60_000), replay = 1)
+
+    /** The channels that answer [query], the closest first. A channel that does not tell its language is in all of them. */
+    fun find(query: Flow<String>, language: Flow<String?>): Flow<List<LiveGroup>> = combine(finder, query, language) { finder, text, code ->
+        finder.find(text).filter { g -> code == null || g.versions.any { it.name.languages.isEmpty() || code in it.name.languages } }
+    }.flowOn(Dispatchers.Default)
 
     fun rememberLine(page: DirectPage, line: Int) { lines[page] = line }
 

@@ -2,6 +2,7 @@ package tv.own.owntv.soso.vod
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
@@ -15,9 +16,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
@@ -30,6 +34,7 @@ import tv.own.owntv.core.database.OwnTVDatabase
 import tv.own.owntv.core.database.dao.CategoryDao
 import tv.own.owntv.core.database.dao.MovieDao
 import tv.own.owntv.core.database.dao.ProfileDao
+import tv.own.owntv.core.database.dao.ProgressDao
 import tv.own.owntv.core.database.dao.SeriesDao
 import tv.own.owntv.core.database.dao.SourceDao
 import tv.own.owntv.core.database.entity.MovieEntity
@@ -38,6 +43,7 @@ import tv.own.owntv.core.model.MediaType
 import tv.own.owntv.core.repository.activeProfileSources
 import tv.own.owntv.core.settings.SettingsRepository
 import tv.own.owntv.soso.SosoSettings
+import tv.own.owntv.soso.sort.Genre
 import tv.own.owntv.soso.sort.TopQuality
 import tv.own.owntv.soso.sort.VodCategory
 import tv.own.owntv.soso.sort.VodGroup
@@ -47,16 +53,32 @@ import tv.own.owntv.soso.sort.VodPlan
 import tv.own.owntv.soso.sort.VodSorter
 import tv.own.owntv.soso.sort.VodVersion
 
+/** A list of titles opened in full. [genre] null is everything, [language] null is in any. */
+data class VodGrid(val genre: Genre?, val language: String?)
+
 /** Where the focus is, kept outside the screen: Back from a title lands on its poster. */
 class VodPlace {
-    var row by mutableIntStateOf(0)
+    var tab by mutableIntStateOf(0)
+
+    /** Below the tabs. */
+    var inside by mutableStateOf(false)
+    var line by mutableIntStateOf(0)
+
+    /** Where each row was left. */
+    val columns = mutableStateMapOf<String, Int>()
+
+    var grid by mutableStateOf<VodGrid?>(null)
     var item by mutableIntStateOf(0)
-    var inGrid by mutableStateOf(false)
+    var onPills by mutableStateOf(false)
+
     var inEpisodes by mutableStateOf(false)
 }
 
-/** The title whose page is open. [outside] is true when it was opened from the search, where Back returns. */
-data class Opened(val group: VodGroup, val outside: Boolean = false)
+/** How much of a film, or of the last episode of a series, was seen. */
+data class Watched(val id: Long, val part: Float, val leftMs: Long)
+
+/** The title whose page is open. */
+data class Opened(val group: VodGroup)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class VodViewModel(
@@ -65,6 +87,7 @@ class VodViewModel(
     private val movieDao: MovieDao,
     private val seriesDao: SeriesDao,
     private val sourceDao: SourceDao,
+    private val progressDao: ProgressDao,
     private val profileDao: ProfileDao,
     private val customize: CustomizationStore,
     private val settings: SettingsRepository,
@@ -82,11 +105,30 @@ class VodViewModel(
         val library: StateFlow<VodLibrary?> = libraryOf(type).flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(30 * 60_000L), null)
 
+        /** What was started and not finished, the last one first. */
+        val resume: StateFlow<List<Watched>> = settings.activeProfileId.flatMapLatest { profile ->
+            when {
+                profile < 0 -> flowOf(emptyList())
+                type == MediaType.MOVIE -> progressDao.observeMovieProgress(profile).map { rows ->
+                    rows.sortedByDescending { it.updatedAt }.mapNotNull { watched(it.itemId, it.positionMs, it.durationMs) }
+                }
+                else -> progressDao.observeLatestEpisodeProgressPerSeries(profile).map { rows ->
+                    rows.sortedByDescending { it.updatedAt }.mapNotNull { watched(it.seriesId, it.positionMs, it.durationMs) }
+                }
+            }
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(30 * 60_000L), emptyList())
+
+        private fun watched(id: Long, position: Long, duration: Long): Watched? =
+            if (duration <= 0 || position >= duration * 0.95) null else Watched(id, position.toFloat() / duration, duration - position)
+
         fun open(group: VodGroup) = show(Opened(group))
+
+        fun search(query: Flow<String>, language: Flow<String?>): Flow<List<VodGroup>> =
+            combine(library, query, language) { lib, text, code -> lib?.find(text, code).orEmpty() }.flowOn(Dispatchers.Default)
 
         fun close() { _opened.value = null }
 
-        internal fun openOutside(id: Long, name: String, poster: String?) = show(Opened(library.value?.groupOf(id) ?: single(id, name, poster), outside = true))
+        internal fun openOutside(id: Long, name: String, poster: String?) = show(Opened(library.value?.groupOf(id) ?: single(id, name, poster)))
 
         private fun show(page: Opened) {
             place.inEpisodes = false
@@ -107,6 +149,11 @@ class VodViewModel(
     suspend fun movie(id: Long): MovieEntity? = movieDao.getById(id)
 
     suspend fun show(id: Long): SeriesEntity? = seriesDao.getSeriesById(id)
+
+    /** Puts the page of a title under the player, so that Back from it lands there. */
+    suspend fun openMovie(id: Long) { movie(id)?.let(::openMovie) }
+
+    suspend fun openSeries(id: Long) { show(id)?.let(::openSeries) }
 
     fun openMovie(movie: MovieEntity) = movies.openOutside(movie.id, movie.name, movie.posterUrl)
 
@@ -166,6 +213,9 @@ class VodViewModel(
     private fun <T> Flow<T>.paced(): Flow<T> = flow { conflate().collect { emit(it); delay(10_000) } }
 }
 
-/** The version to play: the one chosen by hand while it still exists, or the best. */
-fun VodGroup.pick(versions: Map<String, Long>): VodVersion =
-    versions[key]?.let { chosen -> this.versions.firstOrNull { it.id == chosen } } ?: this.versions.first()
+/** The version to play: the one chosen by hand while it still exists, the one that was started, or the best. */
+fun VodGroup.pick(versions: Map<String, Long>, resume: List<Watched>): VodVersion {
+    val begun = resume.firstOrNull { w -> this.versions.any { it.id == w.id } }?.id
+    val wanted = versions[key]?.takeIf { chosen -> this.versions.any { it.id == chosen } } ?: begun
+    return this.versions.firstOrNull { it.id == wanted } ?: this.versions.first()
+}

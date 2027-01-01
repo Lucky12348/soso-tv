@@ -85,7 +85,7 @@ class PageContent(
 )
 
 @Composable
-fun VodPage(content: PageContent, profileName: String, place: VodPlace, onBack: () -> Unit, modifier: Modifier = Modifier, restoreFocus: Boolean = false, onRestored: () -> Unit = {}) {
+fun VodPage(content: PageContent, profileName: String, place: VodPlace, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val buttonFocus = remember { FocusRequester() }
     val episodeFocus = remember { FocusRequester() }
     val scope = rememberCoroutineScope()
@@ -94,9 +94,16 @@ fun VodPage(content: PageContent, profileName: String, place: VodPlace, onBack: 
     val start = episodes.indexOfFirst { it.id == content.nextEpisode }.coerceAtLeast(0)
     val row = rememberLazyListState()
 
-    LaunchedEffect(restoreFocus) {
-        requestFocusRetrying(if (place.inEpisodes && episodes.isNotEmpty()) episodeFocus else buttonFocus)
-        if (restoreFocus) onRestored()
+    // Coming back to the episodes waits for them: they are read again after the player.
+    var toEpisodes by remember { mutableStateOf(place.inEpisodes) }
+    LaunchedEffect(episodes.isNotEmpty()) {
+        if (toEpisodes && episodes.isNotEmpty()) {
+            toEpisodes = false
+            row.scrollToItem(start)
+            requestFocusRetrying(episodeFocus)
+        } else if (!place.inEpisodes || toEpisodes) {
+            requestFocusRetrying(buttonFocus)
+        }
     }
     // A new season, or the next episode after one was watched, brings its card into view.
     LaunchedEffect(episodes.firstOrNull()?.id, start) { if (!place.inEpisodes) row.scrollToItem(start) }
@@ -191,12 +198,11 @@ private fun Pill(name: String, onClick: () -> Unit, modifier: Modifier) {
     var focused by remember { mutableStateOf(false) }
     Box(
         modifier.height(u(4.4)).onFocusChanged { focused = it.isFocused }.clip(CircleShape)
-            .background(if (focused) SosoColors.Wine else SosoColors.Chip.copy(alpha = 0.92f))
-            .then(if (focused) Modifier.border(u(0.25), SosoColors.Gold, CircleShape) else Modifier)
+            .background(if (focused) SosoColors.Gold else SosoColors.Chip.copy(alpha = 0.92f))
             .clickable(remember { MutableInteractionSource() }, null, onClick = onClick)
             .padding(horizontal = u(1.9)),
         contentAlignment = Alignment.Center,
-    ) { Line(name, 1.6, weight = 600) }
+    ) { Line(name, 1.6, weight = 600, color = if (focused) SosoColors.Ground else Color.White) }
 }
 
 @Composable

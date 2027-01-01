@@ -1,5 +1,9 @@
 package tv.own.owntv.soso.sort
 
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
+
 /**
  * What the first page of Direct can show, in this order: the [usual] ones until the settings say otherwise.
  * Without a [theme], everything of the country; without a [country], what is made for the whole Arab world.
@@ -105,6 +109,19 @@ class DirectTree(val categories: List<LiveCategory>, languages: Set<String>, pri
         is Bouquet.Whole -> placed.filter { it.place.country == bouquet.country }.ids()
         is Bouquet.Culture -> placed.filter { it.place.country == bouquet.country && it.place.theme == Theme.CULTURE }.ids()
         is Bouquet.Category -> listOf(bouquet.id)
+    }
+
+    /** The pages that lead from the first one to the channels of [category], those of a shelf if it is on one of [shelves]. */
+    fun pathTo(category: Long, shelves: Set<Shelf>): List<DirectPage>? {
+        val path = mutableListOf<DirectPage>(DirectPage.First)
+        while (true) {
+            val page = path.last()
+            val inside = rows(page, shelves).filter { category in it.categories }
+            // A country lists all of its channels first: its own category says more.
+            val row = (if (page is DirectPage.InCountry) inside.lastOrNull() else inside.firstOrNull()) ?: return null
+            path += row.opens
+            if (row.opens is DirectPage.Channels) return path
+        }
     }
 
     private fun on(shelf: Shelf): List<Long> = placed.filter {

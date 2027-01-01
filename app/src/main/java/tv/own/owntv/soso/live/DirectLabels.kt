@@ -5,6 +5,7 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import java.util.Locale
+import kotlinx.coroutines.flow.map
 import tv.own.owntv.R
 import tv.own.owntv.soso.sort.Bouquet
 import tv.own.owntv.soso.sort.CategorySorter
@@ -15,13 +16,8 @@ import tv.own.owntv.soso.sort.Quality
 import tv.own.owntv.soso.sort.Region
 import tv.own.owntv.soso.sort.Shelf
 import tv.own.owntv.soso.sort.Theme
-import tv.own.owntv.soso.ui.SosoIcon
-
-/** What stands before a name: a round picture, or a drawing. */
-sealed interface DirectArt {
-    data class Picture(@DrawableRes val id: Int) : DirectArt
-    data class Drawing(val icon: SosoIcon) : DirectArt
-}
+import tv.own.owntv.soso.ui.Disc
+import tv.own.owntv.soso.ui.RowArt
 
 @Composable
 fun titleOf(page: DirectPage): String = when (page) {
@@ -57,36 +53,36 @@ fun subtitleOf(row: DirectRow): String? = when (row.opens) {
     else -> null
 }
 
-fun artOf(row: DirectRow): DirectArt = when (val page = row.opens) {
-    DirectPage.First, DirectPage.Everything -> DirectArt.Drawing(SosoIcon.STACK)
-    is DirectPage.InRegion -> DirectArt.Picture(pictureOf(page.region))
-    is DirectPage.InCountry -> DirectArt.Picture(flagOf(page.country))
+fun artOf(row: DirectRow): RowArt = when (val page = row.opens) {
+    DirectPage.First, DirectPage.Everything -> RowArt.Theme(Disc.EVERYTHING)
+    is DirectPage.InRegion -> if (page.region == Region.THEMES) RowArt.Theme(Disc.ENTERTAINMENT) else RowArt.Picture(pictureOf(page.region))
+    is DirectPage.InCountry -> RowArt.Picture(flagOf(page.country))
     is DirectPage.Channels -> when (val from = page.from) {
-        Bouquet.Favorites -> DirectArt.Drawing(SosoIcon.STAR)
+        Bouquet.Favorites -> RowArt.Theme(Disc.FAVORITES)
         is Bouquet.OnShelf -> artOf(from.shelf)
-        is Bouquet.Whole -> DirectArt.Picture(flagOf(from.country))
-        is Bouquet.Culture -> DirectArt.Drawing(drawingOf(Theme.CULTURE))
-        is Bouquet.Category -> DirectArt.Drawing(drawingOf(CategorySorter.live(from.name).theme))
+        is Bouquet.Whole -> RowArt.Picture(flagOf(from.country))
+        is Bouquet.Culture -> RowArt.Theme(Disc.CULTURE)
+        is Bouquet.Category -> RowArt.Theme(discOf(CategorySorter.live(from.name).theme))
     }
 }
 
-fun artOf(shelf: Shelf): DirectArt {
-    val country = shelf.country
-    val theme = shelf.theme
-    return if (country != null && (theme == null || theme == Theme.GENERAL || theme == Theme.NEWS)) DirectArt.Picture(flagOf(country))
-    else DirectArt.Drawing(drawingOf(theme ?: Theme.GENERAL))
+/** The flag, with what the category is about in its corner. */
+fun artOf(shelf: Shelf): RowArt {
+    if (shelf == Shelf.CINEMA || shelf == Shelf.DOCUMENTARY) return RowArt.Theme(discOf(shelf.theme!!))
+    val theme = shelf.theme?.takeIf { it != Theme.GENERAL }
+    return shelf.country?.let { RowArt.Picture(flagOf(it), theme?.let(::discOf)) } ?: RowArt.Theme(discOf(theme ?: Theme.GENERAL))
 }
 
-private fun drawingOf(theme: Theme): SosoIcon = when (theme) {
-    Theme.NEWS -> SosoIcon.NEWS
-    Theme.SPORT, Theme.EVENTS -> SosoIcon.BALL
-    Theme.CINEMA -> SosoIcon.FILM
-    Theme.DOCUMENTARY -> SosoIcon.GLOBE
-    Theme.KIDS -> SosoIcon.BALLOON
-    Theme.MUSIC -> SosoIcon.NOTE
-    Theme.CULTURE -> SosoIcon.PEOPLE
-    Theme.ENTERTAINMENT -> SosoIcon.SERIES
-    Theme.GENERAL, Theme.REGIONAL, Theme.OTHER -> SosoIcon.TV
+private fun discOf(theme: Theme): Disc = when (theme) {
+    Theme.NEWS -> Disc.NEWS
+    Theme.SPORT, Theme.EVENTS -> Disc.SPORT
+    Theme.CINEMA -> Disc.CINEMA
+    Theme.DOCUMENTARY -> Disc.DOCUMENTARY
+    Theme.KIDS -> Disc.KIDS
+    Theme.MUSIC -> Disc.MUSIC
+    Theme.CULTURE -> Disc.CULTURE
+    Theme.ENTERTAINMENT -> Disc.ENTERTAINMENT
+    Theme.GENERAL, Theme.REGIONAL, Theme.OTHER -> Disc.GENERAL
 }
 
 @Composable

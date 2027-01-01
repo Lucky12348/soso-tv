@@ -1,7 +1,6 @@
 package tv.own.owntv.soso.live
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredWidthIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -49,14 +47,15 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Text
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import org.koin.androidx.compose.koinViewModel
 import tv.own.owntv.R
 import tv.own.owntv.core.database.entity.ChannelEntity
@@ -68,16 +67,17 @@ import tv.own.owntv.player.LivePreviewEngine
 import tv.own.owntv.soso.sort.Bouquet
 import tv.own.owntv.soso.sort.DirectPage
 import tv.own.owntv.soso.ui.Line
+import tv.own.owntv.soso.ui.LogoPanel
+import tv.own.owntv.soso.ui.RowArtView
 import tv.own.owntv.soso.ui.SosoColors
 import tv.own.owntv.soso.ui.SosoIcon
 import tv.own.owntv.soso.ui.SosoIconView
 import tv.own.owntv.soso.ui.SosoScreen
 import tv.own.owntv.soso.ui.clockText
 import tv.own.owntv.soso.ui.rememberNow
+import tv.own.owntv.soso.ui.requestFocusRetrying
 import tv.own.owntv.soso.ui.sosoText
 import tv.own.owntv.soso.ui.u
-import tv.own.owntv.ui.components.ChannelLogoTile
-import tv.own.owntv.soso.ui.requestFocusRetrying
 
 /** A programme as Direct shows it. */
 data class Programme(val title: String, val startMs: Long, val stopMs: Long)
@@ -101,11 +101,7 @@ class DirectActions(
 @Composable
 fun DirectScreen(
     profileName: String,
-    previewEnabled: Boolean,
-    restoreFocus: Boolean,
-    onRestored: () -> Unit,
-    onFocused: () -> Unit,
-    onWatch: (ChannelEntity, List<ChannelEntity>) -> Unit,
+    onWatch: (LiveGroup, List<LiveGroup>) -> Unit,
     onLeave: () -> Unit,
     modifier: Modifier = Modifier,
     vm: DirectViewModel = koinViewModel(),
@@ -128,7 +124,7 @@ fun DirectScreen(
     val group = shownGroup?.takeIf { g -> current == null || g.versions.any { it.item.id == current.id } }
         ?: state.channels.firstOrNull { g -> g.versions.any { it.item.id == current?.id } }
 
-    val showVideo = previewEnabled && previewSetting
+    val showVideo = previewSetting
     LaunchedEffect(current?.id, showVideo, armed) {
         if (current == null || !showVideo || !armed) return@LaunchedEffect
         // Going down a list opens no stream for the channels passed.
@@ -145,7 +141,7 @@ fun DirectScreen(
             back = { if (!vm.back()) onLeave() },
             rememberLine = vm::rememberLine,
             focused = { g -> shownGroup = g; liveVm.onChannelFocused(g.pick(latestVersions).item) },
-            watch = { g -> onWatch(g.pick(latestVersions).item, latest.channels.map { it.pick(latestVersions).item }) },
+            watch = { g -> onWatch(g, latest.channels) },
             toggleFavorite = { g ->
                 val marked = g.versions.filter { it.item.id in latestFavorites }
                 if (marked.isEmpty()) liveVm.toggleFavorite(g.pick(latestVersions).item) else marked.forEach { liveVm.toggleFavorite(it.item) }
@@ -169,10 +165,7 @@ fun DirectScreen(
         shown = group?.let { Shown(it, nowNext?.now?.programme(), nowNext?.next?.programme()) },
         lineOf = vm::lineOf,
         actions = actions,
-        restoreFocus = restoreFocus,
-        onRestored = onRestored,
-        playingId = current?.id,
-        modifier = modifier.onFocusChanged { if (it.hasFocus) onFocused() },
+        modifier = modifier,
     ) {
         val engineState by liveVm.previewEngine.state.collectAsStateWithLifecycle()
         if (showVideo && (engineState == LivePreviewEngine.State.LOADING || engineState == LivePreviewEngine.State.PLAYING)) {
@@ -210,9 +203,6 @@ fun DirectContent(
     lineOf: (DirectPage) -> Int,
     actions: DirectActions,
     modifier: Modifier = Modifier,
-    restoreFocus: Boolean = false,
-    onRestored: () -> Unit = {},
-    playingId: Long? = null,
     video: @Composable BoxScope.() -> Unit = {},
 ) {
     val listFocus = remember { FocusRequester() }
@@ -238,7 +228,7 @@ fun DirectContent(
         hintAtStart = true,
     ) {
         Box(Modifier.offset(x = u(4), y = u(8.2)).width(u(36)).height(u(43.8))) {
-            DirectList(state, versions, favorites, playing, lineOf, actions, listFocus, settled, actionFocus, playingId, restoreFocus, onRestored)
+            DirectList(state, versions, favorites, playing, lineOf, actions, listFocus, settled, actionFocus)
         }
         if (shown != null) {
             Column(Modifier.offset(x = u(43), y = u(8.2)).width(u(53))) {
@@ -271,9 +261,6 @@ private fun DirectList(
     listFocus: FocusRequester,
     settled: Settled,
     actionFocus: FocusRequester,
-    playingId: Long?,
-    restoreFocus: Boolean,
-    onRestored: () -> Unit,
 ) {
     val page = state.page
     val size = if (page is DirectPage.Channels) state.channels.size else state.choices.size
@@ -309,13 +296,11 @@ private fun DirectList(
     }
 
     // Only a new page moves the focus: a list that is read again in place leaves it where it is.
-    LaunchedEffect(page, restoreFocus) {
-        val zapped = if (restoreFocus && page is DirectPage.Channels) state.channels.indexOfFirst { g -> g.versions.any { it.item.id == playingId } } else -1
-        line = (if (zapped >= 0) zapped else line).coerceIn(0, size - 1)
+    LaunchedEffect(page) {
+        line = line.coerceIn(0, size - 1)
         listState.scrollToItem((line - 3).coerceAtLeast(0))
         requestFocusRetrying(listFocus)
         landed()
-        if (restoreFocus) onRestored()
     }
     // A hidden channel takes its line with it.
     LaunchedEffect(size) {
@@ -365,11 +350,7 @@ private fun DirectList(
                     onFocused = { if (settled.on) { line = i; actions.rememberLine(page, i); actions.focused(group) } },
                     onClick = { actions.watch(group) },
                 ) {
-                    ChannelLogoTile(
-                        group.versions.first().item.displayLogoUrl,
-                        Modifier.width(u(5)).height(u(3.4)).clip(RoundedCornerShape(u(0.5))),
-                        fill = SosoColors.Chip,
-                    ) { Line(monogram(group.title), 1.2, weight = 700) }
+                    LogoPanel(group.title, group.versions.first().item.displayLogoUrl, Modifier.width(u(6)).height(u(3.9)).clip(RoundedCornerShape(u(0.5))), 3.0, textSize = 1.0)
                     val best = group.pick(versions).item
                     Names("${i + 1}. ${group.title}", playing[best.id] ?: group.versions.firstNotNullOfOrNull { playing[it.item.id] })
                     if (group.versions.any { it.item.id in favorites }) SosoIconView(SosoIcon.STAR, u(1.7), color = SosoColors.Gold, filled = true)
@@ -383,7 +364,7 @@ private fun DirectList(
                     onFocused = { if (settled.on) { line = i; actions.rememberLine(page, i) } },
                     onClick = { actions.open(choice.row.opens, i) },
                 ) {
-                    Art(artOf(choice.row))
+                    RowArtView(artOf(choice.row))
                     Names(titleOf(choice.row, page), subtitleOf(choice.row))
                     val more = choice.row.opens !is DirectPage.Channels
                     Line("${choice.count}" + if (more) "  ›" else "", 1.3, weight = 500, color = SosoColors.Soft)
@@ -423,29 +404,10 @@ private fun RowScope.Names(title: String, sub: String?) {
 }
 
 @Composable
-private fun Art(art: DirectArt) {
-    when (art) {
-        is DirectArt.Picture -> Image(painterResource(art.id), null, Modifier.size(u(3.7)).clip(CircleShape), contentScale = ContentScale.Crop)
-        is DirectArt.Drawing -> Box(Modifier.size(u(3.7)).background(SosoColors.Chip, CircleShape), contentAlignment = Alignment.Center) { SosoIconView(art.icon, u(2.1)) }
-    }
-}
-
-/** What stands for a missing logo: a short name whole, else its initials and numbers. */
-private fun monogram(name: String): String {
-    if (name.any { it in '\u0600'..'\u06FF' }) return name.substringBefore(' ').removePrefix("\u0627\u0644").take(3)
-    if (name.length < 6) return name
-    val words = name.split(' ').filter { it.isNotEmpty() }
-    if (words.size == 1) return name.take(3)
-    return words.joinToString("") { word -> if (word.all(Char::isDigit)) word else word.take(1) }.take(4)
-}
-
-@Composable
 private fun Preview(shown: Shown, versions: Map<String, Long>, onChannels: Boolean, video: @Composable BoxScope.() -> Unit) {
     val picked = shown.group.pick(versions)
     Box(Modifier.width(u(53)).height(u(29.8)).background(SosoColors.Panel), contentAlignment = Alignment.Center) {
-        ChannelLogoTile(picked.item.displayLogoUrl, Modifier.width(u(16)).height(u(10)), fill = Color.Transparent) {
-            Line(shown.group.title, 2.6, Modifier.requiredWidthIn(max = u(46)), weight = 700, color = SosoColors.Soft)
-        }
+        LogoPanel(shown.group.title, picked.item.displayLogoUrl, Modifier.fillMaxSize(), 11.0, textSize = 2.8)
         video()
     }
     Row(Modifier.padding(top = u(1.2)).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(u(1.2)), verticalAlignment = Alignment.CenterVertically) {
@@ -472,7 +434,7 @@ private fun Preview(shown: Shown, versions: Map<String, Long>, onChannels: Boole
 }
 
 @Composable
-private fun versionName(version: LiveVersion): String {
+fun versionName(version: LiveVersion): String {
     var name = stringResource(nameOf(version.name.quality))
     if (version.name.hevc) name = stringResource(R.string.soso_quality_light, name)
     return if (version.name.backup) stringResource(R.string.soso_quality_backup, name) else name
@@ -522,15 +484,14 @@ private fun Chip(name: String, on: Boolean, onFocused: () -> Unit, modifier: Mod
         modifier.height(u(3.5))
             .onFocusChanged { if (it.isFocused) onFocused(); focused = it.isFocused }
             .clip(CircleShape)
-            .background(if (focused) SosoColors.Wine else if (on) Color(0xFFE9EDF3) else SosoColors.Chip)
-            .then(if (focused) Modifier.border(u(0.25), SosoColors.Gold, CircleShape) else Modifier)
+            .background(if (focused) SosoColors.Gold else if (on) Color.White.copy(alpha = 0.3f) else SosoColors.Chip)
             .clickable(remember { MutableInteractionSource() }, null, onClick = onClick)
             .padding(horizontal = u(1.1)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val ink = if (on && !focused) SosoColors.Ground else Color.White
-        if (on && focused) {
-            Box(Modifier.size(u(0.8)).background(SosoColors.Gold, CircleShape).clearAndSetSemantics {})
+        val ink = if (focused) SosoColors.Ground else Color.White
+        if (on) {
+            Box(Modifier.size(u(0.8)).background(ink, CircleShape).clearAndSetSemantics {})
             Spacer(Modifier.width(u(0.6)))
         }
         Line(name, 1.4, weight = 500, color = ink)
