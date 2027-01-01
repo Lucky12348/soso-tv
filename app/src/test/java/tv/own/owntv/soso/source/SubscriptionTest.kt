@@ -33,5 +33,8 @@ class SubscriptionTest {
     }
 
     @Test
+    fun aFewMinutesMoreAreNotARenewal() = assertNull(tell(at(21, 12) + 300_000, Told(at(21, 12), 30)))
+
+    @Test
     fun aNewEndStartsAgain() = assertEquals(7, tell(at(6, 12), Told(at(1, 12), 0)))
 }

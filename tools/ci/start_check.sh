@@ -5,6 +5,8 @@ package=tv.soso.player
 # The emulator is shut down as soon as this script returns.
 trap 'adb logcat -b all -d > "$RUNNER_TEMP/start.log" || true' EXIT
 adb install "${X86_SRC:?}"
+# Android explains the full screen once, over the app, and takes the keys.
+adb shell settings put secure immersive_mode_confirmations confirmed
 adb logcat -b crash -c
 launch=$(adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n "$package/tv.own.owntv.MainActivity")
 echo "$launch"

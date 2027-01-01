@@ -488,7 +488,7 @@ def in_english():
     home("LEFT", "CENTER")
     time.sleep(12)
     shot("matches")
-    press("RIGHT")
+    press("UP", "UP", "RIGHT")
     shot("matches-dates", 15)
     home("UP", "CENTER")
     shot("settings")

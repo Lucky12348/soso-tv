@@ -6,6 +6,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
+import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -46,9 +47,12 @@ internal fun stepOf(daysLeft: Int): Int? = when {
     else -> null
 }
 
+/** Another end, and not the same one told a little differently: some servers count it again each time they are asked. */
+private fun differs(a: Long, b: Long) = abs(a - b) > 24 * 3_600_000L
+
 /** Whether [subscription] calls for a warning that was not given yet. */
 internal fun toTell(subscription: Subscription, told: Told?, now: Long, zone: ZoneId = ZoneId.systemDefault()): Int? =
-    stepOf(subscription.daysLeft(now, zone))?.takeIf { told == null || told.endMs != subscription.endMs || it < told.step }
+    stepOf(subscription.daysLeft(now, zone))?.takeIf { told == null || differs(told.endMs, subscription.endMs) || it < told.step }
 
 /** Asks the source when its account ends. Only Xtream sources tell it in a way that can be relied on. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -93,7 +97,7 @@ class Subscriptions(
         val end = details.expiryMs ?: return null
         val now = Subscription(source.id, end, details.maxConnections)
         // Just paid for another month: no need to say at once that it ends in 30 days.
-        if (before != null && end > before.endMs && stepOf(now.daysLeft(System.currentTimeMillis())) == 30) told(now, 30)
+        if (before != null && end > before.endMs && differs(end, before.endMs) && stepOf(now.daysLeft(System.currentTimeMillis())) == 30) told(now, 30)
         prefs.edit { putString("source.${source.id}", "$end ${details.maxConnections}") }
         return now
     }
