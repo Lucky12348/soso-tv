@@ -295,7 +295,7 @@ fun VodList(profileName: String, lists: VodLists, place: VodPlace, actions: VodL
         val frame = Modifier.offset(y = u(12.6)).fillMaxWidth().height(u(40.6))
         when {
             empty -> Notice(stringResource(R.string.soso_vod_no_source), Modifier.offset(x = u(4), y = u(14)).width(u(70)))
-            view == VodView.Countries -> Cells(view, COUNTRY_COLUMNS, state.origins.size, cell, 0.8, frame.padding(horizontal = u(4)), lines = 6) { i ->
+            view == VodView.Countries -> Cells(view, COUNTRY_COLUMNS, state.origins.size, cell, 0.8, frame, lines = 6) { i ->
                 val (origin, count) = state.origins[i]
                 SheetLine(inside && i == cell, Modifier.background(SosoColors.Panel, RoundedCornerShape(u(0.7))), onTap = { pressCell(i) }) {
                     Image(painterResource(flagOf(origin)), null, Modifier.size(u(3.2)).clip(CircleShape), contentScale = ContentScale.Crop)
@@ -511,7 +511,7 @@ private fun Tile(name: String, @DrawableRes scene: Int, count: Int, chosen: Bool
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.1f to SosoColors.Ground.copy(alpha = 0.1f), 1f to SosoColors.Ground.copy(alpha = 0.88f))))
         Column(Modifier.align(Alignment.BottomStart).padding(u(1.1))) {
             Line(name, 1.7, weight = 600)
-            Line(pluralStringResource(R.plurals.soso_vod_titles, count, count), 1.15, color = SosoColors.Soft)
+            Line(pluralStringResource(R.plurals.soso_vod_titles, count, grouped(count)), 1.15, color = SosoColors.Soft)
         }
     }
 }

@@ -263,7 +263,6 @@
 1	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneViewModel.kt	shelves
 2	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneViewModel.kt	source
 1	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneViewModel.kt	user
-1	technical	app/src/main/java/tv/own/owntv/soso/player/ChannelSheet.kt	${choice.count}
 1	technical	app/src/main/java/tv/own/owntv/soso/player/ChannelSheet.kt	${i + 1}. ${group.title}
 1	technical	app/src/main/java/tv/own/owntv/soso/player/PlayerParts.kt	$kind ${i + 1}
 1	technical	app/src/main/java/tv/own/owntv/soso/player/PlayerParts.kt	$language · ${written?.takeIf { !it.equals(language, true) } ?: (i + 1)}

@@ -366,7 +366,7 @@ private fun Lines(lines: List<SettingLine>, at: Int, list: Any, onPick: (Int) ->
                 SheetLine(i == at, onTap = { onPick(i) }) {
                     line.art?.let { RowArtView(it, size = 3.7) }
                     Line(line.name, 1.7, Modifier.weight(1f), 500)
-                    line.tag?.let { Line(it, 1.3, Modifier.padding(start = u(1)).widthIn(max = u(15)), 500, SosoColors.Soft) }
+                    line.tag?.let { Line(it, 1.3, Modifier.padding(start = u(1)).widthIn(max = u(if (line.title.isEmpty()) 24 else 15)), 500, SosoColors.Soft) }
                     line.on?.let { SwitchView(it) }
                 }
             }

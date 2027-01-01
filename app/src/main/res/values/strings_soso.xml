@@ -80,8 +80,8 @@
     <string name="soso_vod_see_all">Tout voir</string>
     <string name="soso_vod_nothing">Rien ici dans ce pays.</string>
     <plurals name="soso_vod_titles">
-        <item quantity="one">%1$d titre</item>
-        <item quantity="other">%1$d titres</item>
+        <item quantity="one">%1$s titre</item>
+        <item quantity="other">%1$s titres</item>
     </plurals>
     <string name="soso_shelf_elsewhere">Turquie et Asie</string>
     <string name="soso_vod_hint_inside">OK pour la fiche  ·  OK long pour les options  ·  Haut pour la barre</string>

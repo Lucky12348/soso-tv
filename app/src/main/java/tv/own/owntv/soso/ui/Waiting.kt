@@ -10,6 +10,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,7 +44,7 @@ fun WaitingCard(@DrawableRes face: Int, title: String, detail: String, part: Flo
     val turn by time.animateFloat(0f, 1f, infiniteRepeatable(tween(1_100), RepeatMode.Reverse))
     val done by animateFloatAsState(part ?: 0f, tween(300))
     Column(
-        modifier.width(u(40)).background(SosoColors.Panel, RoundedCornerShape(u(1.4))).padding(horizontal = u(2.4), vertical = u(2)),
+        modifier.width(u(40)).border(u(0.9), SosoColors.Ground, RoundedCornerShape(u(2.3))).padding(u(0.9)).background(SosoColors.Panel, RoundedCornerShape(u(1.4))).padding(horizontal = u(2.4), vertical = u(2)),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Image(

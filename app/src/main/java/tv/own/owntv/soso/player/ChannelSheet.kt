@@ -18,6 +18,7 @@ import tv.own.owntv.R
 import tv.own.owntv.core.epg.displayLogoUrl
 import tv.own.owntv.soso.live.DirectState
 import tv.own.owntv.soso.live.LiveGroup
+import tv.own.owntv.soso.live.amountOf
 import tv.own.owntv.soso.live.artOf
 import tv.own.owntv.soso.live.titleOf
 import tv.own.owntv.soso.sort.DirectPage
@@ -59,7 +60,7 @@ fun ChannelSheet(state: DirectState, line: Int, playing: Long?, programmes: Map<
                     SheetLine(i == line, onTap = { onLine(i) }) {
                         RowArtView(artOf(choice.row))
                         Line(titleOf(choice.row, page), 1.7, Modifier.weight(1f), 500)
-                        Line("${choice.count}", 1.3, color = SosoColors.Soft)
+                        Line(amountOf(choice), 1.3, color = SosoColors.Soft)
                     }
                 }
             }
