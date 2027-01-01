@@ -57,6 +57,12 @@ interface SourceFields {
 @Composable
 fun SourceContent(profileName: String, source: ExistingSource?, status: SourceStatus, fields: SourceFields, actions: SourceActions, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val place = remember { FormPlace() }
+    // The line of the type goes away once the source is there: the remote stays where it was.
+    var typed by remember { mutableStateOf(source == null) }
+    LaunchedEffect(source == null) {
+        if (source != null && typed) place.line = (place.line - 1).coerceAtLeast(0)
+        typed = source == null
+    }
     var removing by remember { mutableStateOf(false) }
     if (removing) {
         Question(

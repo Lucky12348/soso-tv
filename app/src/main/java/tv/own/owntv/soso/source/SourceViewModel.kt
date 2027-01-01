@@ -98,7 +98,7 @@ class SourceViewModel(
         own.value = SourceStatus.Running(0, 0, 0)
         job = viewModelScope.launch {
             val before = existing?.let { sourceDao.getById(it.id) }
-            val problem = if (before != null) connect.change(before, form) else connect.add(form)
+            val problem = if (before != null) connect.change(before, form) else connect.add(form, importer)
             own.value = if (problem != null) SourceStatus.Failed(problem) else if (before != null) SourceStatus.Saved else SourceStatus.Nothing
             if (status.first { it !is SourceStatus.Running } !is SourceStatus.Failed) clear()
         }

@@ -28,7 +28,6 @@ class SourceConnect(
     private val context: Context,
     private val settings: SettingsRepository,
     private val profileDao: ProfileDao,
-    private val importer: SourceImporter,
     private val editor: SourceEditor,
     private val jellyfin: JellyfinClient,
 ) {
@@ -49,8 +48,8 @@ class SourceConnect(
         return Result.success(form.copy(server = server, guide = guide, user = form.user.trim(), name = form.name.trim().take(40)))
     }
 
-    /** What the importer says goes on [SourceImporter.state]. What keeps it from starting is returned. */
-    suspend fun add(form: SourceForm): String? {
+    /** The [importer] is the caller's: each has its own, and what it says goes on [SourceImporter.state]. What keeps it from starting is returned. */
+    suspend fun add(form: SourceForm, importer: SourceImporter): String? {
         val profile = profileDao.resolveExistingProfileId(settings.activeProfileId.first()) ?: return null
         val name = form.name.ifEmpty { context.getString(R.string.soso_phone_source_name) }
         importer.useProfile(profile)

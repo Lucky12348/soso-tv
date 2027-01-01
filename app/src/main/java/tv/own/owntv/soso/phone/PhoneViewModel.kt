@@ -166,7 +166,7 @@ class PhoneViewModel(
         saved.value = false
         problem.value = null
         job = viewModelScope.launch {
-            problem.value = if (existing != null) connect.change(existing, form).also { saved.value = it == null } else connect.add(form)
+            problem.value = if (existing != null) connect.change(existing, form).also { saved.value = it == null } else connect.add(form, importer)
         }
         return true
     }
