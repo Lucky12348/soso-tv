@@ -64,12 +64,14 @@ import tv.own.owntv.player.LivePreviewEngine
 import tv.own.owntv.soso.sort.Bouquet
 import tv.own.owntv.soso.sort.DirectPage
 import tv.own.owntv.soso.ui.Line
+import tv.own.owntv.soso.ui.LineShadows
 import tv.own.owntv.soso.ui.LogoPanel
 import tv.own.owntv.soso.ui.RowArtView
 import tv.own.owntv.soso.ui.SosoColors
 import tv.own.owntv.soso.ui.SosoIcon
 import tv.own.owntv.soso.ui.SosoIconView
 import tv.own.owntv.soso.ui.SosoScreen
+import tv.own.owntv.soso.ui.WaitingCard
 import tv.own.owntv.soso.ui.clockText
 import tv.own.owntv.soso.ui.rememberNow
 import tv.own.owntv.soso.ui.requestFocusRetrying
@@ -227,6 +229,9 @@ fun DirectContent(
         Box(Modifier.offset(x = u(4), y = u(8.2)).width(u(36)).height(u(43.8))) {
             DirectList(state, versions, favorites, playing, lineOf, actions, listFocus, settled, actionFocus)
         }
+        if (state.loading && shown == null) {
+            WaitingCard(R.drawable.soso_face_direct, stringResource(R.string.soso_direct_loading), stringResource(R.string.soso_wait_source), null, Modifier.offset(x = u(50), y = u(16)))
+        }
         if (shown != null) {
             Column(Modifier.offset(x = u(43), y = u(8.2)).width(u(53))) {
                 Preview(shown, versions, onChannels, video)
@@ -277,7 +282,6 @@ private fun DirectList(
     if (size == 0) {
         // Keeps the focus while there is nothing to put it on, so that Back still works.
         val message = when {
-            state.loading -> R.string.soso_direct_loading
             page == DirectPage.First -> R.string.soso_direct_no_source
             isFavorites(page) -> R.string.soso_direct_no_favorite
             else -> R.string.soso_direct_no_channel
@@ -287,7 +291,9 @@ private fun DirectList(
                 .onPreviewKeyEvent { e -> (e.key == Key.DirectionLeft).also { if (it && e.type == KeyEventType.KeyDown && page != DirectPage.First) actions.back() } }
                 .clickable(remember { MutableInteractionSource() }, null) {}
                 .padding(u(0.8)),
-        ) { Text(stringResource(message), color = SosoColors.Soft, style = sosoText(1.7, line = 1.5)) }
+        ) {
+            if (state.loading) LineShadows() else Text(stringResource(message), color = SosoColors.Soft, style = sosoText(1.7, line = 1.5))
+        }
         LaunchedEffect(page, state.loading) { requestFocusRetrying(listFocus) }
         return
     }
@@ -363,8 +369,7 @@ private fun DirectList(
                 ) {
                     RowArtView(artOf(choice.row))
                     Names(titleOf(choice.row, page), subtitleOf(choice.row))
-                    val more = choice.row.opens !is DirectPage.Channels
-                    Line("${choice.count}" + if (more) "  ›" else "", 1.3, weight = 500, color = SosoColors.Soft)
+                    Line(amountOf(choice), 1.3, weight = 500, color = SosoColors.Soft)
                 }
             }
         }

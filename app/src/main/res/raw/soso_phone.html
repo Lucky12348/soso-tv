@@ -24,6 +24,7 @@ button:disabled{opacity:.55}
 .row input:checked{background:#f2b92c}.row input:checked:before{left:25px}
 .pick{display:flex;gap:8px}.pick button{background:#232a36;padding:12px 6px}.pick button[aria-pressed=true]{background:#f2b92c;color:#07090d}
 #code{font-size:30px;letter-spacing:.2em;text-align:center}
+summary{padding:14px 0;min-height:48px;cursor:pointer;color:#f2b92c;font-weight:600;border-top:1px solid #232a36}
 .note{margin:12px 0 0;color:#fff}.bad{color:#ffb3b3}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -44,8 +45,8 @@ button:disabled{opacity:.55}
 <label>Nom à afficher (facultatif)<input name="name" type="text" maxlength="40"></label>
 <button id="send">Envoyer à la télé</button>
 <p id="import" class="note" role="status"></p></form></section>
-<section><h2>Langues</h2><p>Le reste disparaît du Direct, des Films et des Séries.</p><div id="languages"></div></section>
-<section><h2>Première page du Direct</h2><p>Le reste est rangé dans Tous les bouquets.</p><div id="shelves"></div></section>
+<section><h2>Première page du Direct</h2><p>Le reste est rangé dans Tous les bouquets.</p><div id="shelves"></div>
+<details id="lands" hidden><summary>Ajouter un pays</summary><div id="countries"></div></details></section>
 <section><h2>Affichage</h2><p>La qualité maximale choisie d'office.</p>
 <div class="pick" id="quality"></div><div style="height:12px"></div><div id="merge"></div></section>
 </main>
@@ -75,7 +76,7 @@ function show(s){
   $('gate').hidden=true;$('main').hidden=false;if(lost){lost=false;problem('')}
   $('source').textContent=s.source?'Source actuelle : '+s.source+'. Remplis seulement ce qui change.':'Aucune source pour l\'instant.';
   $('import').textContent=s.import||'';$('import').classList.toggle('bad',!!s.failed);$('send').disabled=s.running;
-  rows($('languages'),s.languages,'language');rows($('shelves'),s.shelves,'shelf');rows($('merge'),[{id:'merge',name:'Fusionner les doublons',on:s.merge}],'merge');
+  rows($('shelves'),s.shelves,'shelf');rows($('countries'),s.countries,'country');$('lands').hidden=!s.countries.length;rows($('merge'),[{id:'merge',name:'Fusionner les doublons',on:s.merge}],'merge');
   $('quality').replaceChildren(...s.qualities.map(q=>{const b=document.createElement('button');b.type='button';b.textContent=q.name;b.setAttribute('aria-pressed',q.on);b.onclick=()=>act('quality',{id:q.id});return b}));
 }
 function later(){clearTimeout(timer);timer=setTimeout(refresh,2500)}

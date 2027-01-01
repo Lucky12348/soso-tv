@@ -11,6 +11,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -73,7 +74,7 @@ class KeyboardPlace(private val board: (Letters) -> List<List<Cap>>) {
         private set
     var row by mutableIntStateOf(0)
         private set
-    private var middle = 0.5f
+    private var middle by mutableFloatStateOf(0.5f)
 
     val rows: List<List<Cap>> get() = board(letters)
 

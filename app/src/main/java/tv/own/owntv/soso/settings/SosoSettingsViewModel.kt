@@ -27,14 +27,16 @@ import tv.own.owntv.features.pip.PictureInPicture
 import tv.own.owntv.player.ZoomMode
 import tv.own.owntv.soso.SosoSettings
 import tv.own.owntv.soso.sort.ChannelSorter
+import tv.own.owntv.soso.sort.Pin
 import tv.own.owntv.soso.sort.Shelf
 import tv.own.owntv.soso.sort.TopQuality
 
 /** What the settings page shows. [source] is null when the profile has none. */
 data class Choices(
-    val languages: Set<String> = emptySet(),
     val merge: Boolean = true,
+    val sound: Boolean = true,
     val shelves: Set<Shelf> = Shelf.Usual,
+    val pins: List<Pin> = emptyList(),
     val quality: TopQuality = TopQuality.AUTO,
     val source: String? = null,
     val hidden: Int = 0,
@@ -82,14 +84,19 @@ class SosoSettingsViewModel(
     val opens: StateFlow<Boolean> = _opens.asStateFlow()
 
     val choices: StateFlow<Choices> = combine(
-        combine(soso.languages, soso.merge, soso.shelves, soso.quality) { languages, merge, shelves, quality -> Choices(languages, merge, shelves, quality) },
+        combine(soso.merge, settings.livePreviewAudio, soso.shelves, soso.pins, soso.quality) { merge, sound, shelves, pins, quality -> Choices(merge, sound, shelves, pins, quality) },
         source,
         hidden,
         picture,
     ) { chosen, name, count, picture -> chosen.copy(source = name, hidden = count, picture = picture) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Choices(soso.languages.value, soso.merge.value, soso.shelves.value, soso.quality.value))
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Choices(soso.merge.value, true, soso.shelves.value, soso.pins.value, soso.quality.value))
 
-    fun toggleLanguage(code: String) = soso.toggleLanguage(code)
+    fun toggleSound() = set { setLivePreviewAudio(!choices.value.sound) }
+
+    /** Shows or hides what was added. */
+    fun turn(pin: Pin) = soso.turn(pin)
+
+    fun togglePin(pin: Pin) = soso.togglePin(pin)
 
     fun toggleMerge() = soso.toggleMerge()
 

@@ -38,15 +38,16 @@ object CategorySorter {
         return CategoryPlace(region, country, if (head == "VIP" && theme == Theme.OTHER) Theme.EVENTS else theme, languages)
     }
 
-    /** The languages of a film or series category. Empty when the name does not tell. */
-    fun vodLanguages(name: String): Set<String> {
+    /** Where a film or series category comes from. Null when the name does not tell: its titles then say it one by one. */
+    fun origin(name: String): Origin? {
         val label = name.substringAfter('|', name).trim()
         val text = label.plain()
-        if ("ARABIC" in text || text.startsWith("RAMADAN")) return setOf("ar")
-        val code = label.substringBefore(" - ").trim()
-        if (code.plain() == "AR") return setOf("ar")
-        if ("QUEBEC" in text) return setOf("fr")
-        return (Country.ofPrefix(code) ?: Country.ofSegment(label.substringBefore('|')))?.languages ?: emptySet()
+        val code = label.substringBefore(" - ").substringBefore('|').trim()
+        if ("ARABIC" in text || text.startsWith("RAMADAN") || code.plain() == "AR") {
+            return ARAB_COUNTRIES.entries.firstOrNull { (_, words) -> words.any { it in text } }?.let { Origin.From(it.key) } ?: Origin.ArabWorld
+        }
+        if ("QUEBEC" in text) return Origin.From(Country.QUEBEC)
+        return (Country.ofPrefix(code) ?: Country.ofSegment(code) ?: Country.NORDIC.takeIf { code.plain() == "SC" })?.let { Origin.From(it) }
     }
 
     private fun theme(text: String, alone: Boolean): Theme {
@@ -55,13 +56,19 @@ object CategorySorter {
         return if (alone) Theme.GENERAL else Theme.OTHER
     }
 
+    private val ARAB_COUNTRIES = linkedMapOf(
+        Country.MOROCCO to listOf("مغربية", "MOROCC"), Country.ALGERIA to listOf("جزائرية", "ALGERIA"), Country.TUNISIA to listOf("تونسية", "TUNISIA"),
+        Country.EGYPT to listOf("مصرية", "EGYPT"), Country.SYRIA to listOf("سورية", "SYRIA"), Country.LEBANON to listOf("لبنانية", "LEBAN"),
+        Country.IRAQ to listOf("عراقية", "IRAQ"),
+    ).mapValues { (_, words) -> words.map { it.plain() } }
+
     private val ZONES = setOf("EU", "AR", "AM", "AF", "AS", "VIP")
 
     // Order matters: "SPORTS PPV" is an event list, "KIDS MOVIES" is for children.
     private val KEYWORDS = listOf(
         Theme.EVENTS to listOf("PPV", "EVENT", "REPLAY"),
         Theme.KIDS to listOf("KIDS", "ENFANT", "JEUNESSE", "CHILDREN"),
-        Theme.SPORT to listOf("SPORT", "LIGUE 1", "LEAGUE", "DAZN", "UFC", "LIGA", "BUNDES", "FORMULA", "FOOTBALL", "NBA", "NHL", "NFL"),
+        Theme.SPORT to listOf("SPORT", "LIGUE 1", "LEAGUE", "DAZN", "UFC", "LIGA", "BUNDES", "FORMULA", "FOOTBALL", "SERIE A", "EUROLEAGUE", "CRICKET", "KAYO", "STAN PPV", "NBA", "NHL", "NFL"),
         Theme.NEWS to listOf("NEWS", "INFO"),
         Theme.DOCUMENTARY to listOf("DOCU"),
         Theme.CINEMA to listOf("CINE", "MOVIE", "FILM", "NETFLIX", "OSN", "ROTANA", "SHAHID", "24/7"),

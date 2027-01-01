@@ -2,6 +2,7 @@ package tv.own.owntv.soso.live
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.room.useReaderConnection
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -19,13 +20,16 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.withContext
 import tv.own.owntv.core.content.AdultCategoryClassifier
 import tv.own.owntv.core.customize.CustomizationStore
 import tv.own.owntv.core.customize.CustomizeKeys
 import tv.own.owntv.core.customize.SectionCustomizations
+import tv.own.owntv.core.database.OwnTVDatabase
 import tv.own.owntv.core.database.dao.CategoryDao
 import tv.own.owntv.core.database.dao.ChannelDao
 import tv.own.owntv.core.database.dao.ProfileDao
@@ -44,6 +48,7 @@ import tv.own.owntv.soso.sort.DirectRow
 import tv.own.owntv.soso.sort.DirectTree
 import tv.own.owntv.soso.sort.Finder
 import tv.own.owntv.soso.sort.LiveCategory
+import tv.own.owntv.soso.sort.Pin
 import tv.own.owntv.soso.sort.Shelf
 import tv.own.owntv.soso.sort.TopQuality
 import tv.own.owntv.soso.sort.upTo
@@ -51,10 +56,10 @@ import tv.own.owntv.soso.sort.upTo
 typealias LiveGroup = ChannelGroup<ChannelEntity>
 typealias LiveVersion = ChannelGroup.Version<ChannelEntity>
 
-/** A choice on a page of Direct, with the number of channels behind it. */
-data class DirectChoice(val row: DirectRow, val count: Int)
+/** A choice on a page of Direct. [count] is the number of channels behind it, null when it is not counted, or not yet. */
+data class DirectChoice(val row: DirectRow, val count: Int?)
 
-/** Everything one page of Direct shows. [loading] is true until the first read of the channels ends. */
+/** Everything one page of Direct shows. [loading] is true until it has been read. */
 data class DirectState(
     val page: DirectPage = DirectPage.First,
     val loading: Boolean = true,
@@ -62,11 +67,12 @@ data class DirectState(
     val channels: List<LiveGroup> = emptyList(),
 )
 
-/** What the source sends, and what is left of it once sorted. [shelves] are the ones with channels on them. */
-data class DirectFigures(val sent: Int, val sentCategories: Int, val kept: Int, val keptCategories: Int, val shelves: List<Shelf>)
+/** What the source has for Direct, and what can go on the first page. */
+data class DirectFigures(val sent: Int, val shelves: List<Shelf>, val regions: List<DirectRow>, val tree: DirectTree)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DirectViewModel(
+    private val db: OwnTVDatabase,
     private val categoryDao: CategoryDao,
     private val channelDao: ChannelDao,
     private val sourceDao: SourceDao,
@@ -76,13 +82,31 @@ class DirectViewModel(
     private val soso: SosoSettings,
 ) : ViewModel() {
 
-    private class Library(val tree: DirectTree, val channels: Map<Long, List<ChannelEntity>>, val favorites: List<ChannelEntity>, val sent: Int) {
+    /** Channels are read when a page needs them: a source can have thirty thousand. */
+    private class Library(val tree: DirectTree, val sizes: Map<Long, Int>, val favorites: List<ChannelEntity>, val sources: List<Long>, private val hidden: Set<String>, private val shelf: Shelves) {
         private val counts = java.util.concurrent.ConcurrentHashMap<Pair<List<Long>, Boolean>, Int>()
 
+        val sent: Int get() = sizes.values.sum()
+
+        fun shown(channel: ChannelEntity) = hidden.isEmpty() || CustomizeKeys.channel(channel) !in hidden
+
+        fun isRead(categories: List<Long>) = categories.all { shelf.read.containsKey(it) }
+
+        suspend fun channels(categories: List<Long>): List<ChannelEntity> = categories.flatMap { id -> shelf.of(id).filter(::shown) }
+
+        fun counted(categories: List<Long>, merge: Boolean): Int? = counts[categories to merge]
+
         /** Reading thousands of names takes time on a television: done once for each list. */
-        fun count(categories: List<Long>, merge: Boolean): Int = counts.getOrPut(categories to merge) {
-            ChannelSorter.group(categories.flatMap { channels[it].orEmpty() }, merge) { it.name }.size
-        }
+        suspend fun count(categories: List<Long>, merge: Boolean): Int = counted(categories, merge)
+            ?: ChannelSorter.group(channels(categories), merge) { it.name }.size.also { counts[categories to merge] = it }
+    }
+
+    /** The categories read so far, until the source changes. */
+    private inner class Shelves(private val profile: Long) {
+        val read = java.util.concurrent.ConcurrentHashMap<Long, List<ChannelEntity>>()
+
+        suspend fun of(category: Long): List<ChannelEntity> =
+            read[category] ?: channelDao.snapshotByCategoryManual(category, profile, "", false, MAX_CHANNELS).also { read[category] = it }
     }
 
     private val _stack = MutableStateFlow(listOf<DirectPage>(DirectPage.First))
@@ -97,39 +121,65 @@ class DirectViewModel(
 
     private val library: Flow<Library> = activeProfileSources(settings, sourceDao).flatMapLatest { active ->
         val ids = active.liveSourceIds
-        if (ids.isEmpty()) return@flatMapLatest flowOf(Library(DirectTree(emptyList(), emptySet(), false), emptyMap(), emptyList(), 0))
+        if (ids.isEmpty()) return@flatMapLatest flowOf(Library(DirectTree(emptyList(), false), emptyMap(), emptyList(), emptyList(), emptySet(), Shelves(active.profileId)))
         val kids = profileDao.getById(active.profileId)?.isKids == true
         val hidden = customize.observeVisible(active.profileId, MediaType.LIVE)
         val categories = categoryDao.observe(ids, MediaType.LIVE)
-        val tree = combine(categories, hidden, soso.languages) { list, custom, languages -> treeOf(list, custom, languages, kids) }
+        val tree = combine(categories, hidden) { list, custom -> treeOf(list, custom, kids) }
             .distinctUntilChanged { old, new -> old.categories == new.categories && old.categoryIds == new.categoryIds }
         // The counts say when channels change; while a playlist is being read they change all the time.
-        val stored = combine(tree, channelDao.observeCountsByCategory(ids)) { t, counts -> t to counts.sumOf { it.itemCount } }.paced().map { (t, sent) ->
-            Triple(t, sent, t.categoryIds.associateWith { channelDao.snapshotByCategoryManual(it, active.profileId, "", false, MAX_CHANNELS) })
-        }
+        val stored = combine(tree, channelDao.observeCountsByCategory(ids).distinctUntilChanged()) { t, counts -> t to counts.associate { it.categoryId to it.itemCount } }.paced()
+            .map { (t, sizes) -> Triple(t, sizes, Shelves(active.profileId)) }
         // Hiding a channel or adding a favorite does not read the channels again.
-        combine(stored, hidden, channelDao.favoritesListAlpha(active.profileId)) { (t, sent, channels), custom, favorites ->
-            fun shown(channel: ChannelEntity) = CustomizeKeys.channel(channel) !in custom.hiddenItems
-            Library(t, channels.mapValues { (_, list) -> list.filter(::shown) }, favorites.filter { shown(it) && it.sourceId in ids }, sent)
+        combine(stored, hidden, channelDao.favoritesListAlpha(active.profileId)) { (t, sizes, shelves), custom, favorites ->
+            val lib = Library(t, sizes, emptyList(), ids, custom.hiddenItems.keys, shelves)
+            Library(t, sizes, favorites.filter { lib.shown(it) && it.sourceId in ids }, ids, custom.hiddenItems.keys, shelves)
         }
     }.flowOn(Dispatchers.Default).shareIn(viewModelScope, SharingStarted.WhileSubscribed(60_000), replay = 1)
 
-    /** Null until the first read of the channels ends. */
-    val figures: StateFlow<DirectFigures?> = combine(library, soso.merge) { lib, merge ->
-        DirectFigures(lib.sent, lib.tree.categories.size, lib.count(lib.tree.categoryIds, merge), lib.tree.categoryIds.size, lib.tree.shelves())
-    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    /** Null until the source has been read. */
+    val figures: StateFlow<DirectFigures?> = library.map { lib -> DirectFigures(lib.sent, lib.tree.shelves(), lib.tree.rows(DirectPage.Everything), lib.tree) }
+        .flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    val state: StateFlow<DirectState> = combine(library, _stack, soso.merge, soso.shelves, soso.quality) { lib, stack, merge, shelves, quality ->
-        val page = stack.last()
+    private class Asked(val lib: Library, val page: DirectPage, val merge: Boolean, val first: First, val quality: TopQuality)
+
+    /** What was chosen for the first page. */
+    private data class First(val shelves: Set<Shelf>, val pins: List<Pin>)
+
+    private val first = combine(soso.shelves, soso.pins, ::First)
+
+    val state: StateFlow<DirectState> = combine(library, _stack.map { it.last() }.distinctUntilChanged(), soso.merge, first, soso.quality, ::Asked).transformLatest { asked ->
+        val lib = asked.lib
+        val page = asked.page
         if (page is DirectPage.Channels) {
-            DirectState(page, loading = false, channels = groups(lib, page.from, merge, quality))
+            if (page.from != Bouquet.Favorites && !lib.isRead(lib.tree.categoriesOf(page.from)) && shownPage != page) emit(DirectState(page))
+            emit(DirectState(page, loading = false, channels = groups(lib, page.from, asked.merge, asked.quality)))
+        } else if (lib.tree.categoryIds.isEmpty() && page == DirectPage.First) {
+            emit(DirectState(page, loading = false))
         } else {
-            val choices = lib.tree.rows(page, shelves).map { row -> DirectChoice(row, count(lib, row, merge)) }
+            val rows = lib.tree.rows(page, asked.first.shelves, asked.first.pins)
+                .filter { row -> row.opens == FAVORITES || row.categories.any { (lib.sizes[it] ?: 0) > 0 } }
+            fun known(row: DirectRow): Int? = when {
+                row.opens == FAVORITES -> ChannelSorter.group(lib.favorites, asked.merge) { it.name }.size
+                !row.counts -> null
+                else -> lib.counted(row.categories, asked.merge)
+            }
+            // The page comes at once, its numbers a moment later.
+            val known = rows.map { DirectChoice(it, known(it)) }
+            if (known.any { it.count == null && it.row.counts }) emit(DirectState(page, loading = false, choices = known.filter { it.count != 0 || it.row.opens == FAVORITES }))
+            val choices = known.map { c -> if (c.count == null && c.row.counts) c.copy(count = lib.count(c.row.categories, asked.merge)) else c }
                 // A list that holds only empty event slots today is no use to anyone.
-                .filter { it.count > 0 || it.row.opens == DirectPage.Channels(Bouquet.Favorites) }
-            DirectState(page, loading = false, choices = choices)
+                .filter { it.count != 0 || it.row.opens == FAVORITES }
+            emit(DirectState(page, loading = false, choices = choices))
         }
+        shownPage = page
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(60_000), DirectState())
+
+    /** A page that is read again in place keeps what it shows meanwhile. */
+    @Volatile private var shownPage: DirectPage? = null
+
+    /** Only the lists of channels are counted, not the pages that lead to several of them. */
+    private val DirectRow.counts: Boolean get() = opens is DirectPage.Channels
 
     fun open(page: DirectPage, fromLine: Int) {
         lines[_stack.value.last()] = fromLine
@@ -152,7 +202,7 @@ class DirectViewModel(
     suspend fun reveal(channel: Long): List<LiveGroup> {
         val lib = library.first()
         fun holds(list: List<LiveGroup>) = list.indexOfFirst { g -> g.versions.any { it.item.id == channel } }
-        fun listed(page: DirectPage) = (page as? DirectPage.Channels)?.let { groups(lib, it.from, soso.merge.value, soso.quality.value) }.orEmpty()
+        suspend fun listed(page: DirectPage) = (page as? DirectPage.Channels)?.let { groups(lib, it.from, soso.merge.value, soso.quality.value) }.orEmpty()
         return withContext(Dispatchers.Default) {
             val here = _stack.value
             val open = listed(here.last())
@@ -161,9 +211,8 @@ class DirectViewModel(
                 lines[here.last()] = at
                 return@withContext open
             }
-            val category = lib.channels.entries.firstOrNull { (_, list) -> list.any { it.id == channel } }?.key
-            val path = category?.let { lib.tree.pathTo(it, soso.shelves.value) }
-                ?: listOf(DirectPage.First, DirectPage.Channels(Bouquet.Favorites))
+            val category = channelDao.getById(channel)?.categoryId
+            val path = category?.let { lib.tree.pathTo(it, soso.shelves.value, soso.pins.value) } ?: listOf(DirectPage.First, FAVORITES)
             val list = listed(path.last())
             val line = holds(list)
             if (line < 0) return@withContext emptyList()
@@ -173,16 +222,32 @@ class DirectViewModel(
         }
     }
 
-    private val finder: Flow<Finder<LiveGroup>> = combine(library, soso.merge, soso.quality) { lib, merge, quality ->
-        // A channel can sit in several categories.
-        val all = lib.channels.values.flatten().distinctBy { it.id }
-        Finder(ChannelSorter.group(all, merge) { it.name }.map { it.upTo(quality) }) { it.title }
-    }.flowOn(Dispatchers.Default).shareIn(viewModelScope, SharingStarted.WhileSubscribed(60_000), replay = 1)
-
-    /** The channels that answer [query], the closest first. A channel that does not tell its language is in all of them. */
-    fun find(query: Flow<String>, language: Flow<String?>): Flow<List<LiveGroup>> = combine(finder, query, language) { finder, text, code ->
-        finder.find(text).filter { g -> code == null || g.versions.any { it.name.languages.isEmpty() || code in it.name.languages } }
+    /** The channels that answer [query], the closest first, and of equal ones those in French or Arabic first. */
+    fun find(query: Flow<String>): Flow<List<LiveGroup>> = combine(library, query, soso.merge, soso.quality, ::Looked).mapLatest { asked ->
+        val patterns = Finder.patterns(asked.text)
+        if (patterns.isEmpty() || asked.lib.sources.isEmpty()) return@mapLatest emptyList()
+        // The whole of them would not fit in memory: the database gives those that can answer, without their order.
+        val some = ids("nameKey GLOB ?".let { one -> patterns.joinToString(" AND ") { one } }, patterns, asked.lib.sources).ifEmpty {
+            if (asked.text.trim().length > 3) ids("REPLACE(REPLACE(nameKey, '-', ''), ' ', '') GLOB ?", listOf(Finder.joinedPattern(asked.text)), asked.lib.sources) else emptyList()
+        }
+        val inside = asked.lib.tree.categoryIds.toSet()
+        val channels = some.mapNotNull { channelDao.getById(it) }.filter { it.categoryId in inside && asked.lib.shown(it) }
+        val groups = ChannelSorter.group(channels, asked.merge) { it.name }.map { it.upTo(asked.quality) }
+        Finder(groups.sortedByDescending { g -> g.versions.any { v -> v.name.languages.any(HOME::contains) } }) { it.title }.find(asked.text)
     }.flowOn(Dispatchers.Default)
+
+    private class Looked(val lib: Library, val text: String, val merge: Boolean, val quality: TopQuality)
+
+    private suspend fun ids(where: String, bound: List<String>, sources: List<Long>): List<Long> {
+        val near = HOME_CODES.joinToString(" OR ") { "name LIKE '$it%'" }
+        val sql = "SELECT id FROM channels WHERE sourceId IN (${sources.joinToString(",")}) AND $where ORDER BY ($near) DESC, sourceId, sortOrder LIMIT $MOST_FOUND"
+        return db.useReaderConnection { connection ->
+            connection.usePrepared(sql) { row ->
+                bound.forEachIndexed { i, text -> row.bindText(i + 1, text) }
+                buildList { while (row.step()) add(row.getLong(0)) }
+            }
+        }
+    }
 
     fun rememberLine(page: DirectPage, line: Int) { lines[page] = line }
 
@@ -191,19 +256,15 @@ class DirectViewModel(
     fun chooseVersion(group: LiveGroup, version: LiveVersion?) =
         soso.chooseVersion(group.id, version?.item?.id)
 
-    private fun treeOf(categories: List<CategoryEntity>, custom: SectionCustomizations, languages: Set<String>, kids: Boolean): DirectTree {
+    private fun treeOf(categories: List<CategoryEntity>, custom: SectionCustomizations, kids: Boolean): DirectTree {
         val hidden = AdultCategoryClassifier.hiddenCategoryIds(categories, custom.hiddenCategories, kids)
-        return DirectTree(categories.filter { it.id !in hidden }.map { LiveCategory(it.id, it.name) }, languages, kids)
+        return DirectTree(categories.filter { it.id !in hidden }.map { LiveCategory(it.id, it.name) }, kids)
     }
 
-    private fun groups(lib: Library, bouquet: Bouquet, merge: Boolean, quality: TopQuality): List<LiveGroup> {
-        val channels = if (bouquet == Bouquet.Favorites) lib.favorites else lib.tree.categoriesOf(bouquet).flatMap { lib.channels[it].orEmpty() }
+    private suspend fun groups(lib: Library, bouquet: Bouquet, merge: Boolean, quality: TopQuality): List<LiveGroup> {
+        val channels = if (bouquet == Bouquet.Favorites) lib.favorites else lib.channels(lib.tree.categoriesOf(bouquet))
         return ChannelSorter.group(channels, merge) { it.name }.map { it.upTo(quality) }
     }
-
-    private fun count(lib: Library, row: DirectRow, merge: Boolean): Int =
-        if (row.opens == DirectPage.Channels(Bouquet.Favorites)) ChannelSorter.group(lib.favorites, merge) { it.name }.size
-        else lib.count(row.categories, merge)
 
     /** The first value at once, then at most one every two seconds. */
     private fun <T> Flow<T>.paced(): Flow<T> = flow { conflate().collect { emit(it); delay(2_000) } }
@@ -211,6 +272,10 @@ class DirectViewModel(
     private companion object {
         /** More than any provider puts in one category. */
         const val MAX_CHANNELS = 5_000
+        const val MOST_FOUND = 300
+        val FAVORITES = DirectPage.Channels(Bouquet.Favorites)
+        val HOME = setOf("fr", "ar")
+        val HOME_CODES = listOf("FR", "AR")
     }
 }
 

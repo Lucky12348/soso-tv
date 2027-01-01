@@ -1,16 +1,24 @@
 package tv.own.owntv.soso.vod
 
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import tv.own.owntv.R
 import tv.own.owntv.core.content.EpisodeOrder
@@ -38,10 +46,43 @@ private object Buttons {
     const val VERSION = 4
 }
 
+/** The lists of one side, with what they are made of. [toggle] adds a title to those kept, or takes it away. */
+@OptIn(FlowPreview::class)
+@Composable
+private fun SideList(
+    side: VodViewModel.Side, @StringRes title: Int, @DrawableRes face: Int, @StringRes waiting: Int, profileName: String, favorites: Set<Long>,
+    play: (VodGroup) -> Unit, toggle: suspend (Long) -> Unit, onLeave: () -> Unit, modifier: Modifier,
+) {
+    val scope = rememberCoroutineScope()
+    val state by side.state.collectAsStateWithLifecycle()
+    val resume by side.resume.collectAsStateWithLifecycle()
+    val started by side.started.collectAsStateWithLifecycle()
+    val without by side.choices.without.collectAsStateWithLifecycle()
+    val byName by side.choices.byName.collectAsStateWithLifecycle()
+    val kept = rememberUpdatedState(favorites)
+    val mine by remember(side) { side.titlesOf(snapshotFlow { kept.value.sortedDescending() }) }.collectAsStateWithLifecycle(emptyList())
+    // A letter typed during the search starts it again.
+    val found by remember(side) { side.search(side.place.search.query.debounce { if (it.isEmpty()) 0L else 200L }) }.collectAsStateWithLifecycle(null)
+    VodList(
+        profileName, VodLists(title, face, waiting, state, mine, started, resume, found, without, byName), side.place,
+        VodListActions(
+            open = side::open, play = play,
+            isMine = { group -> group.versions.any { it.id in favorites } },
+            toggleMine = { group ->
+                val marked = group.versions.filter { it.id in favorites }.ifEmpty { listOf(group.versions.first()) }
+                scope.launch { marked.forEach { toggle(it.id) } }
+            },
+            forget = side::forget, origin = side.choices::choose, leave = onLeave,
+        ),
+        modifier,
+    )
+}
+
 @Composable
 fun FilmsScreen(
     profileName: String,
     onFullscreen: () -> Unit,
+    onResume: (Long, Long) -> Unit,
     onLeave: () -> Unit,
     modifier: Modifier = Modifier,
     vm: VodViewModel = koinViewModel(),
@@ -50,14 +91,18 @@ fun FilmsScreen(
 ) {
     val side = vm.movies
     val opened by side.opened.collectAsStateWithLifecycle()
-    val library by side.library.collectAsStateWithLifecycle()
     val favorites by movieVm.favoriteIds.collectAsStateWithLifecycle()
     val watched by movieVm.movieProgress.collectAsStateWithLifecycle()
     val resume by side.resume.collectAsStateWithLifecycle()
 
     val page = opened
     if (page == null) {
-        VodList(R.string.soso_home_movies, profileName, library, favorites, resume, side.place, side::open, onLeave, modifier)
+        SideList(
+            side, R.string.soso_home_movies, R.drawable.soso_face_films, R.string.soso_wait_films, profileName, favorites,
+            play = { group -> resume.firstOrNull { w -> group.versions.any { it.id == w.id } }?.let { onResume(it.id, it.positionMs) } },
+            toggle = { id -> vm.movie(id)?.let(movieVm::toggleFavorite) },
+            onLeave, modifier,
+        )
         return
     }
 
@@ -125,6 +170,7 @@ fun FilmsScreen(
 fun SeriesListScreen(
     profileName: String,
     onFullscreen: () -> Unit,
+    onResume: (Long, Long, Long) -> Unit,
     onLeave: () -> Unit,
     modifier: Modifier = Modifier,
     vm: VodViewModel = koinViewModel(),
@@ -133,13 +179,20 @@ fun SeriesListScreen(
 ) {
     val side = vm.series
     val opened by side.opened.collectAsStateWithLifecycle()
-    val library by side.library.collectAsStateWithLifecycle()
     val favorites by seriesVm.favoriteIds.collectAsStateWithLifecycle()
     val resume by side.resume.collectAsStateWithLifecycle()
 
     val page = opened
     if (page == null) {
-        VodList(R.string.soso_home_series, profileName, library, favorites, resume, side.place, side::open, onLeave, modifier)
+        val scope = rememberCoroutineScope()
+        SideList(
+            side, R.string.soso_home_series, R.drawable.soso_face_series, R.string.soso_wait_series, profileName, favorites,
+            play = { group ->
+                resume.firstOrNull { w -> group.versions.any { it.id == w.id } }?.let { begun -> scope.launch { vm.lastEpisode(begun.id)?.let { onResume(begun.id, it, begun.positionMs) } } }
+            },
+            toggle = { id -> vm.show(id)?.let(seriesVm::toggleFavorite) },
+            onLeave, modifier,
+        )
         return
     }
 

@@ -112,6 +112,8 @@ sealed interface RowArt {
     data class Picture(@DrawableRes val id: Int, val badge: Disc? = null) : RowArt
     data class Theme(val disc: Disc) : RowArt
     data class Drawing(val icon: SosoIcon) : RowArt
+    /** Shown whole, whatever its outline. */
+    data class Face(@DrawableRes val id: Int) : RowArt
 }
 
 @Composable
@@ -120,6 +122,7 @@ fun RowArtView(art: RowArt, modifier: Modifier = Modifier, size: Double = 3.9) {
         when (art) {
             is RowArt.Theme -> DiscView(art.disc, u(size))
             is RowArt.Drawing -> Box(Modifier.size(u(size)).background(SosoColors.Chip, CircleShape), contentAlignment = Alignment.Center) { SosoIconView(art.icon, u(size * 0.55)) }
+            is RowArt.Face -> Image(painterResource(art.id), null, Modifier.size(u(size)))
             is RowArt.Picture -> {
                 Image(painterResource(art.id), null, Modifier.size(u(size)).clip(CircleShape), contentScale = ContentScale.Crop)
                 art.badge?.let {

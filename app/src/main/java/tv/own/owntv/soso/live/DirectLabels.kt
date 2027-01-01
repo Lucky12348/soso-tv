@@ -3,6 +3,7 @@ package tv.own.owntv.soso.live
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import java.util.Locale
 import tv.own.owntv.R
@@ -17,6 +18,7 @@ import tv.own.owntv.soso.sort.Shelf
 import tv.own.owntv.soso.sort.Theme
 import tv.own.owntv.soso.ui.Disc
 import tv.own.owntv.soso.ui.RowArt
+import tv.own.owntv.soso.ui.grouped
 
 @Composable
 fun titleOf(page: DirectPage): String = when (page) {
@@ -44,12 +46,23 @@ fun titleOf(row: DirectRow, page: DirectPage): String =
 
 @Composable
 fun subtitleOf(row: DirectRow): String? = when (row.opens) {
-    DirectPage.Everything -> stringResource(R.string.soso_direct_everything_sub)
+    DirectPage.Everything ->
+        if (row.countries.isEmpty()) stringResource(R.string.soso_direct_everything_sub)
+        else stringResource(R.string.soso_direct_everything_all, pluralStringResource(R.plurals.soso_countries, row.countries.size, row.countries.size), pluralStringResource(R.plurals.soso_bouquets, row.categories.size, row.categories.size))
     is DirectPage.InRegion -> {
         val names = row.countries.take(6).map { nameOf(it) }
         names.joinToString(", ").ifEmpty { null }
     }
     else -> null
+}
+
+/** What stands at the end of a line: its channels, or the bouquets it leads to. */
+@Composable
+fun amountOf(choice: DirectChoice): String = when (val page = choice.row.opens) {
+    is DirectPage.Channels -> choice.count?.let { grouped(it) }.orEmpty()
+    is DirectPage.InRegion -> (if (page.region == Region.THEMES) pluralStringResource(R.plurals.soso_bouquets, choice.row.categories.size, choice.row.categories.size) else pluralStringResource(R.plurals.soso_countries, choice.row.countries.size, choice.row.countries.size)) + "  ›"
+    is DirectPage.InCountry -> pluralStringResource(R.plurals.soso_bouquets, choice.row.categories.size, choice.row.categories.size) + "  ›"
+    else -> "›"
 }
 
 fun artOf(row: DirectRow): RowArt = when (val page = row.opens) {
@@ -67,8 +80,8 @@ fun artOf(row: DirectRow): RowArt = when (val page = row.opens) {
 
 /** The flag, with what the category is about in its corner. */
 fun artOf(shelf: Shelf): RowArt {
-    if (shelf == Shelf.CINEMA || shelf == Shelf.DOCUMENTARY) return RowArt.Theme(discOf(shelf.theme!!))
-    val theme = shelf.theme?.takeIf { it != Theme.GENERAL }
+    if (shelf == Shelf.CINEMA || shelf == Shelf.DOCUMENTARY) return RowArt.Theme(discOf(shelf.theme))
+    val theme = shelf.theme.takeIf { it != Theme.GENERAL }
     return shelf.country?.let { RowArt.Picture(flagOf(it), theme?.let(::discOf)) } ?: RowArt.Theme(discOf(theme ?: Theme.GENERAL))
 }
 
@@ -97,12 +110,10 @@ fun nameOf(shelf: Shelf): String = when (shelf) {
     Shelf.ARAB_NEWS -> stringResource(R.string.soso_direct_shelf_arab_news)
     Shelf.ARAB_SPORT -> stringResource(R.string.soso_direct_shelf_arab_sport)
     Shelf.ARAB_KIDS -> stringResource(R.string.soso_direct_shelf_arab_kids)
-    Shelf.ALGERIA, Shelf.TUNISIA, Shelf.EGYPT, Shelf.LEBANON, Shelf.BELGIUM, Shelf.SWITZERLAND, Shelf.QUEBEC, Shelf.SENEGAL ->
-        shelf.country?.let { nameOf(it) }.orEmpty()
 }
 
 @StringRes
-private fun nameOf(region: Region): Int = when (region) {
+fun nameOf(region: Region): Int = when (region) {
     Region.EUROPE -> R.string.soso_region_europe
     Region.MAGHREB -> R.string.soso_region_maghreb
     Region.MIDDLE_EAST -> R.string.soso_region_middle_east
@@ -124,10 +135,14 @@ private fun pictureOf(region: Region): Int = when (region) {
 }
 
 @Composable
-private fun nameOf(country: Country): String = when (country) {
+fun nameOf(country: Country): String = when (country) {
     Country.QUEBEC -> stringResource(R.string.soso_country_quebec)
     Country.EX_YUGOSLAVIA -> stringResource(R.string.soso_country_ex_yugoslavia)
     Country.KURDISTAN -> stringResource(R.string.soso_country_kurdistan)
+    Country.NORDIC -> stringResource(R.string.soso_country_nordic)
+    Country.CARIBBEAN -> stringResource(R.string.soso_country_caribbean)
+    Country.AFRICA -> stringResource(R.string.soso_country_africa)
+    Country.ASIA -> stringResource(R.string.soso_country_asia)
     Country.LATIN_AMERICA -> stringResource(R.string.soso_country_latin_america)
     // The system knows the other names; in French, like the rest of these screens.
     else -> Locale.Builder().setRegion(country.iso.uppercase(Locale.ROOT)).build()
@@ -145,7 +160,7 @@ fun nameOf(quality: Quality): Int = when (quality) {
 }
 
 @DrawableRes
-private fun flagOf(country: Country): Int = when (country.iso) {
+fun flagOf(country: Country): Int = when (country.iso) {
     "fr" -> R.drawable.soso_flag_fr
     "be" -> R.drawable.soso_flag_be
     "ch" -> R.drawable.soso_flag_ch
@@ -207,5 +222,31 @@ private fun flagOf(country: Country): Int = when (country.iso) {
     "mx" -> R.drawable.soso_flag_mx
     "in" -> R.drawable.soso_flag_in
     "pk" -> R.drawable.soso_flag_pk
+    "cy" -> R.drawable.soso_flag_cy
+    "mt" -> R.drawable.soso_flag_mt
+    "am" -> R.drawable.soso_flag_am
+    "az" -> R.drawable.soso_flag_az
+    "ee" -> R.drawable.soso_flag_ee
+    "lv" -> R.drawable.soso_flag_lv
+    "lt" -> R.drawable.soso_flag_lt
+    "sk" -> R.drawable.soso_flag_sk
+    "cz" -> R.drawable.soso_flag_cz
+    "ge" -> R.drawable.soso_flag_ge
+    "sv" -> R.drawable.soso_flag_sv
+    "au" -> R.drawable.soso_flag_au
+    "nz" -> R.drawable.soso_flag_nz
+    "kz" -> R.drawable.soso_flag_kz
+    "id" -> R.drawable.soso_flag_id
+    "th" -> R.drawable.soso_flag_th
+    "my" -> R.drawable.soso_flag_my
+    "ph" -> R.drawable.soso_flag_ph
+    "vn" -> R.drawable.soso_flag_vn
+    "sg" -> R.drawable.soso_flag_sg
+    "kh" -> R.drawable.soso_flag_kh
+    "cn" -> R.drawable.soso_flag_cn
+    "jp" -> R.drawable.soso_flag_jp
+    "kr" -> R.drawable.soso_flag_kr
+    "af" -> R.drawable.soso_flag_af
+    "bd" -> R.drawable.soso_flag_bd
     else -> R.drawable.soso_scene_mer
 }

@@ -1,6 +1,6 @@
 # soso tv
 
-Un lecteur Xtream pour Google TV et Android TV : seulement tes langues, une ligne par chaîne, et tout se règle depuis ton téléphone.
+Un lecteur Xtream pour Google TV et Android TV : tes pays d'abord, une ligne par chaîne, et tout se règle depuis ton téléphone.
 
 | Accueil | Films | Téléphone |
 | --- | --- | --- |

@@ -44,10 +44,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
-import org.koin.compose.koinInject
 import tv.own.owntv.R
 import tv.own.owntv.core.epg.displayLogoUrl
-import tv.own.owntv.soso.SosoSettings
 import tv.own.owntv.soso.live.DirectViewModel
 import tv.own.owntv.soso.live.LiveGroup
 import tv.own.owntv.soso.sort.VodGroup
@@ -57,7 +55,6 @@ import tv.own.owntv.soso.ui.Line
 import tv.own.owntv.soso.ui.LogoPanel
 import tv.own.owntv.soso.ui.Notice
 import tv.own.owntv.soso.ui.PictureCard
-import tv.own.owntv.soso.ui.PillButton
 import tv.own.owntv.soso.ui.PosterCard
 import tv.own.owntv.soso.ui.SosoColors
 import tv.own.owntv.soso.ui.SosoIcon
@@ -72,15 +69,13 @@ import tv.own.owntv.soso.ui.typed
 import tv.own.owntv.soso.ui.u
 import tv.own.owntv.soso.vod.VodViewModel
 import tv.own.owntv.soso.vod.factsOf
-import tv.own.owntv.soso.vod.languageTitle
 
-internal enum class Zone { KEYBOARD, LANGUAGES, RESULTS }
+internal enum class Zone { KEYBOARD, RESULTS }
 
 /** What is being looked for, kept so that Back from a title or a channel lands on its line again. */
 class SearchPlace {
     internal val keyboard = KeyboardPlace { searchBoard(it) }
     val query = MutableStateFlow("")
-    val language = MutableStateFlow<String?>(null)
     internal var zone by mutableStateOf(Zone.KEYBOARD)
     internal var line by mutableIntStateOf(0)
     internal val columns = mutableStateMapOf<String, Int>()
@@ -92,16 +87,9 @@ class SearchPlace {
         columns.clear()
     }
 
-    fun speak(language: String?) {
-        this.language.value = language
-        line = 0
-        columns.clear()
-    }
-
     /** As when the app was opened. */
     fun clear() {
         type("")
-        speak(null)
         zone = Zone.KEYBOARD
     }
 }
@@ -140,16 +128,12 @@ fun SearchScreen(
     modifier: Modifier = Modifier,
     directVm: DirectViewModel = koinViewModel(),
     vodVm: VodViewModel = koinViewModel(),
-    settings: SosoSettings = koinInject(),
 ) {
     val query by place.query.collectAsStateWithLifecycle()
-    val language by place.language.collectAsStateWithLifecycle()
-    val spoken by settings.languages.collectAsStateWithLifecycle()
-    val languages = remember(spoken) { if (spoken.size < 2) emptyList() else spoken.sortedByDescending { it == "fr" } }
     val found = remember(directVm, vodVm) {
         // A letter typed during the search starts it again.
         val text = place.query.debounce { if (it.isEmpty()) 0L else 150L }
-        combine(directVm.find(text, place.language), vodVm.movies.search(text, place.language), vodVm.series.search(text, place.language)) { channels, films, series ->
+        combine(directVm.find(text), vodVm.movies.search(text), vodVm.series.search(text)) { channels, films, series ->
             Results(channels.take(MOST), films.take(MOST), series.take(MOST))
         }
     }
@@ -161,14 +145,14 @@ fun SearchScreen(
         VoiceSearch.spokenQuery(answer.resultCode, answer.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS))?.let(place::type)
     }
     SearchContent(
-        profileName, place, query, language, languages, results,
+        profileName, place, query, results,
         onOpen = { thing ->
             when (thing) {
                 is Found.Channel -> onChannel(thing.group, results?.channels.orEmpty())
                 is Found.Title -> if (thing.series) onSeries(thing.group) else onFilm(thing.group)
             }
         },
-        onListen = if (canListen) ({ runCatching { listener.launch(VoiceSearch.intent(context, prompt, language ?: "fr")) } }) else null,
+        onListen = if (canListen) ({ runCatching { listener.launch(VoiceSearch.intent(context, prompt, "fr")) } }) else null,
         onLeave = onLeave, modifier = modifier,
     )
 }
@@ -179,8 +163,6 @@ fun SearchContent(
     profileName: String,
     place: SearchPlace,
     query: String,
-    language: String?,
-    languages: List<String>,
     results: Results?,
     onOpen: (Found) -> Unit,
     onListen: (() -> Unit)?,
@@ -197,15 +179,12 @@ fun SearchContent(
             seriesName to results?.series.orEmpty().map { Found.Title(it, series = true) },
         ).filter { it.second.isNotEmpty() }
     }
-    val choices = if (languages.isEmpty()) emptyList() else listOf<String?>(null) + languages
     val zone = when {
         place.zone == Zone.RESULTS && lines.isEmpty() -> Zone.KEYBOARD
-        place.zone == Zone.LANGUAGES && choices.isEmpty() -> Zone.KEYBOARD
         else -> place.zone
     }
     val line = place.line.coerceIn(0, lines.lastIndex.coerceAtLeast(0))
     fun columnOf(l: Pair<String, List<Found>>) = (place.columns[l.first] ?: 0).coerceIn(0, l.second.lastIndex)
-    val at = choices.indexOf(language).coerceAtLeast(0)
     // Above the letters: the microphone, where there is one.
     var onMicrophone by remember { mutableStateOf(false) }
 
@@ -214,21 +193,16 @@ fun SearchContent(
             Zone.KEYBOARD -> when {
                 onMicrophone -> {
                     if (key == Key.DirectionDown) onMicrophone = false
-                    if (key == Key.DirectionRight) { place.zone = if (choices.isNotEmpty()) Zone.LANGUAGES else Zone.RESULTS }
+                    if (key == Key.DirectionRight) place.zone = Zone.RESULTS
                 }
                 place.keyboard.move(key) -> Unit
                 key == Key.DirectionUp -> onMicrophone = onListen != null
-                key == Key.DirectionRight -> place.zone = if (lines.isNotEmpty()) Zone.RESULTS else Zone.LANGUAGES
-            }
-            Zone.LANGUAGES -> when (key) {
-                Key.DirectionLeft -> if (at == 0) place.zone = Zone.KEYBOARD else place.speak(choices[at - 1])
-                Key.DirectionRight -> if (at < choices.lastIndex) place.speak(choices[at + 1])
-                Key.DirectionDown -> if (lines.isNotEmpty()) place.zone = Zone.RESULTS
+                key == Key.DirectionRight -> place.zone = Zone.RESULTS
             }
             Zone.RESULTS -> {
                 val l = lines[line]
                 when (key) {
-                    Key.DirectionUp -> if (line > 0) place.line = line - 1 else if (choices.isNotEmpty()) place.zone = Zone.LANGUAGES
+                    Key.DirectionUp -> place.line = (line - 1).coerceAtLeast(0)
                     Key.DirectionDown -> place.line = (line + 1).coerceAtMost(lines.lastIndex)
                     Key.DirectionLeft -> if (columnOf(l) == 0) place.zone = Zone.KEYBOARD else place.columns[l.first] = columnOf(l) - 1
                     Key.DirectionRight -> place.columns[l.first] = (columnOf(l) + 1).coerceAtMost(l.second.lastIndex)
@@ -239,7 +213,6 @@ fun SearchContent(
     fun press() {
         when (zone) {
             Zone.KEYBOARD -> if (onMicrophone) onListen?.invoke() else place.type(place.keyboard.press(place.keyboard.cap, place.query.value))
-            Zone.LANGUAGES -> if (lines.isNotEmpty()) place.zone = Zone.RESULTS
             Zone.RESULTS -> onOpen(lines[line].let { it.second[columnOf(it)] })
         }
     }
@@ -247,7 +220,6 @@ fun SearchContent(
 
     val said = when (zone) {
         Zone.KEYBOARD -> if (onMicrophone) stringResource(R.string.soso_search_speak) else capName(place.keyboard.cap)
-        Zone.LANGUAGES -> languageTitle(choices[at])
         Zone.RESULTS -> lines[line].let { it.second[columnOf(it)].title }
     }
     val keys = rememberPageKeys()
@@ -272,10 +244,7 @@ fun SearchContent(
             }
             Keyboard(place.keyboard, zone == Zone.KEYBOARD && !onMicrophone) { place.zone = Zone.KEYBOARD; place.type(place.keyboard.press(it, place.query.value)) }
         }
-        Row(Modifier.offset(x = u(36.5), y = u(7.4)), horizontalArrangement = Arrangement.spacedBy(u(0.9))) {
-            choices.forEachIndexed { i, code -> PillButton(languageTitle(code), zone == Zone.LANGUAGES && i == at, on = i == at) { place.speak(code) } }
-        }
-        val frame = Modifier.offset(x = u(36), y = u(12.6)).width(u(64)).height(u(40.6))
+        val frame = Modifier.offset(x = u(36), y = u(7.4)).width(u(64)).height(u(45.8))
         if (lines.isEmpty()) {
             val text = when {
                 query.isBlank() -> R.string.soso_search_start
@@ -284,7 +253,7 @@ fun SearchContent(
             }
             Notice(stringResource(text), frame.padding(start = u(0.5), top = u(2), end = u(8)))
         } else {
-            FoundLines(lines, line, zone == Zone.RESULTS, ::columnOf, language == null && choices.isNotEmpty(), frame.clipToBounds()) { l, c ->
+            FoundLines(lines, line, zone == Zone.RESULTS, ::columnOf, frame.clipToBounds()) { l, c ->
                 place.zone = Zone.RESULTS
                 place.line = l
                 place.columns[lines[l].first] = c
@@ -295,7 +264,7 @@ fun SearchContent(
 }
 
 @Composable
-private fun FoundLines(lines: List<Pair<String, List<Found>>>, at: Int, active: Boolean, columnOf: (Pair<String, List<Found>>) -> Int, tellLanguage: Boolean, modifier: Modifier, onPick: (Int, Int) -> Unit) {
+private fun FoundLines(lines: List<Pair<String, List<Found>>>, at: Int, active: Boolean, columnOf: (Pair<String, List<Found>>) -> Int, modifier: Modifier, onPick: (Int, Int) -> Unit) {
     val state = rememberLazyListState(at)
     LaunchedEffect(at) { state.animateScrollToItem(at) }
     LazyColumn(modifier, state, userScrollEnabled = false, contentPadding = PaddingValues(bottom = u(18)), verticalArrangement = Arrangement.spacedBy(u(1.1))) {
@@ -310,7 +279,7 @@ private fun FoundLines(lines: List<Pair<String, List<Found>>>, at: Int, active: 
                         val chosen = active && i == at && c == column
                         when (thing) {
                             is Found.Channel -> ChannelCard(thing.group, chosen) { onPick(i, c) }
-                            is Found.Title -> PosterCard(thing.title, factsOf(thing.group, tellLanguage), thing.group.poster, chosen) { onPick(i, c) }
+                            is Found.Title -> PosterCard(thing.title, factsOf(thing.group, true), thing.group.poster, chosen) { onPick(i, c) }
                         }
                     }
                 }

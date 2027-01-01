@@ -28,6 +28,18 @@ class Finder<T>(items: List<T>, name: (T) -> String) {
     }
 
     companion object {
+        /** Letters that can be typed for one another, for [patterns]. Names are stored in small letters, with their accents. */
+        private val SAME = listOf("aàáâãäå", "cç", "eéèêë", "iíìîï", "nñ", "oóòôõöø", "uúùûü", "yýÿ", "اأإآٱ", "يىئ", "هة", "وؤ")
+            .flatMap { same -> same.map { it to "[$same]" } }.toMap()
+
+        /** GLOB patterns that every name found by [query] answers to, save for a name whose words were typed as one. */
+        fun patterns(query: String): List<String> = wordsOf(query).map { word -> "*" + word.lowercase().map(::pattern).joinToString("") + "*" }
+
+        /** The same for a name whose spaces and dashes were taken out. */
+        fun joinedPattern(query: String): String = "*" + wordsOf(query).joinToString("").lowercase().map(::pattern).joinToString("") + "*"
+
+        private fun pattern(c: Char): String = SAME[c] ?: c.toString()
+
         private val APART = Regex("[^\\p{L}\\p{N}+]+")
         private val ARTICLE = Regex("^(ال)(?=..)")
 

@@ -31,13 +31,18 @@ LIVE = {
     "AR | EGYPT": ["CBC", "ON E"],
     "AR | ARABIC NEWS": ["Al Jazeera", "Al Arabiya", "Sky News Arabia"],
     "AR | ARABIC KIDS": ["Spacetoon", "القناة الأولى"],
+    "EU | UK | GENERAL": ["BBC One", "ITV 1", "Channel 4"],
+    "EU | IT | GENERAL": ["Rai 1", "Canale 5"],
+    "AM | USA | NEWS": ["CNN", "ABC News"],
+    "AS | JAPAN": ["NHK World"],
+    "VIP | FR | LIGUE 1 PPV": ["Ligue 1 Match 1"],
     "AF | SENEGAL": ["RTS 1", "TFM"],
 }
 MOVIES = ["VOD | FR - LATEST MOVIES", "VOD | FR - ACTION & WAR", "VOD | FR - COMÉDIE", "VOD | FR - FAMILLE & ENFANTS", "VOD | FR - FILMS 4K",
           "VOD | FR - DOCUMENTAIRE", "VOD | AR - أفلام مغربية", "VOD | AR - أفلام عربية", "VOD | AR - أفلام اجنبي دراما", "VOD | EN - DRAMA"]
-SHOWS = ["SRS | FR - ACTION", "SRS | FR - COMÉDIE", "SRS | FR - DRAMES", "SRS | AR - مسلسلات عربية", "SRS | ARABIC [TR]"]
+SHOWS = ["SRS | FR - ACTION", "SRS | FR - COMÉDIE", "SRS | FR - DRAMES", "SRS | AR - مسلسلات عربية", "SRS | ARABIC [TR]", "SRS | EN - DRAMA"]
 TITLES = ["FR - La Route du Sel - 2026", "FR - L'Orbite - 2025", "AR - ليلة في تونس - 2024", "FR - Dernier train de nuit - 2023", "FR - Le Grand Ballon - 2022",
-          "AR - Bab El Qamar - 2026", "FR - Brigade du Port - 2025 [VOSTFR]", "FR - Un titre bien plus long que les autres pour voir - 2021"]
+          "AR - Bab El Qamar - 2026", "FR - Brigade du Port - 2025 [VOSTFR]", "FR - Un titre bien plus long que les autres pour voir - 2021", "EN - The Long Road - 2024"]
 SCENES = ["desert", "espace", "medina", "foret", "ballons", "lanternes", "mer", "ville", "montagne"]
 PLOT = "Une caravane, trois frères et une carte que personne ne devait retrouver. Au bout de la piste, une ville que le désert a gardée pour lui."
 
@@ -67,27 +72,26 @@ def guide_id(name):
     return re.sub(r"\W+", "", name.lower()) + ".soso"
 
 
-def titles(names):
+def titles(names, many):
     out = []
-    for n in range(160):
+    for n in range(many):
         title = TITLES[n % len(TITLES)]
         if n >= len(TITLES):
             title = title.replace(" - ", f" - {n // len(TITLES) + 1}. ", 1)
-        arab = title.startswith("AR")
-        fits = [i for i, name in enumerate(names) if ("AR" in name.split("|")[1]) == arab and " EN " not in name]
+        fits = [i for i, name in enumerate(names) if f" {title[:2]}" in name]
         out.append((n + 1, title, picture(n), str(fits[n % len(fits)] + 1), 1_790_000_000 - n * 86_400))
     return out
 
 
 def movies():
     rows = [{"num": i, "name": name, "stream_type": "movie", "stream_id": i, "stream_icon": art, "rating": "7.4", "added": str(added), "category_id": category, "container_extension": "mp4"}
-            for i, name, art, category, added in titles(MOVIES)]
-    return rows + [dict(rows[0], stream_id=900, num=900, name="FR - La Route du Sel - 2026 [4K]", category_id="5", stream_icon="")]
+            for i, name, art, category, added in titles(MOVIES, 12_000)]
+    return rows + [dict(rows[0], stream_id=90_000, num=90_000, name="FR - La Route du Sel - 2026 [4K]", category_id="5", stream_icon="")]
 
 
 def shows():
     return [{"num": i, "series_id": i, "name": name, "cover": art, "plot": PLOT, "rating": "8", "category_id": category, "last_modified": str(added), "releaseDate": "2025-10-02"}
-            for i, name, art, category, added in titles(SHOWS)]
+            for i, name, art, category, added in titles(SHOWS, 2_000)]
 
 
 def show_info(i):

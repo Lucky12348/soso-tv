@@ -25,13 +25,17 @@ class SorterTest {
     }
 
     @Test
-    fun `reads the language of films and series`() {
-        assertEquals(setOf("fr"), CategorySorter.vodLanguages("VOD | FR - COMÉDIE"))
-        assertEquals(setOf("ar"), CategorySorter.vodLanguages("VOD | AR - أفلام"))
-        assertEquals(setOf("ar"), CategorySorter.vodLanguages("SRS | RAMADAN MAGHREB 26"))
-        assertEquals(setOf("es"), CategorySorter.vodLanguages("VOD | SPANISH"))
-        assertEquals(setOf("en"), CategorySorter.vodLanguages("VOD | EN - ACTION"))
-        assertTrue(CategorySorter.vodLanguages("VOD | SPORTS").isEmpty())
+    fun `reads where films and series come from`() {
+        fun origin(name: String) = CategorySorter.origin(name)
+        assertEquals(Origin.From(Country.FRANCE), origin("VOD | FR - COMÉDIE"))
+        assertEquals(Origin.ArabWorld, origin("VOD | AR - أفلام"))
+        assertEquals(Origin.ArabWorld, origin("SRS | RAMADAN MAGHREB 26"))
+        assertEquals(Origin.From(Country.MOROCCO), origin("VOD | AR - أفلام مغربية"))
+        assertEquals(Origin.From(Country.EGYPT), origin("SRS | RAMADAN EGYPT 26"))
+        assertEquals(Origin.From(Country.SPAIN), origin("VOD | SPANISH"))
+        assertEquals(Origin.From(Country.UNITED_KINGDOM), origin("VOD | EN - ACTION"))
+        assertNull(origin("VOD | SPORTS"))
+        listOf(Origin.ArabWorld, Origin.Elsewhere, Origin.From(Country.MOROCCO)).forEach { assertEquals(it, Origin.of(it.id)) }
     }
 
     @Test

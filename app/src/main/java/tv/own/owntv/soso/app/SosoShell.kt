@@ -223,6 +223,7 @@ fun SosoShell(
                     },
                     movie = ::film, episode = ::episode, channel = ::watch, exit = onExitApp,
                 ),
+                onFilm = ::film, onEpisode = ::episode,
                 onWatch = { group, list -> watch(group, list) },
                 onPlayer = ::show,
                 onLeaveDirect = { liveVm.stopPreview(); app.screen = Screen.HOME },
@@ -243,6 +244,8 @@ private fun Pages(
     app: AppViewModel,
     profileName: String,
     home: HomeActions,
+    onFilm: (Long, Long) -> Unit,
+    onEpisode: (Long, Long, Long) -> Unit,
     onWatch: (LiveGroup, List<LiveGroup>) -> Unit,
     onPlayer: (OnPlayer) -> Unit,
     onLeaveDirect: () -> Unit,
@@ -254,8 +257,8 @@ private fun Pages(
     when (app.screen) {
         Screen.HOME -> HomeWithQuestions(app, profileName, home)
         Screen.DIRECT -> DirectScreen(profileName, onWatch, onLeaveDirect)
-        Screen.FILMS -> FilmsScreen(profileName, { onPlayer(OnPlayer.FILM) }, goHome, onTitleClosed = closeTitle)
-        Screen.SERIES -> SeriesListScreen(profileName, { onPlayer(OnPlayer.EPISODE) }, goHome, onTitleClosed = closeTitle)
+        Screen.FILMS -> FilmsScreen(profileName, { onPlayer(OnPlayer.FILM) }, onFilm, goHome, onTitleClosed = closeTitle)
+        Screen.SERIES -> SeriesListScreen(profileName, { onPlayer(OnPlayer.EPISODE) }, onEpisode, goHome, onTitleClosed = closeTitle)
         Screen.SEARCH -> SearchScreen(profileName, app.search, onWatch, { onTitle(it, true) }, { onTitle(it, false) }, onLeave = { app.search.clear(); goHome() })
         Screen.SETTINGS -> SettingsPages(app.settingsPlace, profileName, onSwitchProfile, goHome)
     }

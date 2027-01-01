@@ -22,7 +22,8 @@ class VodTreeTest {
         VodItem(8, "Dar", null, 7, 2),
         VodItem(9, "Bab", null, 8, 3),
     )
-    private fun library(kids: Boolean = false) = VodPlan(categories, setOf("fr", "ar"), kids).sort(items)
+    private val france = Origin.From(Country.FRANCE)
+    private fun library(only: Origin? = null, kids: Boolean = false) = VodPlan(categories, kids).sort(items, only)
 
     @Test
     fun `categories are read by what they are about`() {
@@ -46,36 +47,39 @@ class VodTreeTest {
         val film = library.groupOf(1)!!
         assertEquals(listOf(2L, 1L), film.versions.map { it.id })
         assertEquals("a", film.poster)
-        assertTrue(film in library.list(Genre.ACTION, null))
-        assertEquals(listOf(film), library.of(listOf(1L, 2L)))
+        assertTrue(film in library.list(Genre.ACTION))
+        assertEquals(film, library.groupOf(2))
     }
 
     @Test
-    fun `other languages never appear, the latest comes first`() {
-        assertEquals(listOf("Le Film", "فيلم", "Match", "Bab", "Dar", "Petit Ours"), library().groups.map { it.title })
+    fun `a country lists its own titles, the latest first`() {
+        assertEquals(listOf("Le Film", "Match", "Petit Ours"), library(france).groups.map { it.title })
+        assertEquals(listOf("فيلم", "Bab", "Dar"), library(Origin.ArabWorld).groups.map { it.title })
+        assertEquals(listOf("Le Film", "Match", "Petit Ours"), library(france).list(null, byName = true).map { it.title })
         // The series of the last year lead.
-        assertEquals(listOf("Dar", "Bab"), library().list(Genre.ARAB, null).map { it.title })
+        assertEquals(listOf("Dar", "Bab"), library(Origin.ArabWorld).list(Genre.ARAB).map { it.title })
+        assertEquals(listOf(Genre.ACTION, Genre.ARAB), library(Origin.ArabWorld).genres)
     }
 
     @Test
-    fun `the language narrows the list, the genres and the search`() {
-        val library = library()
-        assertEquals(listOf("fr", "ar"), library.languages)
-        assertEquals(listOf("Le Film", "Match", "Petit Ours"), library.list(null, "fr").map { it.title })
-        assertEquals(listOf(Genre.ACTION, Genre.ARAB), library.genres("ar"))
-        assertEquals(emptyList<String>(), library.find("film", "ar").map { it.title })
-        assertEquals(listOf("Le Film"), library.find("film", "fr").map { it.title })
-    }
-
-    @Test
-    fun `a title in two languages is one title, and is found under both`() {
-        val library = VodPlan(categories, setOf("fr", "ar"), kids = false).sort(
-            listOf(VodItem(1, "FR - Atlas - 2025", "a", 1, 10), VodItem(2, "AR - Atlas - 2025", null, 4, 20)),
+    fun `countries are counted without reading the titles`() {
+        val plan = VodPlan(categories, kids = false)
+        val english = Origin.From(Country.UNITED_KINGDOM)
+        assertEquals(setOf(5L), plan.untold)
+        assertEquals(setOf(1L, 2L, 5L, 6L), plan.categoriesOf(france))
+        assertEquals(
+            listOf(france to 4, Origin.ArabWorld to 3, english to 2),
+            plan.origins(mapOf(1L to 1, 2L to 1, 3L to 1, 4L to 1, 5L to 2, 6L to 1, 7L to 1, 8L to 1), mapOf(france to 1, english to 1)),
         )
-        assertEquals(1, library.list(null, null).size)
-        assertEquals(listOf(1L, 2L), library.list(null, null).single().versions.map { it.id })
-        assertEquals(listOf(listOf(1L), listOf(2L)), listOf("fr", "ar").map { code -> library.list(null, code).single().versions.map { it.id } })
-        assertEquals(1, library.find("atlas", "ar").size)
+    }
+
+    @Test
+    fun `a title from two countries is listed in both`() {
+        val plan = VodPlan(categories, kids = false)
+        val atlas = listOf(VodItem(1, "FR - Atlas - 2025", "a", 1, 10), VodItem(2, "AR - Atlas - 2025", null, 4, 20))
+        assertEquals(listOf(1L), plan.sort(atlas, france).groups.single().versions.map { it.id })
+        assertEquals(listOf(2L), plan.sort(atlas, Origin.ArabWorld).groups.single().versions.map { it.id })
+        assertEquals(2, plan.sort(atlas, null).groups.size)
     }
 
     @Test

@@ -11,6 +11,8 @@ data class VodName(
     /** Filmed in a cinema: always the last choice. */
     val camera: Boolean,
     val languages: Set<String>,
+    /** From the name's own code; null when it has none that is known, or an Arabic one. */
+    val country: Country? = null,
 )
 
 /** Reads names such as `FR - Some Film - 2026 [4K] [VOSTFR]`. */
@@ -19,8 +21,9 @@ object VodSorter {
     fun parse(raw: String): VodName {
         val name = raw.trim()
         val code = PREFIX.find(name)?.groupValues?.get(1).orEmpty()
-        val languages = if (code in ARABIC_CODES) setOf("ar") else Country.ofPrefix(code)?.languages ?: emptySet()
-        val body = if (languages.isEmpty()) name else name.replaceFirst(PREFIX, "")
+        val country = if (code in ARABIC_CODES) null else CODES[code] ?: Country.ofPrefix(code)
+        val languages = if (code in ARABIC_CODES) setOf("ar") else country?.languages ?: emptySet()
+        val body = if (country == null && languages.isEmpty() && code !in OTHER_CODES) name else name.replaceFirst(PREFIX, "")
         val tags = TAG.findAll(body).map { it.value.plain() }.toList()
         val plain = body.replace(TAG, " ")
         val year = YEAR.find(plain)?.groupValues?.get(1)?.toInt()
@@ -35,6 +38,7 @@ object VodSorter {
             subtitled = tags.any { tag -> SUBTITLES.any { it in tag } },
             camera = tags.any { tag -> CAMERA.any { it in tag } },
             languages = languages,
+            country = country,
         )
     }
 
@@ -52,6 +56,15 @@ object VodSorter {
 
     private val PREFIX = Regex("^([A-Z]{2,4})\\s*-\\s*")
     private val ARABIC_CODES = setOf("AR", "EAR", "TAR")
+
+    /** Codes that mean something else for films than for channels. */
+    private val CODES = mapOf(
+        "SC" to Country.NORDIC, "LT" to Country.LATIN_AMERICA, "SP" to Country.SPAIN, "PR" to Country.IRAN, "AL" to Country.ALBANIA,
+        "AF" to Country.AFRICA, "BL" to Country.INDIA, "SIN" to Country.INDIA, "PUN" to Country.INDIA,
+    )
+
+    /** Codes that tell neither a country nor a language. */
+    private val OTHER_CODES = setOf("NF", "AS", "KD", "DOC", "TM")
     private val TAG = Regex("\\[[^\\]]*]")
     private val YEAR = Regex("\\s-\\s?((?:19|20)\\d{2})\\s*$")
     private val LOOSE_4K = Regex("\\b4K\\b")

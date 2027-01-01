@@ -85,8 +85,9 @@ object ChannelSorter {
 
     private val PREFIX = Regex("^([\\p{L}+][\\p{L}+ -]{0,10}?)\\s*(?: - |-\\s|\\|)\\s*")
     private val ARABIC_CODES = setOf("AR", "EAR", "TAR", "MBC", "MYHD", "OSN", "JAWY-HD", "STARZPLAY")
-    private val OTHER_CODES = setOf("VIP", "AF", "SC", "PPV", "XMAS", "F1")
-    private val FEEDS = setOf("FR-CAR", "FR-REU")
+    private val OTHER_CODES = setOf("VIP", "AF", "SC", "PPV", "XMAS", "F1", "SP")
+    // One name can stand for several peoples or languages: their channels of the same name are not the same channel.
+    private val FEEDS = setOf("FR-CAR", "FR-REU") + listOf(Country.EX_YUGOSLAVIA, Country.LATIN_AMERICA, Country.CARIBBEAN, Country.INDIA).flatMap { it.prefixes }
     private val EMPTY_SLOT = Regex("\\bNO (EVENT|MATCH)\\b|:\\s*$", RegexOption.IGNORE_CASE)
     private val BACKUP = Regex("\\[BK]|\\(BK\\)|\\bBACKUP\\b", RegexOption.IGNORE_CASE)
     private val DECORATION = Regex("[◉●★¹²³]")

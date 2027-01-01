@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -24,6 +25,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -36,123 +38,161 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import tv.own.owntv.R
+import tv.own.owntv.soso.live.flagOf
+import tv.own.owntv.soso.live.nameOf
+import tv.own.owntv.soso.sort.Country
 import tv.own.owntv.soso.sort.Genre
+import tv.own.owntv.soso.sort.Origin
 import tv.own.owntv.soso.sort.VodGroup
 import tv.own.owntv.soso.sort.VodLibrary
 import tv.own.owntv.soso.sort.VodVersion
+import tv.own.owntv.soso.ui.Cap
+import tv.own.owntv.soso.ui.Keyboard
 import tv.own.owntv.soso.ui.Line
+import tv.own.owntv.soso.ui.MenuLine
+import tv.own.owntv.soso.ui.MenuOver
+import tv.own.owntv.soso.ui.MenuPlace
 import tv.own.owntv.soso.ui.Notice
 import tv.own.owntv.soso.ui.POSTER_WIDTH
 import tv.own.owntv.soso.ui.PictureCard
 import tv.own.owntv.soso.ui.PillButton
 import tv.own.owntv.soso.ui.PosterCard
+import tv.own.owntv.soso.ui.PosterShadows
+import tv.own.owntv.soso.ui.SheetLine
 import tv.own.owntv.soso.ui.SosoColors
 import tv.own.owntv.soso.ui.SosoIcon
+import tv.own.owntv.soso.ui.SosoIconView
 import tv.own.owntv.soso.ui.SosoScreen
+import tv.own.owntv.soso.ui.WaitingCard
 import tv.own.owntv.soso.ui.WideCard
+import tv.own.owntv.soso.ui.capName
 import tv.own.owntv.soso.ui.chosenFrame
+import tv.own.owntv.soso.ui.grouped
 import tv.own.owntv.soso.ui.pageKeys
 import tv.own.owntv.soso.ui.rememberPageKeys
 import tv.own.owntv.soso.ui.tap
+import tv.own.owntv.soso.ui.typed
 import tv.own.owntv.soso.ui.u
 
 /** Posters side by side on a page that is all posters. */
 private const val COLUMNS = 7
 private const val TILE_COLUMNS = 4
+private const val COUNTRY_COLUMNS = 3
+private const val FOUND_COLUMNS = 5
 
 /** Titles of a row before "see all". */
 private const val ROW_LENGTH = 20
 
-sealed interface VodTab {
-    data object Everything : VodTab
-    data class InLanguage(val code: String) : VodTab
-    data object Mine : VodTab
-    data object Genres : VodTab
-}
-
-/** One line of a tab. [opens] is the whole list it is the beginning of. */
-class VodLine(val key: String, val name: String, val groups: List<VodGroup>, val wide: Boolean = false, val opens: VodGrid? = null) {
+/** One row of the page. [opens] is the whole list it is the beginning of. */
+class VodLine(val key: String, val name: String, val groups: List<VodGroup>, val wide: Boolean = false, val opens: VodView? = null) {
     val size: Int get() = groups.size + if (opens == null) 0 else 1
 }
 
-/** Tabs above, and below them rows of titles, a page of posters or the genres. [library] is null while titles are being read. */
-@Composable
-fun VodList(
-    @StringRes title: Int,
-    profileName: String,
-    library: VodLibrary?,
-    mine: Set<Long>,
-    resume: List<Watched>,
-    place: VodPlace,
-    onOpen: (VodGroup) -> Unit,
-    onLeave: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val progress = remember(resume) { resume.associate { it.id to it.part } }
-    if (library == null || library.groups.isEmpty()) {
-        val keys = rememberPageKeys()
-        val text = stringResource(if (library == null) R.string.soso_vod_loading else R.string.soso_vod_no_source)
-        BackHandler { onLeave() }
-        SosoScreen(stringResource(title), profileName, "", modifier.pageKeys(keys, text, {}, {})) {
-            Notice(text, Modifier.offset(x = u(4), y = u(9)).width(u(60)))
-        }
-        return
-    }
-    val grid = place.grid
-    if (grid == null) Tabs(title, profileName, library, mine, resume, progress, place, onOpen, onLeave, modifier)
-    else Whole(title, profileName, library, grid, progress, place, onOpen, modifier)
+/** What the page shows, besides its own place. */
+class VodLists(
+    @StringRes val title: Int,
+    @DrawableRes val face: Int,
+    @StringRes val waiting: Int,
+    val state: VodState,
+    val mine: List<VodGroup>,
+    val started: List<VodGroup>,
+    val resume: List<Watched>,
+    /** Null while the first search goes on. */
+    val found: List<VodGroup>?,
+    val without: Set<Genre> = emptySet(),
+    val byName: Boolean = false,
+)
+
+class VodListActions(
+    val open: (VodGroup) -> Unit,
+    val play: (VodGroup) -> Unit,
+    val isMine: (VodGroup) -> Boolean,
+    val toggleMine: (VodGroup) -> Unit,
+    val forget: (VodGroup) -> Unit,
+    val origin: (Origin) -> Unit,
+    val leave: () -> Unit,
+)
+
+private object Bar {
+    const val SEARCH = 0
+    const val COUNTRY = 1
+    const val GENRE = 2
+    const val MINE = 3
 }
 
+/** A cell of the page that the remote can be on. */
+private class Spot(val key: String, val count: Int, val columns: Int)
+
+/** A bar above to search and to choose a country and a genre, and below it rows of titles or one whole list. */
 @Composable
-private fun Tabs(
-    @StringRes title: Int,
-    profileName: String,
-    library: VodLibrary,
-    mine: Set<Long>,
-    resume: List<Watched>,
-    progress: Map<Long, Float>,
-    place: VodPlace,
-    onOpen: (VodGroup) -> Unit,
-    onLeave: () -> Unit,
-    modifier: Modifier,
-) {
-    val tabs = remember(library) { listOf(VodTab.Everything) + library.languages.map { VodTab.InLanguage(it) } + VodTab.Mine + VodTab.Genres }
-    val at = place.tab.coerceIn(0, tabs.lastIndex)
-    val tab = tabs[at]
-    val language = (tab as? VodTab.InLanguage)?.code
-    val lines = if (tab == VodTab.Everything || language != null) linesOf(library, language, resume) else emptyList()
-    val favorites = remember(library, mine, tab) { if (tab == VodTab.Mine) library.of(mine) else emptyList() }
-    val genres = remember(library, tab) { if (tab == VodTab.Genres) library.genres(null) else emptyList() }
-    val columns = if (tab == VodTab.Genres) TILE_COLUMNS else COLUMNS
-    val cells = if (tab == VodTab.Genres) genres.size else favorites.size
-    val filled = lines.isNotEmpty() || cells > 0
+fun VodList(profileName: String, lists: VodLists, place: VodPlace, actions: VodListActions, modifier: Modifier = Modifier) {
+    if (place.view == VodView.Search) {
+        TitleSearchPage(profileName, lists, place, actions, modifier)
+        return
+    }
+    val state = lists.state
+    val library = state.library
+    val empty = library != null && state.origins.isEmpty()
+    val view = place.view
+    val genre = (view as? VodView.Whole)?.genre
+    val progress = remember(lists.resume) { lists.resume.associate { it.id to it.part } }
+    val lines = if (view == VodView.Rows && library != null) linesOf(library, lists.started, lists.without, lists.byName) else emptyList()
+    val genres = remember(library) { library?.genres.orEmpty() }
+    val posters = remember(view, library, lists.mine, lists.byName) {
+        when (view) {
+            VodView.Mine -> lists.mine
+            is VodView.Whole -> library?.list(view.genre, lists.byName).orEmpty()
+            else -> emptyList()
+        }
+    }
+    val spot = when (view) {
+        VodView.Countries -> Spot("countries", state.origins.size, COUNTRY_COLUMNS)
+        VodView.Genres -> Spot("genres", if (library == null) 0 else genres.size + 1, TILE_COLUMNS)
+        else -> Spot("$view/${state.origin?.id}", posters.size, COLUMNS)
+    }
+    val filled = lines.isNotEmpty() || spot.count > 0
     val inside = place.inside && filled
     val line = place.line.coerceIn(0, lines.lastIndex.coerceAtLeast(0))
-    fun placeOf(key: String) = "$at/$key"
-    fun columnOf(l: VodLine) = (place.columns[placeOf(l.key)] ?: 0).coerceIn(0, l.size - 1)
-    val cell = (place.columns[placeOf("")] ?: 0).coerceIn(0, (cells - 1).coerceAtLeast(0))
+    val cell = (place.columns[spot.key] ?: 0).coerceIn(0, (spot.count - 1).coerceAtLeast(0))
+    fun columnOf(l: VodLine) = (place.columns[l.key] ?: 0).coerceIn(0, l.size - 1)
+    val menu = remember { MenuPlace() }
 
-    fun goTo(tab: Int) {
-        if (tab == at || tab !in tabs.indices) return
-        place.tab = tab
+    fun show(next: VodView, into: Boolean) {
+        if (next == VodView.Countries || next == VodView.Genres) { if (view != VodView.Countries && view != VodView.Genres) place.from = view }
+        if (next == VodView.Countries) place.columns["countries"] = state.origins.indexOfFirst { it.first == state.origin }.coerceAtLeast(0)
+        place.view = next
         place.line = 0
+        place.inside = into
     }
-    fun open(grid: VodGrid) {
-        place.item = 0
-        place.onPills = false
-        place.grid = grid
+    fun choose(origin: Origin) {
+        place.columns.clear()
+        actions.origin(origin)
+        show(place.from.takeIf { it != VodView.Mine } ?: VodView.Rows, false)
+    }
+    fun choose(genre: Genre?) = show(if (genre == null) VodView.Rows else VodView.Whole(genre), true)
+    fun press(button: Int) {
+        place.button = button
+        when (button) {
+            Bar.SEARCH -> { place.from = view; place.view = VodView.Search }
+            Bar.COUNTRY -> if (view == VodView.Countries) show(place.from, false) else if (state.origins.isNotEmpty()) show(VodView.Countries, true)
+            Bar.GENRE -> if (view == VodView.Genres) show(place.from, false) else if (library != null) show(VodView.Genres, true)
+            Bar.MINE -> if (view == VodView.Mine) show(VodView.Rows, false) else show(VodView.Mine, lists.mine.isNotEmpty())
+        }
     }
     fun move(key: Key) {
+        if (menu.open) return menu.move(key)
         if (!inside) {
             when (key) {
-                Key.DirectionLeft -> goTo(at - 1)
-                Key.DirectionRight -> goTo(at + 1)
+                Key.DirectionLeft -> place.button = (place.button - 1).coerceAtLeast(0)
+                Key.DirectionRight -> place.button = (place.button + 1).coerceAtMost(Bar.MINE)
                 Key.DirectionDown -> place.inside = filled
             }
         } else if (lines.isNotEmpty()) {
@@ -160,127 +200,219 @@ private fun Tabs(
             when (key) {
                 Key.DirectionUp -> if (line == 0) place.inside = false else place.line = line - 1
                 Key.DirectionDown -> place.line = (line + 1).coerceAtMost(lines.lastIndex)
-                Key.DirectionLeft -> place.columns[placeOf(l.key)] = (columnOf(l) - 1).coerceAtLeast(0)
-                Key.DirectionRight -> place.columns[placeOf(l.key)] = (columnOf(l) + 1).coerceAtMost(l.size - 1)
+                Key.DirectionLeft -> place.columns[l.key] = (columnOf(l) - 1).coerceAtLeast(0)
+                Key.DirectionRight -> place.columns[l.key] = (columnOf(l) + 1).coerceAtMost(l.size - 1)
             }
         } else {
-            val next = stepInGrid(key, cell, cells, columns)
-            if (next == null) place.inside = false else place.columns[placeOf("")] = next
+            val next = stepInGrid(key, cell, spot.count, spot.columns)
+            if (next == null) place.inside = false else place.columns[spot.key] = next
         }
     }
-    fun press(l: VodLine, column: Int) {
-        val group = l.groups.getOrNull(column)
-        if (group != null) onOpen(group) else l.opens?.let(::open)
+    fun pressCell(i: Int) {
+        place.columns[spot.key] = i
+        when (view) {
+            VodView.Countries -> choose(state.origins[i].first)
+            VodView.Genres -> choose(genres.getOrNull(i - 1))
+            else -> { place.inside = true; actions.open(posters[i]) }
+        }
+    }
+    fun press(l: Int, column: Int) {
+        place.inside = true
+        place.line = l
+        place.columns[lines[l].key] = column
+        val group = lines[l].groups.getOrNull(column)
+        if (group != null) actions.open(group) else lines[l].opens?.let { show(it, true) }
     }
     fun press() {
         when {
-            !inside -> place.inside = filled
-            lines.isNotEmpty() -> press(lines[line], columnOf(lines[line]))
-            tab == VodTab.Genres -> open(VodGrid(genres[cell], null))
-            else -> onOpen(favorites[cell])
+            menu.open -> menu.press()
+            !inside -> press(place.button)
+            lines.isNotEmpty() -> press(line, columnOf(lines[line]))
+            else -> pressCell(cell)
         }
     }
-    // Back goes up to the tabs first only when the page was scrolled: otherwise they are in sight already.
-    BackHandler { if (inside && (line > 0 || cell >= columns)) { place.line = 0; place.columns.remove(placeOf("")); place.inside = false } else onLeave() }
+    val resumeName = stringResource(R.string.soso_home_resume)
+    val openName = stringResource(R.string.soso_menu_open)
+    val addName = stringResource(R.string.soso_vod_add_mine)
+    val removeName = stringResource(R.string.soso_menu_remove_mine)
+    val forgetName = stringResource(R.string.soso_menu_forget)
+    fun hold() {
+        if (menu.open || !inside) return
+        val group = (if (lines.isNotEmpty()) lines[line].groups.getOrNull(columnOf(lines[line])) else posters.getOrNull(cell)) ?: return
+        val begun = group.versions.any { it.id in progress }
+        menu.show(
+            group.title,
+            listOfNotNull(
+                MenuLine(resumeName) { actions.play(group) }.takeIf { begun },
+                MenuLine(openName) { actions.open(group) },
+                MenuLine(if (actions.isMine(group)) removeName else addName) { actions.toggleMine(group) },
+                MenuLine(forgetName) { actions.forget(group) }.takeIf { begun },
+            ),
+        )
+    }
+    BackHandler {
+        when {
+            view == VodView.Countries || view == VodView.Genres -> show(place.from, false)
+            view != VodView.Rows -> show(VodView.Rows, false)
+            inside && line > 0 -> { place.line = 0; place.inside = false }
+            else -> actions.leave()
+        }
+    }
 
     val seeAll = stringResource(R.string.soso_vod_see_all)
+    val names = listOf(
+        stringResource(R.string.soso_vod_search),
+        state.origin?.let { nameOf(it) } ?: stringResource(R.string.soso_vod_country),
+        stringResource(genre?.let(::nameOf) ?: if (view is VodView.Whole) R.string.soso_shelf_new else R.string.soso_vod_all_genres),
+        stringResource(R.string.soso_vod_mine),
+    )
     val said = when {
-        !inside -> nameOf(tab)
+        menu.open -> menu.said
+        !inside -> names[place.button]
         lines.isNotEmpty() -> lines[line].let { it.groups.getOrNull(columnOf(it))?.title ?: seeAll }
-        tab == VodTab.Genres -> stringResource(nameOf(genres[cell]))
-        else -> favorites[cell].title
+        view == VodView.Countries -> nameOf(state.origins[cell].first)
+        view == VodView.Genres -> genres.getOrNull(cell - 1)?.let { stringResource(nameOf(it)) } ?: names[Bar.GENRE]
+        else -> posters[cell].title
     }
     val keys = rememberPageKeys()
     SosoScreen(
-        stringResource(title), profileName,
-        stringResource(if (inside) R.string.soso_vod_hint_inside else R.string.soso_vod_hint_tabs),
-        modifier.pageKeys(keys, said, ::move, ::press), hintAtStart = true,
+        stringResource(lists.title), profileName,
+        stringResource(
+            when {
+                !inside -> R.string.soso_vod_hint_bar
+                view == VodView.Countries || view == VodView.Genres -> R.string.soso_vod_hint_pick
+                else -> R.string.soso_vod_hint_inside
+            },
+        ),
+        modifier.pageKeys(keys, said, ::move, ::press, ::hold), hintAtStart = true,
     ) {
         Row(Modifier.offset(x = u(4), y = u(7.4)), horizontalArrangement = Arrangement.spacedBy(u(0.9))) {
-            tabs.forEachIndexed { i, t ->
-                PillButton(nameOf(t) + if (t == VodTab.Genres) "  ›" else "", i == at && !inside, on = i == at) { goTo(i); place.inside = false }
-            }
+            BarButton(names[0], place.button == 0 && !inside, icon = SosoIcon.SEARCH) { press(0) }
+            BarButton(names[1], place.button == 1 && !inside, on = view == VodView.Countries, flag = state.origin?.let(::flagOf), opens = true) { press(1) }
+            BarButton(names[2], place.button == 2 && !inside, on = view == VodView.Genres || view is VodView.Whole, opens = true) { press(2) }
+            BarButton(names[3], place.button == 3 && !inside, on = view == VodView.Mine) { press(3) }
         }
         val frame = Modifier.offset(y = u(12.6)).fillMaxWidth().height(u(40.6))
         when {
-            lines.isNotEmpty() -> Lines(lines, line, inside, ::columnOf, progress, language == null && library.languages.isNotEmpty(), seeAll, frame.clipToBounds()) { l, c ->
-                place.inside = true
-                place.line = l
-                place.columns[placeOf(lines[l].key)] = c
-                press(lines[l], c)
+            empty -> Notice(stringResource(R.string.soso_vod_no_source), Modifier.offset(x = u(4), y = u(14)).width(u(70)))
+            view == VodView.Countries -> Cells(view, COUNTRY_COLUMNS, state.origins.size, cell, 0.8, frame.padding(horizontal = u(4)), lines = 6) { i ->
+                val (origin, count) = state.origins[i]
+                SheetLine(inside && i == cell, Modifier.background(SosoColors.Panel, RoundedCornerShape(u(0.7))), onTap = { pressCell(i) }) {
+                    Image(painterResource(flagOf(origin)), null, Modifier.size(u(3.2)).clip(CircleShape), contentScale = ContentScale.Crop)
+                    Line(nameOf(origin), 1.7, Modifier.weight(1f), 500)
+                    Line(grouped(count), 1.3, color = SosoColors.Soft)
+                }
             }
-            tab == VodTab.Genres -> Cells(tab, TILE_COLUMNS, cells, cell, 1.1, frame) { i ->
-                Tile(stringResource(nameOf(genres[i])), sceneOf(genres[i]), library.list(genres[i], null).size, inside && i == cell) { open(VodGrid(genres[i], null)) }
+            view == VodView.Mine && posters.isEmpty() -> Notice(stringResource(R.string.soso_vod_mine_empty), Modifier.offset(x = u(4), y = u(14)).width(u(70)))
+            view == VodView.Mine -> Cells(spot.key, COLUMNS, posters.size, cell, 0.6, frame) { i -> Poster(posters[i], inside && i == cell, progress, true) { pressCell(i) } }
+            library == null -> {
+                PosterShadows(Modifier.offset(x = u(4.5), y = u(14.6)))
+                WaitingCard(
+                    lists.face, stringResource(lists.waiting),
+                    if (state.total > 0) stringResource(R.string.soso_wait_sorted, grouped(state.done), grouped(state.total)) else stringResource(R.string.soso_wait_source),
+                    if (state.total > 0) state.done.toFloat() / state.total else null,
+                    Modifier.align(Alignment.TopCenter).offset(y = u(20)),
+                )
             }
-            favorites.isEmpty() -> Notice(stringResource(R.string.soso_vod_mine_empty), Modifier.offset(x = u(4), y = u(14)).width(u(70)))
-            else -> Cells(tab, COLUMNS, cells, cell, 0.6, frame) { i -> Poster(favorites[i], inside && i == cell, progress, library.languages.isNotEmpty()) { onOpen(favorites[i]) } }
+            view == VodView.Genres -> Cells(view, TILE_COLUMNS, genres.size + 1, cell, 1.1, frame, lines = 3) { i ->
+                val of = genres.getOrNull(i - 1)
+                Tile(stringResource(of?.let(::nameOf) ?: R.string.soso_vod_all_genres), of?.let(::sceneOf) ?: R.drawable.soso_scene_desert, library.list(of).size, inside && i == cell) { pressCell(i) }
+            }
+            lines.isNotEmpty() -> Lines(lines, line, inside, ::columnOf, progress, seeAll, frame.clipToBounds(), ::press)
+            posters.isEmpty() -> Notice(stringResource(R.string.soso_vod_nothing), Modifier.offset(x = u(4), y = u(14)).width(u(70)))
+            else -> Cells(spot.key, COLUMNS, posters.size, cell, 0.6, frame) { i -> Poster(posters[i], inside && i == cell, progress, false) { pressCell(i) } }
         }
+        MenuOver(menu)
+    }
+}
+
+/** A button of the bar, with a flag or a drawing before its name. */
+@Composable
+private fun BarButton(name: String, chosen: Boolean, on: Boolean = false, icon: SosoIcon? = null, @DrawableRes flag: Int? = null, opens: Boolean = false, onTap: () -> Unit) {
+    val ink = if (chosen) SosoColors.Ground else Color.White
+    Row(
+        Modifier.height(u(3.75)).clip(CircleShape)
+            .background(if (chosen) SosoColors.Gold else if (on) Color.White.copy(alpha = 0.3f) else SosoColors.Chip)
+            .tap(onTap).padding(start = u(if (flag != null) 0.8 else 1.7), end = u(1.7)),
+        horizontalArrangement = Arrangement.spacedBy(u(0.8)), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        icon?.let { SosoIconView(it, u(1.9), color = ink) }
+        flag?.let { Image(painterResource(it), null, Modifier.size(u(2.4)).clip(CircleShape), contentScale = ContentScale.Crop) }
+        Line(name, 1.5, weight = 600, color = ink)
+        if (opens) SosoIconView(SosoIcon.DOWN, u(1.3), color = ink)
     }
 }
 
 /** What was started, what is new, then each genre. */
 @Composable
-private fun linesOf(library: VodLibrary, language: String?, resume: List<Watched>): List<VodLine> {
-    val started = stringResource(R.string.soso_home_resume)
+private fun linesOf(library: VodLibrary, started: List<VodGroup>, without: Set<Genre>, byName: Boolean): List<VodLine> {
+    val resume = stringResource(R.string.soso_home_resume)
     val new = stringResource(R.string.soso_shelf_new)
-    val genres = remember(library, language) { library.genres(language) }
+    val genres = remember(library, without) { library.genres.filter { it !in without } }
     val names = genres.map { stringResource(nameOf(it)) }
-    return remember(library, language, resume) {
+    return remember(library, started, genres, byName) {
         fun line(genre: Genre?, name: String): VodLine {
-            val all = library.list(genre, language)
-            return VodLine(genre?.name ?: "new", name, all.take(ROW_LENGTH), opens = VodGrid(genre, language).takeIf { all.size > ROW_LENGTH })
+            val all = library.list(genre, byName && genre != null)
+            return VodLine(genre?.name ?: "new", name, all.take(ROW_LENGTH), opens = VodView.Whole(genre).takeIf { all.size > ROW_LENGTH })
         }
         buildList {
-            val begun = library.of(resume.map { it.id }, language).take(ROW_LENGTH)
-            if (begun.isNotEmpty()) add(VodLine("resume", started, begun, wide = true))
+            if (started.isNotEmpty()) add(VodLine("resume", resume, started.take(ROW_LENGTH), wide = true))
             add(line(null, new))
             genres.forEachIndexed { i, genre -> add(line(genre, names[i])) }
         }.filter { it.groups.isNotEmpty() }
     }
 }
 
-/** A whole list of posters, with the languages above it. */
+/** Letters on the left, the titles that answer on the right. */
 @Composable
-private fun Whole(@StringRes title: Int, profileName: String, library: VodLibrary, grid: VodGrid, progress: Map<Long, Float>, place: VodPlace, onOpen: (VodGroup) -> Unit, modifier: Modifier) {
-    val choices = if (library.languages.isEmpty()) emptyList() else listOf<String?>(null) + library.languages
-    val list = remember(library, grid) { library.list(grid.genre, grid.language) }
-    val item = place.item.coerceIn(0, (list.size - 1).coerceAtLeast(0))
-    val onPills = choices.isNotEmpty() && (place.onPills || list.isEmpty())
-    val at = choices.indexOf(grid.language).coerceAtLeast(0)
-    fun speak(i: Int) {
-        if (i !in choices.indices || i == at) return
-        place.item = 0
-        place.grid = grid.copy(language = choices[i])
-    }
+private fun TitleSearchPage(profileName: String, lists: VodLists, place: VodPlace, actions: VodListActions, modifier: Modifier) {
+    val search = place.search
+    val query by search.query.collectAsStateWithLifecycle()
+    val found = lists.found.orEmpty()
+    val inResults = search.inResults && found.isNotEmpty()
+    val item = search.item.coerceIn(0, (found.size - 1).coerceAtLeast(0))
+    fun close() { search.inResults = false; place.view = place.from }
     fun move(key: Key) {
-        if (onPills) {
-            when (key) {
-                Key.DirectionLeft -> speak(at - 1)
-                Key.DirectionRight -> speak(at + 1)
-                Key.DirectionDown -> place.onPills = false
-            }
+        if (!inResults) {
+            if (!search.keyboard.move(key) && key == Key.DirectionRight) search.inResults = found.isNotEmpty()
+        } else if (key == Key.DirectionLeft && item % FOUND_COLUMNS == 0) {
+            search.inResults = false
         } else {
-            val next = stepInGrid(key, item, list.size, COLUMNS)
-            if (next == null) place.onPills = choices.isNotEmpty() else place.item = next
+            search.item = stepInGrid(key, item, found.size, FOUND_COLUMNS) ?: item
         }
     }
-    BackHandler { place.grid = null }
-    val name = stringResource(grid.genre?.let(::nameOf) ?: R.string.soso_shelf_new)
+    fun press(cap: Cap) = search.type(search.keyboard.press(cap, search.query.value))
+    BackHandler { if (inResults) search.inResults = false else close() }
     val keys = rememberPageKeys()
+    val title = stringResource(R.string.soso_vod_search)
     SosoScreen(
-        stringResource(title) + "  ›  " + name, profileName,
-        stringResource(if (onPills) R.string.soso_vod_hint_languages else R.string.soso_vod_hint_grid),
-        modifier.pageKeys(keys, if (onPills) languageTitle(choices[at]) else list.getOrNull(item)?.title ?: name, ::move, { if (onPills) place.onPills = false else list.getOrNull(item)?.let(onOpen) }),
+        stringResource(lists.title) + "  ›  " + title, profileName,
+        stringResource(if (inResults) R.string.soso_search_hint_results else R.string.soso_search_hint_keyboard),
+        modifier.pageKeys(keys, if (inResults) found[item].title else capName(search.keyboard.cap), ::move, { if (inResults) actions.open(found[item]) else press(search.keyboard.cap) }) { e ->
+            typed(e, search.query.value)?.also(search::type) != null
+        },
         hintAtStart = true,
     ) {
-        if (choices.isNotEmpty()) {
-            Row(Modifier.offset(x = u(4), y = u(7.4)), horizontalArrangement = Arrangement.spacedBy(u(0.9))) {
-                choices.forEachIndexed { i, code -> PillButton(languageTitle(code), i == at && onPills, on = i == at) { speak(i) } }
+        Column(Modifier.offset(x = u(4), y = u(7.4)).width(u(29)), verticalArrangement = Arrangement.spacedBy(u(1.2))) {
+            Row(
+                Modifier.fillMaxWidth().height(u(5.2)).background(SosoColors.Panel, RoundedCornerShape(u(0.9))).padding(horizontal = u(1.4)),
+                horizontalArrangement = Arrangement.spacedBy(u(1)), verticalAlignment = Alignment.CenterVertically,
+            ) {
+                SosoIconView(SosoIcon.SEARCH, u(2), color = SosoColors.Gold)
+                Line(if (query.isEmpty()) title else "$query|", 1.8, Modifier.weight(1f), 500, if (query.isEmpty()) SosoColors.Faint else Color.White)
             }
+            Keyboard(search.keyboard, !inResults) { search.inResults = false; press(it) }
         }
-        if (list.isEmpty()) Notice(stringResource(R.string.soso_vod_nothing), Modifier.offset(x = u(4), y = u(14)).width(u(70)))
-        else Cells(grid, COLUMNS, list.size, item, 0.6, Modifier.offset(y = u(12.6)).fillMaxWidth().height(u(40.6))) { i ->
-            Poster(list[i], !onPills && i == item, progress, grid.language == null && library.languages.isNotEmpty()) { place.item = i; place.onPills = false; onOpen(list[i]) }
+        val frame = Modifier.offset(x = u(33), y = u(7.4)).width(u(63)).height(u(45.8))
+        if (found.isEmpty()) {
+            val text = when {
+                query.isBlank() -> R.string.soso_vod_search_start
+                lists.found == null -> R.string.soso_search_looking
+                else -> R.string.soso_search_nothing
+            }
+            Notice(stringResource(text), frame.padding(start = u(4), top = u(1)))
+        } else {
+            Cells(query, FOUND_COLUMNS, found.size, item, 0.6, frame) { i -> Poster(found[i], inResults && i == item, emptyMap(), true) { search.item = i; search.inResults = true; actions.open(found[i]) } }
         }
     }
 }
@@ -314,7 +446,7 @@ fun Cells(of: Any, columns: Int, count: Int, at: Int, gap: Double, modifier: Mod
 
 @Composable
 private fun Lines(
-    lines: List<VodLine>, at: Int, inside: Boolean, columnOf: (VodLine) -> Int, progress: Map<Long, Float>, tellLanguage: Boolean, seeAll: String,
+    lines: List<VodLine>, at: Int, inside: Boolean, columnOf: (VodLine) -> Int, progress: Map<Long, Float>, seeAll: String,
     modifier: Modifier, onPick: (Int, Int) -> Unit,
 ) {
     val state = rememberLazyListState(at)
@@ -331,9 +463,9 @@ private fun Lines(
                         val chosen = inside && i == at && c == column
                         if (l.wide) {
                             val part = group.versions.firstNotNullOfOrNull { progress[it.id] }
-                            WideCard(group.title, factsOf(group, tellLanguage), group.poster, chosen, progress = part) { onPick(i, c) }
+                            WideCard(group.title, factsOf(group, true), group.poster, chosen, progress = part) { onPick(i, c) }
                         } else {
-                            Poster(group, chosen, progress, tellLanguage) { onPick(i, c) }
+                            Poster(group, chosen, progress, false) { onPick(i, c) }
                         }
                     }
                     if (l.opens != null) item(key = "all") {
@@ -351,10 +483,26 @@ private fun Lines(
 private fun Poster(group: VodGroup, chosen: Boolean, progress: Map<Long, Float>, tellLanguage: Boolean, onTap: () -> Unit) =
     PosterCard(group.title, factsOf(group, tellLanguage), group.poster, chosen, progress = group.versions.firstNotNullOfOrNull { progress[it.id] }, onTap = onTap)
 
-/** The year, and the language where titles of several are mixed. */
+/** The year, and where the title comes from when titles of several countries are mixed. */
 @Composable
-fun factsOf(group: VodGroup, tellLanguage: Boolean): String =
-    listOfNotNull(group.year?.toString(), languageOf(group)?.takeIf { tellLanguage || group.versions.first().name.subtitled }).joinToString("  ·  ")
+fun factsOf(group: VodGroup, tellOrigin: Boolean): String = listOfNotNull(
+    group.year?.toString(), nameOf(group.origin).takeIf { tellOrigin && group.origin != Origin.Elsewhere }, languageOf(group).takeIf { group.versions.first().name.subtitled },
+).joinToString("  ·  ")
+
+@Composable
+fun nameOf(origin: Origin): String = when (origin) {
+    Origin.ArabWorld -> stringResource(R.string.soso_origin_arab)
+    Origin.Elsewhere -> stringResource(R.string.soso_origin_other)
+    // Sources say "EN", whether a film is American or British.
+    is Origin.From -> if (origin.country == Country.UNITED_KINGDOM) stringResource(R.string.soso_origin_english) else nameOf(origin.country)
+}
+
+@DrawableRes
+fun flagOf(origin: Origin): Int = when (origin) {
+    Origin.ArabWorld -> R.drawable.soso_scene_desert
+    Origin.Elsewhere -> R.drawable.soso_scene_espace
+    is Origin.From -> flagOf(origin.country)
+}
 
 @Composable
 private fun Tile(name: String, @DrawableRes scene: Int, count: Int, chosen: Boolean, onTap: () -> Unit) {
@@ -385,25 +533,8 @@ fun languageOf(version: VodVersion): String? {
 private fun languageName(code: String): String =
     java.util.Locale.forLanguageTag(code).getDisplayLanguage(java.util.Locale.FRENCH).replaceFirstChar { it.uppercase() }
 
-@Composable
-private fun nameOf(tab: VodTab): String = when (tab) {
-    VodTab.Everything -> stringResource(R.string.soso_vod_tab_everything)
-    VodTab.Mine -> stringResource(R.string.soso_vod_mine)
-    VodTab.Genres -> stringResource(R.string.soso_vod_tab_genres)
-    is VodTab.InLanguage -> languageTitle(tab.code)
-}
-
-/** What titles in [language] are listed under; null is every language. */
-@Composable
-fun languageTitle(language: String?): String = when (language) {
-    null -> stringResource(R.string.soso_vod_every_language)
-    "fr" -> stringResource(R.string.soso_vod_in_french)
-    "ar" -> stringResource(R.string.soso_vod_in_arabic)
-    else -> languageName(language)
-}
-
 @StringRes
-private fun nameOf(genre: Genre): Int = when (genre) {
+fun nameOf(genre: Genre): Int = when (genre) {
     Genre.ACTION -> R.string.soso_shelf_action
     Genre.COMEDY -> R.string.soso_shelf_comedy
     Genre.DRAMA -> R.string.soso_shelf_drama
@@ -420,7 +551,7 @@ private fun nameOf(genre: Genre): Int = when (genre) {
 }
 
 @DrawableRes
-private fun sceneOf(genre: Genre): Int = when (genre) {
+fun sceneOf(genre: Genre): Int = when (genre) {
     Genre.ACTION -> R.drawable.soso_scene_espace
     Genre.COMEDY -> R.drawable.soso_scene_ballons
     Genre.DRAMA -> R.drawable.soso_scene_mer

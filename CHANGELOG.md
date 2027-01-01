@@ -1,5 +1,17 @@
 # Versions
 
+## 0.3.0
+
+- Accueil : de nouvelles icônes, Recherche en premier et Réglages en haut à droite.
+- Reprendre : réduit en bas de l'écran. Bas l'ouvre sur trois lignes : les plus récents, films et séries, direct.
+- Appui long sur OK : reprendre, ajouter à ma liste ou retirer de Reprendre, sur l'accueil comme dans Films et Séries.
+- Films et Séries : on choisit le pays, puis le genre, et on cherche un titre directement dans la page.
+- Direct : Tous les bouquets montre toutes les régions et tous les pays de la source. Un pays ou un bouquet peut aller sur la première page.
+- Direct : le son est activé dans l'aperçu, avec un réglage pour le couper.
+- Attente : l'appli dit ce qu'elle range et où elle en est.
+- Réglages : une section pour chaque partie de l'appli.
+- Clavier : gauche et droite suivent enfin la télécommande.
+
 ## 0.2.0
 
 Toute l'appli a maintenant le même style. Les écrans d'OwnTV ne sont plus dans le projet.

@@ -28,6 +28,7 @@ import tv.own.owntv.core.network.ConnectivityObserver
 import tv.own.owntv.core.repository.activeProfileSources
 import tv.own.owntv.core.settings.SettingsRepository
 import tv.own.owntv.core.sync.AutoRefresh
+import tv.own.owntv.soso.SosoSettings
 import tv.own.owntv.soso.home.HomeDoor
 import tv.own.owntv.soso.home.HomePlace
 import tv.own.owntv.soso.live.LiveGroup
@@ -50,6 +51,7 @@ class AppViewModel(
     sourceDao: SourceDao,
     upkeep: Upkeep,
     connectivity: ConnectivityObserver,
+    soso: SosoSettings,
 ) : ViewModel() {
 
     var screen by mutableStateOf(Screen.HOME)
@@ -85,9 +87,7 @@ class AppViewModel(
         titleFrom = null
         channels = emptyList()
         search.clear()
-        home.door = HomeDoor.DIRECT.ordinal
-        home.card = 0
-        home.inCards = false
+        home.reset()
         settingsPlace.reset()
     }
 
@@ -103,6 +103,7 @@ class AppViewModel(
     init {
         // What is known of a title comes from the source: nothing is asked elsewhere.
         viewModelScope.launch { if (settings.metadataMode.first() != MetadataMode.PROVIDER) settings.setMetadataMode(MetadataMode.PROVIDER) }
+        viewModelScope.launch { if (soso.firstSound()) settings.setLivePreviewAudio(true) }
         viewModelScope.launch {
             runCatching { epgMigration.run() }
             activeProfileSources(settings, sourceDao).map { active -> active.sources.filter { it.lastSyncAt != null } }

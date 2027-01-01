@@ -25,4 +25,16 @@ class FinderTest {
         assertEquals(emptyList<String>(), finder.find("  "))
         assertEquals(emptyList<String>(), finder.find("zzz"))
     }
+
+    private fun globs(pattern: String, name: String) =
+        Regex(pattern.replace("*", ".*")).matches(name.lowercase())
+
+    @Test
+    fun `what the database gives holds what is looked for`() {
+        listOf("cinema eli" to "Élite Cinéma", "قناه الاولي" to "القناة الأولى", "ELEVE" to "Les Élèves").forEach { (query, name) ->
+            assertEquals(query, true, Finder.patterns(query).all { globs(it, name) })
+        }
+        assertEquals(true, globs(Finder.joinedPattern("spiderman"), "spiderman"))
+        assertEquals(emptyList<String>(), Finder.patterns("* ? ["))
+    }
 }

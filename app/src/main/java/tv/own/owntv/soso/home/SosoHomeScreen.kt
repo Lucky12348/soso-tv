@@ -5,14 +5,14 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,39 +21,32 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
-import kotlin.math.abs
 import org.koin.androidx.compose.koinViewModel
 import tv.own.owntv.R
 import tv.own.owntv.core.database.entity.ChannelEntity
@@ -62,32 +55,49 @@ import tv.own.owntv.core.home.HeroItem
 import tv.own.owntv.core.home.homeKey
 import tv.own.owntv.core.parser.XtEpgEntry
 import tv.own.owntv.features.live.LiveViewModel
+import tv.own.owntv.features.movies.MovieViewModel
+import tv.own.owntv.features.series.SeriesViewModel
 import tv.own.owntv.soso.sort.ChannelSorter
 import tv.own.owntv.soso.sort.VodSorter
 import tv.own.owntv.soso.ui.Line
 import tv.own.owntv.soso.ui.LogoPanel
+import tv.own.owntv.soso.ui.MenuLine
+import tv.own.owntv.soso.ui.MenuOver
+import tv.own.owntv.soso.ui.MenuPlace
 import tv.own.owntv.soso.ui.ProgressLine
 import tv.own.owntv.soso.ui.Scene
 import tv.own.owntv.soso.ui.SosoColors
 import tv.own.owntv.soso.ui.SosoIcon
 import tv.own.owntv.soso.ui.SosoIconView
 import tv.own.owntv.soso.ui.SosoScreen
+import tv.own.owntv.soso.ui.chosenFrame
 import tv.own.owntv.soso.ui.clockLength
+import tv.own.owntv.soso.ui.pageKeys
 import tv.own.owntv.soso.ui.rememberNow
-import tv.own.owntv.soso.ui.requestFocusRetrying
+import tv.own.owntv.soso.ui.rememberPageKeys
+import tv.own.owntv.soso.ui.tap
 import tv.own.owntv.soso.ui.u
 
-/** The round buttons of the home screen. */
-enum class HomeDoor(@StringRes val title: Int, val icon: SosoIcon, @DrawableRes val scene: Int) {
-    SETTINGS(R.string.soso_home_settings, SosoIcon.SETTINGS, R.drawable.soso_scene_ville),
-    SEARCH(R.string.soso_home_search, SosoIcon.SEARCH, R.drawable.soso_scene_espace),
-    DIRECT(R.string.soso_home_direct, SosoIcon.TV, R.drawable.soso_scene_medina),
-    MOVIES(R.string.soso_home_movies, SosoIcon.FILM, R.drawable.soso_scene_desert),
-    SERIES(R.string.soso_home_series, SosoIcon.SERIES, R.drawable.soso_scene_lanternes),
+/** What the home screen leads to. The settings are apart, beside the time. */
+enum class HomeDoor(@StringRes val title: Int, @DrawableRes val face: Int, @DrawableRes val scene: Int) {
+    SEARCH(R.string.soso_home_search, R.drawable.soso_face_search, R.drawable.soso_scene_espace),
+    DIRECT(R.string.soso_home_direct, R.drawable.soso_face_direct, R.drawable.soso_scene_medina),
+    MOVIES(R.string.soso_home_movies, R.drawable.soso_face_films, R.drawable.soso_scene_desert),
+    SERIES(R.string.soso_home_series, R.drawable.soso_face_series, R.drawable.soso_scene_lanternes),
+    SETTINGS(R.string.soso_home_settings, R.drawable.soso_face_settings, R.drawable.soso_scene_ville),
+    ;
+
+    companion object { val Row = entries - SETTINGS }
 }
 
-/** A card of the "resume" row. [logo] is for channels, [picture] for films and series. */
-class ResumeCard(val key: String, val title: String, val kind: ResumeKind, val picture: String?, val logo: String?, val progress: Float?, val play: () -> Unit)
+/** A card of what can be taken up again. [logo] is for channels, [picture] for films and series. [at] is when it was watched. */
+class ResumeCard(
+    val key: String, val title: String, val kind: ResumeKind, val picture: String?, val logo: String?, val progress: Float?, val at: Long = 0,
+    val forget: () -> Unit = {}, val mine: Mine? = null, val play: () -> Unit,
+)
+
+/** Whether a film or series is in the list its viewer keeps, and how to change that. */
+class Mine(val on: Boolean, val toggle: () -> Unit)
 
 sealed interface ResumeKind {
     /** [programme] is what is on now. */
@@ -96,11 +106,21 @@ sealed interface ResumeKind {
     data class Episode(val season: Int, val number: Int) : ResumeKind
 }
 
-/** Where the focus was, kept outside the screen: Back from a section lands on the button that opened it. */
+internal enum class HomeZone { SETTINGS, DOORS, CARDS }
+
+/** Where the remote was, kept outside the screen: Back from a section lands on the button that opened it. */
 class HomePlace {
-    var door by mutableIntStateOf(HomeDoor.DIRECT.ordinal)
-    var card by mutableIntStateOf(0)
-    var inCards by mutableStateOf(false)
+    internal var zone by mutableStateOf(HomeZone.DOORS)
+    var door by mutableStateOf(HomeDoor.DIRECT)
+    internal var row by mutableIntStateOf(0)
+    internal val columns = mutableStateMapOf<Int, Int>()
+
+    fun reset() {
+        zone = HomeZone.DOORS
+        door = HomeDoor.DIRECT
+        row = 0
+        columns.clear()
+    }
 }
 
 /** What the cards do. */
@@ -120,188 +140,219 @@ fun SosoHomeScreen(
     modifier: Modifier = Modifier,
     vm: HomeViewModel = koinViewModel(),
     liveVm: LiveViewModel = koinViewModel(),
+    movieVm: MovieViewModel = koinViewModel(),
+    seriesVm: SeriesViewModel = koinViewModel(),
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val programmes by liveVm.nowProgrammes.collectAsStateWithLifecycle()
+    val films by movieVm.favoriteIds.collectAsStateWithLifecycle()
+    val series by seriesVm.favoriteIds.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { vm.refresh() }
     LaunchedEffect(state.channels) { liveVm.ensureNowPlaying(state.channels.take(MOST_CARDS)) }
     val now = rememberNow()
-    val cards = remember(state, programmes, now) { resumeCards(state, programmes, now, actions) }
-    HomeContent(place, profileName, cards, actions.open, actions.exit, modifier)
-}
-
-private const val MOST_CARDS = 4
-
-/** What was watched last: films and series half seen first, then channels, at most four. */
-private fun resumeCards(state: HomeState, programmes: Map<Long, XtEpgEntry>, now: Long, actions: HomeActions): List<ResumeCard> {
-    fun part(item: HeroItem) = if (item.durationMs > 0) (item.positionMs.toFloat() / item.durationMs).coerceIn(0f, 1f) else null
-    val videos = state.videos.mapNotNull { item ->
-        val picture = state.pictures[item.homeKey]
-        when (item) {
-            is HeroItem.MovieHero -> ResumeCard(
-                item.homeKey, VodSorter.parse(item.movie.name).title, ResumeKind.Movie((item.durationMs - item.positionMs).takeIf { item.durationMs > 0 }),
-                picture ?: item.movie.posterUrl, null, part(item),
-            ) { actions.movie(item.movie.id, item.seekToMs) }
-            is HeroItem.SeriesHero -> ResumeCard(
-                item.homeKey, VodSorter.parse(item.series.name).title,
-                ResumeKind.Episode(item.episode.seasonNumber, item.episode.episodeNumber), picture ?: item.series.posterUrl, null, part(item),
-            ) { actions.episode(item.series.id, item.episode.id, item.seekToMs) }
-            is HeroItem.LiveHero -> null
+    val videos = remember(state, films, series) {
+        state.videos.mapNotNull { item ->
+            val picture = state.pictures[item.homeKey]
+            val part = if (item.durationMs > 0) (item.positionMs.toFloat() / item.durationMs).coerceIn(0f, 1f) else null
+            when (item) {
+                is HeroItem.MovieHero -> ResumeCard(
+                    item.homeKey, VodSorter.parse(item.movie.name).title, ResumeKind.Movie((item.durationMs - item.positionMs).takeIf { item.durationMs > 0 }),
+                    picture ?: item.movie.posterUrl, null, part, item.lastEngagementAt, { vm.forget(item) }, Mine(item.movie.id in films) { movieVm.toggleFavorite(item.movie) },
+                ) { actions.movie(item.movie.id, item.seekToMs) }
+                is HeroItem.SeriesHero -> ResumeCard(
+                    item.homeKey, VodSorter.parse(item.series.name).title, ResumeKind.Episode(item.episode.seasonNumber, item.episode.episodeNumber),
+                    picture ?: item.series.posterUrl, null, part, item.lastEngagementAt, { vm.forget(item) }, Mine(item.series.id in series) { seriesVm.toggleFavorite(item.series) },
+                ) { actions.episode(item.series.id, item.episode.id, item.seekToMs) }
+                is HeroItem.LiveHero -> null
+            }
         }
     }
-    val channels = ChannelSorter.group(state.channels) { it.name }.map { group ->
+    val channels = remember(state, programmes, now) { channelCards(state, programmes, now, vm::forget, actions.channel) }
+    HomeContent(place, profileName, videos, channels, actions.open, actions.exit, modifier)
+}
+
+private const val MOST_CARDS = 10
+
+/** As many as fit on the screen. */
+private const val CARDS_ACROSS = 5
+
+private fun channelCards(state: HomeState, programmes: Map<Long, XtEpgEntry>, now: Long, forget: (List<Long>) -> Unit, play: (ChannelEntity) -> Unit): List<ResumeCard> =
+    ChannelSorter.group(state.channels) { it.name }.take(MOST_CARDS).map { group ->
         // The version watched last, not the best one.
         val watched = state.channels.first { c -> group.versions.any { it.item.id == c.id } }
         val on = programmes[watched.id]?.takeIf { now in it.startMs..it.stopMs && it.stopMs > it.startMs }
         ResumeCard(
             "live:" + group.id, group.title, ResumeKind.Live(on?.title), null, watched.displayLogoUrl,
-            on?.let { (now - it.startMs).toFloat() / (it.stopMs - it.startMs) },
-        ) { actions.channel(watched) }
+            on?.let { (now - it.startMs).toFloat() / (it.stopMs - it.startMs) }, state.times[watched.id] ?: 0, { forget(group.versions.map { it.item.id }) },
+        ) { play(watched) }
     }
-    val kept = videos.take(if (channels.isEmpty()) MOST_CARDS else maxOf(2, MOST_CARDS - channels.size))
-    return kept + channels.take(MOST_CARDS - kept.size)
-}
+
+private class CardRow(val name: String, val cards: List<ResumeCard>)
 
 /** The home screen without its data, so that it can be drawn with sample cards. */
 @Composable
 fun HomeContent(
     place: HomePlace,
     profileName: String,
-    cards: List<ResumeCard>,
+    videos: List<ResumeCard>,
+    channels: List<ResumeCard>,
     onOpen: (HomeDoor) -> Unit,
     onExit: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val doors = HomeDoor.entries
-    val doorFocus = remember { FocusRequester() }
-    val cardFocus = remember { FocusRequester() }
+    val recentName = stringResource(R.string.soso_home_recent)
+    val videosName = stringResource(R.string.soso_home_videos)
+    val channelsName = stringResource(R.string.soso_home_direct)
+    val rows = remember(videos, channels) {
+        // With only one kind of cards, three rows would say the same thing twice.
+        if (videos.isEmpty() || channels.isEmpty()) listOf(CardRow(if (channels.isEmpty()) videosName else channelsName, videos + channels)).filter { it.cards.isNotEmpty() }
+        else listOf(CardRow(recentName, (videos + channels).sortedByDescending { it.at }.take(CARDS_ACROSS)), CardRow(videosName, videos), CardRow(channelsName, channels))
+    }
+    val zone = if (place.zone == HomeZone.CARDS && rows.isEmpty()) HomeZone.DOORS else place.zone
+    val row = place.row.coerceIn(0, rows.lastIndex.coerceAtLeast(0))
+    fun columnOf(r: Int) = (place.columns[r] ?: 0).coerceIn(0, rows[r].cards.lastIndex)
+    val menu = remember { MenuPlace() }
 
-    // The cards come a moment later: coming back to one waits for them.
-    LaunchedEffect(place.inCards && cards.isNotEmpty()) { requestFocusRetrying(if (place.inCards && cards.isNotEmpty()) cardFocus else doorFocus) }
-    BackHandler { if (place.inCards) doorFocus.requestFocus() else onExit() }
-
-    SosoScreen(
-        title = "",
-        profile = profileName,
-        hint = stringResource(if (cards.isEmpty()) R.string.soso_home_hint_alone else if (place.inCards) R.string.soso_home_hint_resume else R.string.soso_home_hint_menu),
-        modifier = modifier,
-        behind = { Crossfade(doors[place.door].scene) { Scene(it) } },
-    ) {
-        Doors(
-            place.door, doorFocus,
-            onMove = { place.door = (place.door + it + doors.size) % doors.size },
-            onOpen = { onOpen(doors[place.door]) },
-            onFocused = { place.inCards = false },
-            onDown = { if (cards.isNotEmpty()) cardFocus.requestFocus() },
+    fun close() { place.zone = HomeZone.DOORS; place.row = 0 }
+    fun move(key: Key) {
+        if (menu.open) return menu.move(key)
+        when (zone) {
+            HomeZone.SETTINGS -> if (key == Key.DirectionDown || key == Key.DirectionLeft) place.zone = HomeZone.DOORS
+            HomeZone.DOORS -> {
+                val at = HomeDoor.Row.indexOf(place.door)
+                when (key) {
+                    Key.DirectionLeft -> place.door = HomeDoor.Row[(at - 1).coerceAtLeast(0)]
+                    Key.DirectionRight -> place.door = HomeDoor.Row[(at + 1).coerceAtMost(HomeDoor.Row.lastIndex)]
+                    Key.DirectionUp -> place.zone = HomeZone.SETTINGS
+                    Key.DirectionDown -> if (rows.isNotEmpty()) { place.row = 0; place.zone = HomeZone.CARDS }
+                }
+            }
+            HomeZone.CARDS -> when (key) {
+                Key.DirectionUp -> if (row == 0) close() else place.row = row - 1
+                Key.DirectionDown -> place.row = (row + 1).coerceAtMost(rows.lastIndex)
+                Key.DirectionLeft -> place.columns[row] = (columnOf(row) - 1).coerceAtLeast(0)
+                Key.DirectionRight -> place.columns[row] = (columnOf(row) + 1).coerceAtMost(rows[row].cards.lastIndex)
+            }
+        }
+    }
+    fun press() {
+        when {
+            menu.open -> menu.press()
+            zone == HomeZone.SETTINGS -> onOpen(HomeDoor.SETTINGS)
+            zone == HomeZone.DOORS -> onOpen(place.door)
+            else -> rows[row].cards[columnOf(row)].play()
+        }
+    }
+    val resumeName = stringResource(R.string.soso_home_resume)
+    val watchName = stringResource(R.string.soso_menu_watch)
+    val addName = stringResource(R.string.soso_vod_add_mine)
+    val removeName = stringResource(R.string.soso_menu_remove_mine)
+    val forgetName = stringResource(R.string.soso_menu_forget)
+    fun hold() {
+        if (menu.open || zone != HomeZone.CARDS) return
+        val card = rows[row].cards[columnOf(row)]
+        menu.show(
+            card.title,
+            listOfNotNull(
+                MenuLine(if (card.kind is ResumeKind.Live) watchName else resumeName, card.play),
+                card.mine?.let { MenuLine(if (it.on) removeName else addName, it.toggle) },
+                MenuLine(forgetName, card.forget),
+            ),
         )
-        if (cards.isNotEmpty()) {
-            Line(stringResource(R.string.soso_home_resume), 1.6, Modifier.offset(x = u(4.5), y = u(35.4)), 600)
+    }
+    BackHandler { if (zone == HomeZone.DOORS) onExit() else close() }
+
+    val opened by animateFloatAsState(if (zone == HomeZone.CARDS) 1f else 0f, tween(260))
+    val keys = rememberPageKeys()
+    val settingsName = stringResource(HomeDoor.SETTINGS.title)
+    SosoScreen(
+        title = "", profile = profileName,
+        hint = if (zone == HomeZone.CARDS) stringResource(R.string.soso_home_hint_resume) else if (rows.isEmpty()) stringResource(R.string.soso_home_hint_alone) else "",
+        modifier = modifier.pageKeys(
+            keys,
+            when {
+                menu.open -> menu.said
+                zone == HomeZone.SETTINGS -> settingsName
+                zone == HomeZone.DOORS -> stringResource(place.door.title)
+                else -> rows[row].cards[columnOf(row)].title
+            },
+            ::move, ::press, ::hold,
+        ),
+        hintAtStart = true,
+        corner = {
+            val chosen = zone == HomeZone.SETTINGS
             Row(
-                Modifier.offset(x = u(4), y = u(38)).width(u(92)).onFocusChanged { if (it.hasFocus) place.inCards = true },
-                horizontalArrangement = Arrangement.spacedBy(u(1.2)),
+                Modifier.height(u(3.4)).background(if (chosen) SosoColors.Gold else Color.Transparent, CircleShape).tap { onOpen(HomeDoor.SETTINGS) }.padding(horizontal = u(1.2)),
+                horizontalArrangement = Arrangement.spacedBy(u(0.7)), verticalAlignment = Alignment.CenterVertically,
             ) {
-                cards.forEachIndexed { i, card ->
-                    Card(
-                        card,
-                        Modifier.width(u(22.1))
-                            .then(if (i == place.card.coerceIn(0, cards.lastIndex)) Modifier.focusRequester(cardFocus) else Modifier)
-                            .onFocusChanged { if (it.isFocused) place.card = i }
-                            .onPreviewKeyEvent { e ->
-                                val stays = (i == 0 && e.key == Key.DirectionLeft) || (i == cards.lastIndex && e.key == Key.DirectionRight) || e.key == Key.DirectionDown
-                                if (e.key == Key.DirectionUp && e.type == KeyEventType.KeyDown) doorFocus.requestFocus()
-                                stays || e.key == Key.DirectionUp
-                            },
-                    )
-                }
+                Image(painterResource(HomeDoor.SETTINGS.face), null, Modifier.size(u(2.5)))
+                Line(settingsName, 1.45, weight = if (chosen) 600 else 400, color = if (chosen) SosoColors.Ground else SosoColors.Soft)
             }
-        }
-    }
-}
-
-/** The middle of each button by its distance from the chosen one, in hundredths of the width. */
-private val places = listOf(50f, 71f, 84.5f, 94.6f)
-private val scales = listOf(1.18f, 0.72f, 0.56f, 0.44f)
-
-/** One focusable strip: left and right turn it, so the chosen button is always in the middle. */
-@Composable
-private fun Doors(at: Int, focus: FocusRequester, onMove: (Int) -> Unit, onOpen: () -> Unit, onFocused: () -> Unit, onDown: () -> Unit) {
-    val doors = HomeDoor.entries
-    var focused by remember { mutableStateOf(false) }
-    val name = stringResource(doors[at].title)
-    Box(
-        Modifier.offset(y = u(9)).fillMaxWidth().height(u(27))
-            .focusRequester(focus)
-            .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocused() }
-            .onPreviewKeyEvent { e ->
-                val down = e.type == KeyEventType.KeyDown
-                when (e.key) {
-                    Key.DirectionLeft -> { if (down) onMove(-1); true }
-                    Key.DirectionRight -> { if (down) onMove(1); true }
-                    Key.DirectionDown -> { if (down) onDown(); true }
-                    Key.DirectionUp -> true
-                    else -> false
-                }
-            }
-            .clickable(remember { MutableInteractionSource() }, null, onClick = onOpen)
-            .semantics { contentDescription = name },
+        },
+        behind = { Crossfade(place.door.scene) { Scene(it) } },
     ) {
-        doors.forEachIndexed { i, door ->
-            val half = doors.size / 2
-            val away = ((i - at + half + doors.size) % doors.size) - half
-            val chosen = away == 0
-            val place by animateFloatAsState(if (away < 0) 100f - places[abs(away)] else places[abs(away)])
-            val scale by animateFloatAsState(scales[abs(away)])
-            val unit = u(1)
-            val move by rememberUpdatedState { if (chosen) onOpen() else onMove(away) }
-            Column(
-                Modifier.width(u(15))
-                    .graphicsLayer {
-                        translationX = (place - 7.5f) * unit.toPx()
-                        translationY = 3f * unit.toPx()
-                        scaleX = scale; scaleY = scale
-                        alpha = if (abs(away) == half) 0.55f else 1f
-                    }
-                    .pointerInput(Unit) { detectTapGestures { move() } },
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(u(1)),
-            ) {
-                Box(
-                    Modifier.size(u(15))
-                        .background(if (chosen && focused) SosoColors.Gold else Color(0xF0141A24), CircleShape)
-                        .border(u(0.45), if (chosen) SosoColors.Gold else Color(0xFF8D97A8), CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) { SosoIconView(door.icon, u(7), color = if (chosen && focused) SosoColors.Ground else Color.White) }
-                Line(stringResource(door.title), 2.3, Modifier.fillMaxWidth(), 600, align = TextAlign.Center)
+        val unit = u(1)
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - opened; translationY = -opened * 14 * unit.toPx() }) {
+            HomeDoor.Row.forEachIndexed { i, door ->
+                Door(door, i, door == place.door, zone == HomeZone.DOORS) { if (door == place.door) onOpen(door) else { place.door = door; place.zone = HomeZone.DOORS } }
             }
         }
+        // Closed, only the top of the first row shows at the bottom of the screen.
+        Column(Modifier.fillMaxWidth().graphicsLayer { translationY = (PEEK + (OPEN - PEEK) * opened) * unit.toPx() }.height(u(60))) {
+            rows.forEachIndexed { r, line ->
+                val active = zone == HomeZone.CARDS && r == row
+                Row(Modifier.padding(start = u(4.5)).height(u(2.6)), horizontalArrangement = Arrangement.spacedBy(u(0.7)), verticalAlignment = Alignment.CenterVertically) {
+                    Line(if (r == 0 && opened < 0.5f) resumeName else line.name, 1.6, weight = 600, color = if (active) SosoColors.Gold else Color.White)
+                    if (r == 0 && opened < 0.5f) SosoIconView(SosoIcon.DOWN, u(1.3), color = SosoColors.Soft)
+                }
+                val at = columnOf(r)
+                val across = rememberLazyListState()
+                LaunchedEffect(at) { across.animateScrollToItem((at - CARDS_ACROSS + 2).coerceAtLeast(0)) }
+                LazyRow(Modifier.height(u(12)), across, userScrollEnabled = false, contentPadding = PaddingValues(horizontal = u(4)), horizontalArrangement = Arrangement.spacedBy(u(0.5))) {
+                    itemsIndexed(line.cards, key = { _, c -> c.key }) { c, card -> Card(card, active && c == at) }
+                }
+            }
+        }
+        MenuOver(menu)
+    }
+}
+
+private const val PEEK = 49f
+private const val OPEN = 7.6f
+
+/** One round button. The chosen one grows where it is: the others stay in their place. */
+@Composable
+private fun Door(door: HomeDoor, index: Int, chosen: Boolean, active: Boolean, onTap: () -> Unit) {
+    val scale by animateFloatAsState(if (chosen) 1f else 0.6f)
+    val middle = 50f + (index - (HomeDoor.Row.size - 1) / 2f) * 21f
+    Box(Modifier.offset(x = u(middle - 10.0), y = u(11)).width(u(20)).height(u(24))) {
+        Box(
+            Modifier.align(Alignment.TopCenter).size(u(16.6)).graphicsLayer { scaleX = scale; scaleY = scale }
+                .background(if (chosen) Color(0xFF1B2030) else Color(0xCC10141C), CircleShape)
+                .border(u(if (chosen) 0.42 else 0.25), if (chosen && active) SosoColors.Gold else Color.White.copy(alpha = if (chosen) 0.5f else 0.18f), CircleShape).tap(onTap),
+            contentAlignment = Alignment.Center,
+        ) { Image(painterResource(door.face), null, Modifier.size(u(11))) }
+        Line(stringResource(door.title), if (chosen) 2.6 else 1.7, Modifier.align(Alignment.TopCenter).offset(y = u(if (chosen) 17.6 else 14.2)).fillMaxWidth(), 600, align = TextAlign.Center)
     }
 }
 
 @Composable
-private fun Card(card: ResumeCard, modifier: Modifier) {
-    var focused by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(u(0.8))
+private fun Card(card: ResumeCard, chosen: Boolean) {
     Box(
-        modifier.height(u(13.4))
-            .onFocusChanged { focused = it.isFocused }
-            .then(if (focused) Modifier.border(u(0.35), SosoColors.Gold, RoundedCornerShape(u(1.2))) else Modifier)
-            .padding(u(0.5))
-            .clip(shape).background(SosoColors.Panel)
-            .clickable(remember { MutableInteractionSource() }, null, onClick = card.play),
+        Modifier.width(u(18.1)).height(u(9.9)).chosenFrame(chosen, RoundedCornerShape(u(1.2))).padding(u(0.5))
+            .clip(RoundedCornerShape(u(0.8))).background(SosoColors.Panel).tap(card.play),
     ) {
         if (card.picture != null) AsyncImage(card.picture, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        if (card.kind is ResumeKind.Live) {
-            LogoPanel(card.title, card.logo, Modifier.fillMaxSize(), 5.6, textSize = 2.4, below = 4.4)
-        }
+        if (card.kind is ResumeKind.Live) LogoPanel(card.title, card.logo, Modifier.fillMaxSize(), 3.8, textSize = 1.9, below = 3.6)
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.25f to Color.Transparent, 0.88f to SosoColors.Ground.copy(alpha = 0.94f))))
-        Column(Modifier.align(Alignment.BottomStart).padding(horizontal = u(1.1), vertical = u(1))) {
-            Line(card.title, 1.65, weight = 700)
+        Column(Modifier.align(Alignment.BottomStart).padding(horizontal = u(1), vertical = u(0.8))) {
+            Line(card.title, 1.45, weight = 700)
             val kind = when (val k = card.kind) {
                 is ResumeKind.Live -> k.programme ?: stringResource(R.string.soso_home_live)
                 is ResumeKind.Movie -> k.leftMs?.let { stringResource(R.string.soso_home_left, clockLength(it)) } ?: stringResource(R.string.soso_home_movie)
                 is ResumeKind.Episode -> stringResource(R.string.soso_home_episode, k.season, k.number)
             }
-            Line(kind, 1.25, color = SosoColors.Soft)
+            Line(kind, 1.15, color = SosoColors.Soft)
         }
         card.progress?.let { ProgressLine(it, Modifier.align(Alignment.BottomStart)) }
     }

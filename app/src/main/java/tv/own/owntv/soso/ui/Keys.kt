@@ -31,15 +31,27 @@ class PageKeys {
     var focused by mutableStateOf(false)
         internal set
     private var pressed = false
+    private var held = false
 
     suspend fun take() = requestFocusRetrying(focus)
 
-    internal fun take(e: KeyEvent, move: (Key) -> Unit, press: () -> Unit, other: (KeyEvent) -> Boolean): Boolean {
+    internal fun take(e: KeyEvent, move: (Key) -> Unit, press: () -> Unit, hold: (() -> Unit)?, other: (KeyEvent) -> Boolean): Boolean {
         val down = e.type == KeyEventType.KeyDown
         when (e.key) {
             Key.DirectionUp, Key.DirectionDown, Key.DirectionLeft, Key.DirectionRight -> if (down) move(e.key)
             // OK acts when it is let go: held, it would press the first button of the page it opens.
             Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> {
+                if (down && hold != null && pressed && e.nativeKeyEvent.repeatCount > 0) {
+                    held = true
+                    pressed = false
+                    hold()
+                    return true
+                }
+                // The rest of a long press does nothing more.
+                if (held) {
+                    if (!down) held = false
+                    return true
+                }
                 val whole = !down && pressed
                 pressed = down
                 if (whole) press()
@@ -57,10 +69,10 @@ fun rememberPageKeys(takeFocus: Boolean = true): PageKeys {
     return keys
 }
 
-/** [said] is what a screen reader says: the thing chosen on the page. */
-fun Modifier.pageKeys(keys: PageKeys, said: String, move: (Key) -> Unit, press: () -> Unit, other: (KeyEvent) -> Boolean = { false }): Modifier = this
+/** [said] is what a screen reader says: the thing chosen on the page. [hold] is what a long press on OK does. */
+fun Modifier.pageKeys(keys: PageKeys, said: String, move: (Key) -> Unit, press: () -> Unit, hold: (() -> Unit)? = null, other: (KeyEvent) -> Boolean = { false }): Modifier = this
     .focusRequester(keys.focus)
     .onFocusChanged { keys.focused = it.isFocused }
-    .onPreviewKeyEvent { keys.take(it, move, press, other) }
+    .onPreviewKeyEvent { keys.take(it, move, press, hold, other) }
     .focusable()
     .semantics { contentDescription = said }

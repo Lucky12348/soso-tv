@@ -99,15 +99,16 @@ fun SosoUnits(modifier: Modifier = Modifier, content: @Composable BoxScope.() ->
     }
 }
 
-/** The whole screen: ground, picture behind, name and time above, a line of help below. */
+/** The whole screen, with [corner] beside the time: ground, picture behind, name and time above, a line of help below. */
 @Composable
-fun SosoScreen(title: String, profile: String, hint: String, modifier: Modifier = Modifier, hintAtStart: Boolean = false, behind: @Composable BoxScope.() -> Unit = {}, content: @Composable BoxScope.() -> Unit) {
+fun SosoScreen(title: String, profile: String, hint: String, modifier: Modifier = Modifier, hintAtStart: Boolean = false, corner: @Composable () -> Unit = {}, behind: @Composable BoxScope.() -> Unit = {}, content: @Composable BoxScope.() -> Unit) {
     SosoUnits(modifier.background(SosoColors.Ground)) {
         behind()
         Row(Modifier.padding(start = u(4), end = u(4), top = u(2.4)).fillMaxWidth().height(u(3.6)), verticalAlignment = Alignment.CenterVertically) {
             Brand()
             Spacer(Modifier.width(u(1.6)))
             Line(title, 1.7, Modifier.weight(1f), 500, SosoColors.Soft)
+            corner()
             Line(profile, 1.4, Modifier.padding(horizontal = u(1.6)), color = SosoColors.Soft)
             Line(clockText(rememberNow()), 2.3, weight = 500)
         }

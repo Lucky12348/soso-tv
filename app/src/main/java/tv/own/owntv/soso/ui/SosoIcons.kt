@@ -39,6 +39,7 @@ enum class SosoIcon(internal val path: String) {
     SOUND("M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"),
     SCREEN("M3.5 5h17v12h-17zM9 20h6"),
     LOCK("M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3"),
+    DOWN("M6 9l6 6 6-6"),
     PLUS("M12 5v14M5 12h14"),
     NEWS("M4 5h13v14H4zM17 9h3v8a2 2 0 0 1-3 2M7 9h7M7 12h7M7 15h4"),
 }

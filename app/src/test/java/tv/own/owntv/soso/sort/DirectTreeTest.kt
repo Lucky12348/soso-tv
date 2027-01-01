@@ -11,7 +11,7 @@ class DirectTreeTest {
         "AR | MOROCCO", "AR | ALGERIA", "AR | ISLAMIC", "AR | ARABIC KIDS", "AF | AFRICA",
     )
     private val categories = names.mapIndexed { i, name -> LiveCategory(i + 1L, name) }
-    private val tree = DirectTree(categories, setOf("fr", "ar"), kids = false)
+    private val tree = DirectTree(categories, kids = false)
 
     private fun shelf(shelf: Shelf) = DirectPage.Channels(Bouquet.OnShelf(shelf))
 
@@ -27,10 +27,10 @@ class DirectTreeTest {
     @Test
     fun `everything goes by region, then by country`() {
         assertEquals(
-            listOf(Region.EUROPE, Region.MAGHREB, Region.THEMES),
+            listOf(Region.EUROPE, Region.MAGHREB, Region.AFRICA, Region.THEMES),
             tree.rows(DirectPage.Everything).map { (it.opens as DirectPage.InRegion).region },
         )
-        assertEquals(listOf(DirectPage.InCountry(Country.FRANCE)), tree.rows(DirectPage.InRegion(Region.EUROPE)).map { it.opens })
+        assertEquals(listOf(DirectPage.InCountry(Country.FRANCE), DirectPage.Channels(Bouquet.Whole(Country.SPAIN))), tree.rows(DirectPage.InRegion(Region.EUROPE)).map { it.opens })
         assertEquals(
             listOf(DirectPage.Channels(Bouquet.Whole(Country.MOROCCO)), DirectPage.Channels(Bouquet.Whole(Country.ALGERIA))),
             tree.rows(DirectPage.InRegion(Region.MAGHREB)).map { it.opens },
@@ -43,11 +43,11 @@ class DirectTreeTest {
     @Test
     fun `first page follows the choice made in the settings`() {
         assertEquals(
-            listOf(DirectPage.Channels(Bouquet.Favorites), shelf(Shelf.FRANCE_KIDS), shelf(Shelf.ALGERIA), DirectPage.Everything),
-            tree.rows(DirectPage.First, setOf(Shelf.ALGERIA, Shelf.FRANCE_KIDS, Shelf.TUNISIA)).map { it.opens },
+            listOf(DirectPage.Channels(Bouquet.Favorites), shelf(Shelf.FRANCE_KIDS), DirectPage.Channels(Bouquet.Whole(Country.ALGERIA)), DirectPage.Channels(Bouquet.Category(3, "CANAL+ SPORTS")), DirectPage.Everything),
+            tree.rows(DirectPage.First, setOf(Shelf.FRANCE_KIDS), listOf(Pin.Land(Country.ALGERIA), Pin.Land(Country.SPAIN, on = false), Pin.Category("EU | FR | CANAL+ SPORTS"), Pin.Land(Country.TUNISIA))).map { it.opens },
         )
         assertEquals(
-            listOf(Shelf.FRANCE, Shelf.FRANCE_SPORT, Shelf.FRANCE_KIDS, Shelf.MOROCCO, Shelf.ALGERIA, Shelf.ARAB_KIDS),
+            listOf(Shelf.FRANCE, Shelf.FRANCE_SPORT, Shelf.FRANCE_KIDS, Shelf.MOROCCO, Shelf.ARAB_KIDS),
             tree.shelves(),
         )
     }
@@ -58,7 +58,7 @@ class DirectTreeTest {
         val algeria = tree.pathTo(7, Shelf.Usual)!!
         assertEquals(listOf(DirectPage.First, DirectPage.Everything, DirectPage.InRegion(Region.MAGHREB)), algeria.dropLast(1))
         assertTrue(7L in tree.categoriesOf((algeria.last() as DirectPage.Channels).from))
-        assertEquals(null, tree.pathTo(5, Shelf.Usual))
+        assertEquals(DirectPage.Channels(Bouquet.Whole(Country.SPAIN)), tree.pathTo(5, Shelf.Usual)!!.last())
     }
 
     @Test
@@ -70,14 +70,28 @@ class DirectTreeTest {
     }
 
     @Test
-    fun `other languages never appear`() {
-        assertEquals(8, tree.categoryIds.size)
-        assertTrue(DirectTree(categories, setOf("es"), kids = false).rows(DirectPage.InRegion(Region.EUROPE)).isNotEmpty())
+    fun `every category is within reach, whatever its language`() {
+        assertEquals(categories.size, tree.categoryIds.size)
+        fun under(page: DirectPage): Set<Long> = tree.rows(page).flatMap { it.categories }.toSet()
+        assertEquals(tree.categoryIds.toSet(), tree.rows(DirectPage.Everything).flatMap { under(it.opens) }.toSet())
+    }
+
+    @Test
+    fun `a source from elsewhere opens on its own countries`() {
+        val other = DirectTree(listOf(LiveCategory(1, "EU | ES | GENERAL"), LiveCategory(2, "EU | IT | GENERAL")), kids = false)
+        assertEquals(listOf(Country.SPAIN, Country.ITALY).map { DirectPage.Channels(Bouquet.Whole(it)) }, other.rows(DirectPage.First).drop(1).map { it.opens })
+    }
+
+    @Test
+    fun `what was added is kept as text`() {
+        val pins = listOf(Pin.Land(Country.SPAIN), Pin.Category("EU | FR | C+ 1", on = false))
+        assertEquals(pins, Pin.read(Pin.write(pins)))
+        assertEquals(emptyList<Pin>(), Pin.read(""))
     }
 
     @Test
     fun `a child sees only the children's categories`() {
-        val rows = DirectTree(categories, setOf("fr", "ar"), kids = true).rows(DirectPage.First)
+        val rows = DirectTree(categories, kids = true).rows(DirectPage.First)
         assertEquals(listOf(4L, 9L), rows.flatMap { it.categories })
     }
 }

@@ -30,6 +30,8 @@ import tv.own.owntv.core.settings.SettingsRepository
 import tv.own.owntv.core.setup.SourceImporter
 import tv.own.owntv.core.setup.displayText
 import tv.own.owntv.soso.SosoSettings
+import tv.own.owntv.soso.sort.Country
+import tv.own.owntv.soso.sort.Pin
 import tv.own.owntv.soso.sort.Shelf
 import tv.own.owntv.soso.sort.TopQuality
 import tv.own.owntv.soso.source.SourceViewModel
@@ -78,6 +80,7 @@ class PhoneViewModel(
 
     /** The categories on offer, with their names. */
     @Volatile var shelves: Map<Shelf, String> = emptyMap()
+    @Volatile var countries: Map<Country, String> = emptyMap()
 
     private var server: PhoneServer? = null
 
@@ -117,7 +120,7 @@ class PhoneViewModel(
 
     /** Never holds the address, the name or the password of the source: the phone only sends them. */
     private fun state(): String {
-        val languages = soso.languages.value
+        val pinned = soso.pins.value.mapNotNull { pin -> (pin as? Pin.Land)?.takeIf { it.on }?.country }
         val sending = sending.value
         fun choice(id: String, name: String, on: Boolean) = JSONObject().put("id", id).put("name", name).put("on", on)
         return JSONObject()
@@ -126,8 +129,8 @@ class PhoneViewModel(
             .put("running", sending?.running == true)
             .put("failed", sending?.failed == true)
             .put("merge", soso.merge.value)
-            .put("languages", JSONArray(LANGUAGES.map { (code, name) -> choice(code, context.getString(name), code in languages) }))
             .put("shelves", JSONArray(shelves.map { (shelf, name) -> choice(shelf.name, name, shelf in soso.shelves.value) }))
+            .put("countries", JSONArray(countries.map { (country, name) -> choice(country.name, name, country in pinned) }))
             .put("qualities", JSONArray(QUALITIES.map { (top, name) -> choice(top.name, context.getString(name), top == soso.quality.value) }))
             .toString()
     }
@@ -137,9 +140,9 @@ class PhoneViewModel(
         val id = fields["id"].orEmpty()
         val on = fields["on"] == "1"
         when (what) {
-            "language" -> {
-                if (id !in LANGUAGES) return false
-                if ((id in soso.languages.value) != on) soso.toggleLanguage(id)
+            "country" -> {
+                val land = Pin.Land(Country.entries.firstOrNull { it.name == id } ?: return false)
+                if (soso.pins.value.any { it.same(land) && it.on } != on) soso.togglePin(land)
             }
             "shelf" -> {
                 val shelf = Shelf.entries.firstOrNull { it.name == id } ?: return false
@@ -185,10 +188,6 @@ class PhoneViewModel(
     }
 
     private companion object {
-        val LANGUAGES = linkedMapOf(
-            "fr" to R.string.soso_settings_french, "ar" to R.string.soso_settings_arabic, "en" to R.string.soso_settings_english,
-            "es" to R.string.soso_settings_spanish, "tr" to R.string.soso_settings_turkish,
-        )
         val QUALITIES = linkedMapOf(TopQuality.AUTO to R.string.soso_direct_action_auto, TopQuality.FHD to R.string.soso_quality_fhd, TopQuality.HD to R.string.soso_quality_hd)
     }
 }

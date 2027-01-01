@@ -5,6 +5,10 @@ import androidx.core.content.edit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import tv.own.owntv.soso.sort.Country
+import tv.own.owntv.soso.sort.Genre
+import tv.own.owntv.soso.sort.Origin
+import tv.own.owntv.soso.sort.Pin
 import tv.own.owntv.soso.sort.Shelf
 import tv.own.owntv.soso.sort.TopQuality
 
@@ -12,11 +16,6 @@ import tv.own.owntv.soso.sort.TopQuality
 class SosoSettings(context: Context) {
 
     private val prefs = context.getSharedPreferences("soso_tv", Context.MODE_PRIVATE)
-
-    private val _languages = MutableStateFlow(prefs.getStringSet("languages", null)?.toSet() ?: setOf("fr", "ar"))
-
-    /** ISO 639-1 codes: channels in any other language stay out of sight. */
-    val languages: StateFlow<Set<String>> = _languages.asStateFlow()
 
     private val _merge = MutableStateFlow(prefs.getBoolean("merge", true))
 
@@ -30,18 +29,71 @@ class SosoSettings(context: Context) {
     /** The categories on the first page of Direct. */
     val shelves: StateFlow<Set<Shelf>> = _shelves.asStateFlow()
 
+    private val _pins = MutableStateFlow(
+        prefs.getString("pins", null)?.let(Pin::read)
+            // Countries that were on the fixed list until 0.2.0.
+            ?: prefs.getStringSet("shelves", null).orEmpty().mapNotNull { name -> Country.entries.firstOrNull { it.name == name && Shelf.entries.none { s -> s.name == name } } }.sorted().map { Pin.Land(it) },
+    )
+
+    /** The countries and categories added by hand to the first page of Direct, in the order they were added. */
+    val pins: StateFlow<List<Pin>> = _pins.asStateFlow()
+
+    private fun keep(pins: List<Pin>) {
+        prefs.edit { putString("pins", Pin.write(pins)) }
+        _pins.value = pins
+    }
+
+    /** Shows or hides [pin], which stays within reach in the settings. */
+    fun turn(pin: Pin) = keep(_pins.value.map { if (it.same(pin)) it.turned(!it.on) else it })
+
+    /** Adds [pin], or takes it away for good. */
+    fun togglePin(pin: Pin) = keep(if (_pins.value.any { it.same(pin) && it.on }) _pins.value.filterNot { it.same(pin) } else _pins.value.filterNot { it.same(pin) } + pin.turned(true))
+
+    val films = VodChoices("films")
+    val series = VodChoices("series")
+
+    /** What is chosen for the films, or for the series. */
+    inner class VodChoices internal constructor(private val side: String) {
+        private val _origin = MutableStateFlow(Origin.of(prefs.getString("$side.origin", null)))
+
+        /** Null until someone chooses. */
+        val origin: StateFlow<Origin?> = _origin.asStateFlow()
+
+        fun choose(origin: Origin) {
+            prefs.edit { putString("$side.origin", origin.id) }
+            _origin.value = origin
+        }
+
+        private val _without = MutableStateFlow(prefs.getStringSet("$side.without", null).orEmpty().mapNotNull { name -> Genre.entries.firstOrNull { it.name == name } }.toSet())
+
+        /** The genres that have no row on the page. */
+        val without: StateFlow<Set<Genre>> = _without.asStateFlow()
+
+        fun toggle(genre: Genre) {
+            val now = if (genre in _without.value) _without.value - genre else _without.value + genre
+            prefs.edit { putStringSet("$side.without", now.map { it.name }.toSet()) }
+            _without.value = now
+        }
+
+        private val _byName = MutableStateFlow(prefs.getBoolean("$side.by_name", false))
+
+        /** Whole lists from A to Z, and not the newest first. */
+        val byName: StateFlow<Boolean> = _byName.asStateFlow()
+
+        fun toggleOrder() {
+            val now = !_byName.value
+            prefs.edit { putBoolean("$side.by_name", now) }
+            _byName.value = now
+        }
+    }
+
+    /** True the first time only: the sound of the preview is then turned on. */
+    fun firstSound(): Boolean = !prefs.getBoolean("preview_sound", false).also { if (!it) prefs.edit { putBoolean("preview_sound", true) } }
+
     private val _quality = MutableStateFlow(TopQuality.entries.firstOrNull { it.name == prefs.getString("quality", null) } ?: TopQuality.AUTO)
 
     /** The best quality chosen without being asked. */
     val quality: StateFlow<TopQuality> = _quality.asStateFlow()
-
-    /** The last language stays: with none, nothing would be left to watch. */
-    fun toggleLanguage(code: String) {
-        val now = if (code in _languages.value) _languages.value - code else _languages.value + code
-        if (now.isEmpty()) return
-        prefs.edit { putStringSet("languages", now) }
-        _languages.value = now
-    }
 
     fun toggleMerge() {
         val now = !_merge.value

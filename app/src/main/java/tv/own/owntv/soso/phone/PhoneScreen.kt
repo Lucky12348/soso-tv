@@ -49,7 +49,8 @@ fun PhoneScreen(profileName: String, onLeave: () -> Unit, onHome: () -> Unit, mo
     val figures by directVm.figures.collectAsStateWithLifecycle()
     // Before the first channels arrive, the usual categories can already be chosen.
     val names = (figures?.shelves?.ifEmpty { null } ?: Shelf.entries.filter { it.usual }).associateWith { nameOf(it) }
-    SideEffect { vm.shelves = names }
+    val countries = figures?.tree?.countries.orEmpty().associateWith { nameOf(it) }
+    SideEffect { vm.shelves = names; vm.countries = countries }
     LifecycleStartEffect(vm) {
         vm.start()
         onStopOrDispose { vm.stop() }

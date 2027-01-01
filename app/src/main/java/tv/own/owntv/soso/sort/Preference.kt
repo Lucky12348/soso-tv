@@ -24,5 +24,5 @@ fun VodGroup.upTo(top: TopQuality): VodGroup {
     val lighter = versions.firstOrNull {
         !it.name.uhd && it.name.camera == best.name.camera && it.name.subtitled == best.name.subtitled && it.name.languages == best.name.languages
     } ?: return this
-    return VodGroup(key, title, poster, listOf(lighter) + (versions - lighter), shelves, recent, season)
+    return VodGroup(key, title, poster, listOf(lighter) + (versions - lighter), shelves, recent, season, origin)
 }

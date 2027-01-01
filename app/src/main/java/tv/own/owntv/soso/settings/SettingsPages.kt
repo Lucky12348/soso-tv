@@ -2,7 +2,7 @@ package tv.own.owntv.soso.settings
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -15,21 +15,48 @@ import tv.own.owntv.features.profiles.ProfilesViewModel
 import tv.own.owntv.soso.account.PinScreen
 import tv.own.owntv.soso.account.ProfilesScreen
 import tv.own.owntv.soso.phone.PhoneScreen
+import tv.own.owntv.soso.sort.DirectPage
 import tv.own.owntv.soso.source.SourceScreen
+
+/** The lists of settings, one for each part of the app. */
+internal enum class SettingsPart { DIRECT, FILMS, SERIES, PICTURE, SOURCE, APP }
 
 enum class SettingsPage { MAIN, PHONE, SOURCE, PROFILES, UPDATE }
 
 /** Where the settings were left, kept outside them. */
 class SettingsPlace {
     var page by mutableStateOf(SettingsPage.MAIN)
-    var line by mutableIntStateOf(0)
-    var shelf by mutableIntStateOf(0)
-    var onShelves by mutableStateOf(false)
+
+    /** The list on screen: a part of the settings, or null for the list of parts. */
+    internal var part by mutableStateOf<SettingsPart?>(null)
+
+    /** Where one is among what can be added to the first page of Direct. Empty when not adding. */
+    internal var adding by mutableStateOf<List<DirectPage>>(emptyList())
+
+    /** Choosing the country of the films or of the series. */
+    internal var country by mutableStateOf(false)
+    internal val lines = mutableStateMapOf<Any, Int>()
+
+    /** What the line is remembered by. */
+    internal val list: Any get() = adding.lastOrNull() ?: if (country) "country$part" else part ?: "parts"
+
+    /** Goes back by one list. False when this is the first. */
+    internal fun back(): Boolean {
+        when {
+            adding.isNotEmpty() -> adding = adding.dropLast(1)
+            country -> country = false
+            part != null -> part = null
+            else -> return false
+        }
+        return true
+    }
 
     fun reset() {
         page = SettingsPage.MAIN
-        line = 0
-        onShelves = false
+        part = null
+        adding = emptyList()
+        country = false
+        lines.clear()
     }
 }
 

@@ -67,7 +67,7 @@ data class VodItem(
 data class VodVersion(val id: Long, val name: VodName)
 
 /** One film or series, whatever the number of times the source lists it. The best version comes first. */
-class VodGroup(val key: String, val title: String, val poster: String?, val versions: List<VodVersion>, val shelves: Set<VodShelf>, val recent: Long, val season: Int) {
+class VodGroup(val key: String, val title: String, val poster: String?, val versions: List<VodVersion>, val shelves: Set<VodShelf>, val recent: Long, val season: Int, val origin: Origin = Origin.Elsewhere) {
     val year: Int? get() = versions.first().name.year
     val languages: Set<String> get() = versions.first().name.languages
 }
@@ -94,27 +94,47 @@ enum class Genre(vararg val shelves: VodShelf) {
 
 data class VodCategory(val id: Long, val name: String)
 
-/** The categories worth reading for [languages], and what each holds. */
-class VodPlan(categories: List<VodCategory>, val languages: Set<String>, val kids: Boolean) {
+/** What each category of films or series holds. */
+class VodPlan(categories: List<VodCategory>, val kids: Boolean) {
 
-    class Place(val languages: Set<String>, val shelf: VodShelf, val season: Int)
+    class Place(val origin: Origin?, val shelf: VodShelf, val season: Int)
 
-    val places: Map<Long, Place> = categories.mapNotNull { category ->
-        val spoken = CategorySorter.vodLanguages(category.name)
+    val places: Map<Long, Place> = categories.associate { category ->
         val shelf = VodShelf.of(category.name)
-        // A category that does not tell its language can hold anything: its titles are read one by one.
-        val kept = (spoken.isEmpty() || spoken.any { it in languages }) && (!kids || shelf == VodShelf.FAMILY)
-        if (kept) category.id to Place(spoken, shelf, if (shelf == VodShelf.ARAB_SERIES) VodShelf.yearOf(category.name) else 0) else null
-    }.toMap()
+        category.id to Place(CategorySorter.origin(category.name), shelf, if (shelf == VodShelf.ARAB_SERIES) VodShelf.yearOf(category.name) else 0)
+    }.filterValues { !kids || it.shelf == VodShelf.FAMILY }
 
-    fun sort(items: List<VodItem>): VodLibrary {
-        val read = items.mapNotNull { item ->
-            val place = places[item.categoryId] ?: return@mapNotNull null
+    /** The categories whose titles say one by one where they are from. */
+    val untold: Set<Long> = places.filterValues { it.origin == null }.keys
+
+    /** The categories that can hold something from [origin]. */
+    fun categoriesOf(origin: Origin): Set<Long> = places.filterValues { it.origin == null || it.origin == origin }.keys
+
+    /**
+     * How many titles each origin has, the same title counted as often as it is listed. [counts] are those of the
+     * categories, [told] those of the origins found in the titles of the [untold] ones.
+     */
+    fun origins(counts: Map<Long, Int>, told: Map<Origin, Int>): List<Pair<Origin, Int>> {
+        val sums = HashMap<Origin, Int>()
+        told.forEach { (origin, n) -> sums.merge(origin, n, Int::plus) }
+        places.forEach { (id, place) -> place.origin?.let { sums.merge(it, counts[id] ?: 0, Int::plus) } }
+        return sums.filterValues { it > 0 }.toList()
+            .sortedWith(compareBy({ (origin, _) -> if (origin == Origin.From(Country.FRANCE)) 0 else if (origin == Origin.Elsewhere) 2 else 1 }, { (_, n) -> -n }))
+    }
+
+    /** Takes titles one by one, so that the screen can say how far it is, and then makes the lists. [only] null keeps every origin. */
+    inner class Sorter(private val only: Origin?) {
+        private val read = ArrayList<Read>()
+
+        fun add(item: VodItem) {
+            val place = places[item.categoryId] ?: return
             val name = VodSorter.parse(item.name)
-            val spoken = name.languages.ifEmpty { place.languages }
-            if (spoken.none { it in languages }) null else Read(item, name.copy(languages = spoken), place)
+            val origin = place.origin ?: Origin.of(name)
+            if (only != null && origin != only) return
+            read += Read(item, if (name.languages.isEmpty()) name.copy(languages = languagesOf(origin)) else name, place, origin)
         }
-        val groups = read.groupBy { it.name.languages.sorted().joinToString("+") + "/" + it.name.key }.map { (key, same) ->
+
+        fun groups(): List<VodGroup> = read.groupBy { it.origin.id + "/" + it.name.languages.sorted().joinToString("+") + "/" + it.name.key }.map { (key, same) ->
             val best = same.sortedWith(VodSorter.best { it.name })
             VodGroup(
                 key = key,
@@ -124,67 +144,52 @@ class VodPlan(categories: List<VodCategory>, val languages: Set<String>, val kid
                 shelves = same.mapTo(LinkedHashSet()) { it.place.shelf },
                 recent = same.maxOf { it.item.addedAt },
                 season = same.maxOf { it.place.season },
+                origin = best.first().origin,
             )
         }
-        // The sort is stable: titles without a date keep the order of the source.
-        return VodLibrary(groups.sortedByDescending { it.recent }, languages)
+
+        fun library() = VodLibrary(groups().sortedByDescending { it.recent })
     }
 
-    private class Read(val item: VodItem, val name: VodName, val place: Place)
+    fun sort(items: List<VodItem>, only: Origin?): VodLibrary = Sorter(only).apply { items.forEach(::add) }.library()
+
+    private class Read(val item: VodItem, val name: VodName, val place: Place, val origin: Origin)
+
+    private companion object {
+        fun languagesOf(origin: Origin): Set<String> = when (origin) {
+            is Origin.From -> origin.country.languages
+            Origin.ArabWorld -> setOf("ar")
+            Origin.Elsewhere -> emptySet()
+        }
+    }
 }
 
-/** Every title of one side, films or series. [groups] has one entry for each language of a title, the newest first. */
-class VodLibrary(val groups: List<VodGroup>, chosen: Set<String>) {
+/** The titles of one origin, films or series, the newest first. */
+class VodLibrary(val groups: List<VodGroup>) {
 
-    /** A title that exists in several languages is one title here, the first chosen language leading. */
-    private val merged: List<VodGroup> = run {
-        val order = chosen.sortedByDescending { it == "fr" }
-        groups.groupBy { it.key.substringAfter('/') }.values.map { same ->
-            if (same.size == 1) return@map same.single()
-            val sorted = same.sortedBy { group -> order.indexOfFirst { it in group.languages }.let { if (it < 0) order.size else it } }
-            val first = sorted.first()
-            VodGroup(
-                first.key, first.title, sorted.firstNotNullOfOrNull { it.poster }, sorted.flatMap { it.versions },
-                sorted.flatMapTo(LinkedHashSet()) { it.shelves }, sorted.maxOf { it.recent }, sorted.maxOf { it.season },
-            )
-        }.sortedByDescending { it.recent }
+    private val lists = java.util.concurrent.ConcurrentHashMap<Genre, List<VodGroup>>()
+    private val named by lazy { groups.sortedBy { it.title.plain() } }
+
+    /** The titles of [genre], or all of them. */
+    fun list(genre: Genre?, byName: Boolean = false): List<VodGroup> {
+        if (byName) return if (genre == null) named else list(genre).toSet().let { inside -> named.filter { it in inside } }
+        if (genre == null) return groups
+        return lists.getOrPut(genre) {
+            val inside = groups.filter { group -> genre.shelves.any { it in group.shelves } }
+            // The series of the year come before those of the years before it.
+            if (genre == Genre.ARAB) inside.sortedByDescending { it.season } else inside
+        }
     }
 
-    private val spoken: Map<String, List<VodGroup>> =
-        chosen.sortedByDescending { it == "fr" }.associateWith { code -> groups.filter { code in it.languages } }.filterValues { it.isNotEmpty() }
+    /** The genres with something in them. */
+    val genres: List<Genre> by lazy { Genre.entries.filter { list(it).isNotEmpty() } }
 
-    /** The languages that have something, French first. With only one there is nothing to choose between. */
-    val languages: List<String> = spoken.keys.toList().takeIf { it.size > 1 }.orEmpty()
-
-    private val lists = java.util.concurrent.ConcurrentHashMap<Pair<Genre?, String?>, List<VodGroup>>()
-
-    /** The titles of [genre], or all of them, in [language], or in any. */
-    fun list(genre: Genre?, language: String?): List<VodGroup> = lists.getOrPut(genre to language) {
-        val all = if (language == null) merged else spoken[language].orEmpty()
-        if (genre == null) return@getOrPut all
-        val inside = all.filter { group -> genre.shelves.any { it in group.shelves } }
-        // The series of the year come before those of the years before it.
-        if (genre == Genre.ARAB) inside.sortedByDescending { it.season } else inside
-    }
-
-    /** The genres with something in [language]. */
-    fun genres(language: String?): List<Genre> = Genre.entries.filter { list(it, language).isNotEmpty() }
-
-    private val byId: Map<Long, VodGroup> by lazy { HashMap<Long, VodGroup>().also { map -> merged.forEach { g -> g.versions.forEach { map[it.id] = g } } } }
+    private val byId: Map<Long, VodGroup> by lazy { HashMap<Long, VodGroup>().also { map -> groups.forEach { g -> g.versions.forEach { map[it.id] = g } } } }
 
     /** The title that holds the film or series [id]. */
     fun groupOf(id: Long): VodGroup? = byId[id]
 
-    /** The titles of [ids], in their order, each once. */
-    fun of(ids: Collection<Long>, language: String? = null): List<VodGroup> =
-        ids.mapNotNull(::groupOf).distinct().filter { group -> language == null || group.versions.any { language in it.name.languages } }
-
-    private val finder by lazy { Finder(merged) { it.title } }
-
-    fun find(query: String, language: String? = null): List<VodGroup> =
-        finder.find(query).filter { group -> language == null || group.versions.any { language in it.name.languages } }
-
     companion object {
-        val Empty = VodLibrary(emptyList(), emptySet())
+        val Empty = VodLibrary(emptyList())
     }
 }
