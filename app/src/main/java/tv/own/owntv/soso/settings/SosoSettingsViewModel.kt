@@ -20,12 +20,15 @@ import tv.own.owntv.core.database.dao.SourceDao
 import tv.own.owntv.core.model.MediaType
 import tv.own.owntv.core.repository.activeProfileSources
 import tv.own.owntv.core.settings.SettingsRepository
+import tv.own.owntv.core.sports.SportsConfig
 import tv.own.owntv.features.autostart.AutoStart
 import tv.own.owntv.features.autostart.AutoStartOptions
 import tv.own.owntv.features.autostart.AutoStartStore
 import tv.own.owntv.features.pip.PictureInPicture
 import tv.own.owntv.player.ZoomMode
 import tv.own.owntv.soso.SosoSettings
+import tv.own.owntv.soso.matches.Competition
+import tv.own.owntv.soso.matches.FollowedCompetitions
 import tv.own.owntv.soso.sort.ChannelSorter
 import tv.own.owntv.soso.sort.Pin
 import tv.own.owntv.soso.sort.Shelf
@@ -43,6 +46,9 @@ data class Choices(
     val picture: PictureChoices = PictureChoices(),
 )
 
+/** The competitions followed, and how many minutes before a match its reminder comes. */
+data class MatchChoices(val followed: Set<Competition>, val lead: Int)
+
 /** How films and channels are shown and heard. A language is "" when the source decides. */
 data class PictureChoices(
     val audio: String = "",
@@ -51,6 +57,7 @@ data class PictureChoices(
     val zoom: ZoomMode = ZoomMode.FIT,
     val rate: Boolean = false,
     val next: Boolean = true,
+    val sharp: Boolean = false,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -61,6 +68,7 @@ class SosoSettingsViewModel(
     private val settings: SettingsRepository,
     sourceDao: SourceDao,
     private val small: PictureInPicture,
+    private val followed: FollowedCompetitions,
 ) : ViewModel() {
 
     private val source = activeProfileSources(settings, sourceDao).map { it.sources.firstOrNull()?.name }
@@ -75,8 +83,9 @@ class SosoSettingsViewModel(
         settings.defaultZoom,
         settings.autoFrameRateFilms,
         settings.autoPlayNext,
-    ) { (audio, subtitles, size), zoom, rate, next ->
-        PictureChoices(audio, subtitles, size, ZoomMode.entries.firstOrNull { it.name == zoom } ?: ZoomMode.FIT, rate, next)
+        soso.sharp,
+    ) { (audio, subtitles, size), zoom, rate, next, sharp ->
+        PictureChoices(audio, subtitles, size, ZoomMode.entries.firstOrNull { it.name == zoom } ?: ZoomMode.FIT, rate, next, sharp)
     }
 
     /** Opens the app when the television starts or wakes up. */
@@ -90,6 +99,13 @@ class SosoSettingsViewModel(
         picture,
     ) { chosen, name, count, picture -> chosen.copy(source = name, hidden = count, picture = picture) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Choices(soso.merge.value, true, soso.shelves.value, soso.pins.value, soso.quality.value))
+
+    val matches: StateFlow<MatchChoices?> = combine(followed.all, followed.lead) { all, lead -> MatchChoices(all.toSet(), lead) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun toggleCompetition(competition: Competition) { viewModelScope.launch { followed.toggle(competition) } }
+
+    fun nextLead() { viewModelScope.launch { followed.setLead(after(SportsConfig.REMINDER_LEAD_CHOICES, matches.value?.lead ?: return@launch)) } }
 
     fun toggleSound() = set { setLivePreviewAudio(!choices.value.sound) }
 
@@ -121,6 +137,8 @@ class SosoSettingsViewModel(
         setAutoFrameRateFilms(on)
         setAutoFrameRateLive(on)
     }
+
+    fun toggleSharp() = soso.toggleSharp()
 
     fun toggleNext() = set { setAutoPlayNext(!choices.value.picture.next) }
 

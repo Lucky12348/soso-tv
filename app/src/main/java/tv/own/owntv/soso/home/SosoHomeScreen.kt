@@ -81,6 +81,7 @@ import tv.own.owntv.soso.ui.u
 /** What the home screen leads to. The settings are apart, beside the time. */
 enum class HomeDoor(@StringRes val title: Int, @DrawableRes val face: Int, @DrawableRes val scene: Int) {
     SEARCH(R.string.soso_home_search, R.drawable.soso_face_search, R.drawable.soso_scene_espace),
+    MATCHES(R.string.soso_home_matches, R.drawable.soso_face_matches, R.drawable.soso_scene_stade),
     DIRECT(R.string.soso_home_direct, R.drawable.soso_face_direct, R.drawable.soso_scene_medina),
     MOVIES(R.string.soso_home_movies, R.drawable.soso_face_films, R.drawable.soso_scene_desert),
     SERIES(R.string.soso_home_series, R.drawable.soso_face_series, R.drawable.soso_scene_lanternes),
@@ -294,7 +295,7 @@ fun HomeContent(
         val unit = u(1)
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - opened; translationY = -opened * 14 * unit.toPx() }) {
             HomeDoor.Row.forEachIndexed { i, door ->
-                Door(door, i, door == place.door, zone == HomeZone.DOORS) { if (door == place.door) onOpen(door) else { place.door = door; place.zone = HomeZone.DOORS } }
+                Door(door, i, door == place.door && zone != HomeZone.SETTINGS) { if (door == place.door) onOpen(door) else { place.door = door; place.zone = HomeZone.DOORS } }
             }
         }
         // Closed, only the top of the first row shows at the bottom of the screen.
@@ -322,14 +323,14 @@ private const val OPEN = 7.6f
 
 /** One round button. The chosen one grows where it is: the others stay in their place. */
 @Composable
-private fun Door(door: HomeDoor, index: Int, chosen: Boolean, active: Boolean, onTap: () -> Unit) {
+private fun Door(door: HomeDoor, index: Int, chosen: Boolean, onTap: () -> Unit) {
     val scale by animateFloatAsState(if (chosen) 1f else 0.6f)
-    val middle = 50f + (index - (HomeDoor.Row.size - 1) / 2f) * 21f
+    val middle = 50f + (index - (HomeDoor.Row.size - 1) / 2f) * 18.6f
     Box(Modifier.offset(x = u(middle - 10.0), y = u(11)).width(u(20)).height(u(24))) {
         Box(
             Modifier.align(Alignment.TopCenter).size(u(16.6)).graphicsLayer { scaleX = scale; scaleY = scale }
                 .background(if (chosen) Color(0xFF1B2030) else Color(0xCC10141C), CircleShape)
-                .border(u(if (chosen) 0.42 else 0.25), if (chosen && active) SosoColors.Gold else Color.White.copy(alpha = if (chosen) 0.5f else 0.18f), CircleShape).tap(onTap),
+                .border(u(if (chosen) 0.42 else 0.25), if (chosen) SosoColors.Gold else Color.White.copy(alpha = 0.18f), CircleShape).tap(onTap),
             contentAlignment = Alignment.Center,
         ) { Image(painterResource(door.face), null, Modifier.size(u(11))) }
         Line(stringResource(door.title), if (chosen) 2.6 else 1.7, Modifier.align(Alignment.TopCenter).offset(y = u(if (chosen) 17.6 else 14.2)).fillMaxWidth(), 600, align = TextAlign.Center)

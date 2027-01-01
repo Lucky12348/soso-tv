@@ -35,7 +35,7 @@ LIVE = {
     "EU | IT | GENERAL": ["Rai 1", "Canale 5"],
     "AM | USA | NEWS": ["CNN", "ABC News"],
     "AS | JAPAN": ["NHK World"],
-    "VIP | FR | LIGUE 1 PPV": ["Ligue 1 Match 1"],
+    "VIP | FR | LIGUE 1 PPV": ["Ligue 1 Match 1", "Ligue 1+ 1", "Ligue 1+ 2"],
     "AF | SENEGAL": ["RTS 1", "TFM"],
 }
 MOVIES = ["VOD | FR - LATEST MOVIES", "VOD | FR - ACTION & WAR", "VOD | FR - COMÉDIE", "VOD | FR - FAMILLE & ENFANTS", "VOD | FR - FILMS 4K",
@@ -139,6 +139,9 @@ class Source(BaseHTTPRequestHandler):
             return self.answer(json.dumps(self.api(asked), ensure_ascii=False))
         if url.path == "/xmltv.php":
             return self.answer(guide(), "application/xml")
+        if url.path == "/liste.m3u":
+            lines = [f'#EXTINF:-1 tvg-id="{c["epg_channel_id"]}" group-title="Chaînes",{c["name"]}\n{BASE}/live/essai/essai/{c["stream_id"]}.ts' for c in channels()]
+            return self.answer("#EXTM3U\n" + "\n".join(lines), "audio/x-mpegurl")
         if url.path.startswith("/picture/"):
             return self.file(os.path.join(PICTURES, f"soso_scene_{os.path.basename(url.path)}.webp"), "image/webp")
         if url.path.startswith(("/live/", "/timeshift/", "/streaming/")) and not url.path.endswith(".m3u8"):

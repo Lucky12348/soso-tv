@@ -90,10 +90,24 @@ class SosoSettings(context: Context) {
     /** True the first time only: the sound of the preview is then turned on. */
     fun firstSound(): Boolean = !prefs.getBoolean("preview_sound", false).also { if (!it) prefs.edit { putBoolean("preview_sound", true) } }
 
+    /** True the first time only for each profile: the usual competitions are then chosen for it. */
+    fun firstMatches(profile: Long): Boolean = !prefs.getBoolean("matches.$profile", false).also { if (!it) prefs.edit { putBoolean("matches.$profile", true) } }
+
     private val _quality = MutableStateFlow(TopQuality.entries.firstOrNull { it.name == prefs.getString("quality", null) } ?: TopQuality.AUTO)
 
     /** The best quality chosen without being asked. */
     val quality: StateFlow<TopQuality> = _quality.asStateFlow()
+
+    private val _sharp = MutableStateFlow(prefs.getBoolean("sharp", false))
+
+    /** Makes the edges of the picture clearer. */
+    val sharp: StateFlow<Boolean> = _sharp.asStateFlow()
+
+    fun toggleSharp() {
+        val now = !_sharp.value
+        prefs.edit { putBoolean("sharp", now) }
+        _sharp.value = now
+    }
 
     fun toggleMerge() {
         val now = !_merge.value

@@ -19,7 +19,7 @@ import tv.own.owntv.soso.sort.DirectPage
 import tv.own.owntv.soso.source.SourceScreen
 
 /** The lists of settings, one for each part of the app. */
-internal enum class SettingsPart { DIRECT, FILMS, SERIES, PICTURE, SOURCE, APP }
+internal enum class SettingsPart { DIRECT, FILMS, SERIES, MATCHES, PICTURE, SOURCE, APP }
 
 enum class SettingsPage { MAIN, PHONE, SOURCE, PROFILES, UPDATE }
 

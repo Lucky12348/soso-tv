@@ -54,6 +54,8 @@ import tv.own.owntv.soso.live.DirectViewModel
 import tv.own.owntv.soso.live.LiveGroup
 import tv.own.owntv.soso.live.LiveVersion
 import tv.own.owntv.soso.live.pick
+import tv.own.owntv.soso.matches.MatchesScreen
+import tv.own.owntv.soso.matches.ReminderOver
 import tv.own.owntv.soso.player.LiveControls
 import tv.own.owntv.soso.player.PlayerPicture
 import tv.own.owntv.soso.player.VodControls
@@ -126,10 +128,10 @@ fun SosoShell(
     }
 
     /** A channel opened away from Direct: it plays at once, and the list around it comes when it is read. */
-    fun watch(wanted: ChannelEntity) {
+    fun watch(wanted: ChannelEntity, page: Screen = Screen.DIRECT) {
         app.channels = emptyList()
         liveVm.watch(wanted, emptyList())
-        app.screen = Screen.DIRECT
+        app.screen = page
         show(OnPlayer.CHANNEL)
         scope.launch {
             val around = directVm.reveal(wanted.id)
@@ -167,7 +169,7 @@ fun SosoShell(
         scope.launch {
             val playing = liveVm.previewChannel.value
             // Read already, save for a channel opened a moment ago from the home page.
-            if (app.screen != Screen.SEARCH && playing != null) {
+            if (app.screen != Screen.SEARCH && app.screen != Screen.MATCHES && playing != null) {
                 withTimeoutOrNull(2_000) { directVm.reveal(playing.id) }
                 app.screen = Screen.DIRECT
             }
@@ -201,7 +203,16 @@ fun SosoShell(
         videoAspect = if (onExo) liveVm.previewEngine.videoAspect else player.videoAspect,
     )
 
-    Box(Modifier.fillMaxSize().background(SosoColors.Ground)) {
+    ReminderOver(
+        onWatch = { watch(it, Screen.MATCHES) },
+        onMatches = {
+            if (app.player != OnPlayer.NOTHING) stop()
+            liveVm.stopPreview()
+            app.matches.reset()
+            app.screen = Screen.MATCHES
+        },
+    ) {
+        Box(Modifier.fillMaxSize().background(SosoColors.Ground))
         if (shown != OnPlayer.NOTHING) {
             PlayerPicture(onExo, liveVm.previewEngine, player, small, source)
             if (!small) {
@@ -216,15 +227,17 @@ fun SosoShell(
                         app.screen = when (door) {
                             HomeDoor.SETTINGS -> Screen.SETTINGS
                             HomeDoor.SEARCH -> Screen.SEARCH
+                            HomeDoor.MATCHES -> Screen.MATCHES
                             HomeDoor.DIRECT -> Screen.DIRECT
                             HomeDoor.MOVIES -> Screen.FILMS
                             HomeDoor.SERIES -> Screen.SERIES
                         }
                     },
-                    movie = ::film, episode = ::episode, channel = ::watch, exit = onExitApp,
+                    movie = ::film, episode = ::episode, channel = { watch(it) }, exit = onExitApp,
                 ),
                 onFilm = ::film, onEpisode = ::episode,
                 onWatch = { group, list -> watch(group, list) },
+                onMatch = { watch(it, Screen.MATCHES) },
                 onPlayer = ::show,
                 onLeaveDirect = { liveVm.stopPreview(); app.screen = Screen.HOME },
                 onTitle = { group, film ->
@@ -247,6 +260,7 @@ private fun Pages(
     onFilm: (Long, Long) -> Unit,
     onEpisode: (Long, Long, Long) -> Unit,
     onWatch: (LiveGroup, List<LiveGroup>) -> Unit,
+    onMatch: (ChannelEntity) -> Unit,
     onPlayer: (OnPlayer) -> Unit,
     onLeaveDirect: () -> Unit,
     onTitle: (VodGroup, Boolean) -> Unit,
@@ -260,6 +274,7 @@ private fun Pages(
         Screen.FILMS -> FilmsScreen(profileName, { onPlayer(OnPlayer.FILM) }, onFilm, goHome, onTitleClosed = closeTitle)
         Screen.SERIES -> SeriesListScreen(profileName, { onPlayer(OnPlayer.EPISODE) }, onEpisode, goHome, onTitleClosed = closeTitle)
         Screen.SEARCH -> SearchScreen(profileName, app.search, onWatch, { onTitle(it, true) }, { onTitle(it, false) }, onLeave = { app.search.clear(); goHome() })
+        Screen.MATCHES -> MatchesScreen(profileName, app.matches, onMatch, goHome)
         Screen.SETTINGS -> SettingsPages(app.settingsPlace, profileName, onSwitchProfile, goHome)
     }
 }

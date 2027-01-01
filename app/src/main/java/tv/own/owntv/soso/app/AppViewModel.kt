@@ -16,7 +16,6 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import tv.own.owntv.core.metadata.MetadataMode
 import tv.own.owntv.core.database.dao.ProfileDao
 import tv.own.owntv.core.database.dao.SourceDao
 import tv.own.owntv.core.database.entity.ProfileEntity
@@ -24,19 +23,20 @@ import tv.own.owntv.core.epg.EpgMigration
 import tv.own.owntv.core.launcher.LauncherDeepLink
 import tv.own.owntv.core.launcher.LauncherIntegrationRepository
 import tv.own.owntv.core.launcher.LauncherLaunch
+import tv.own.owntv.core.metadata.MetadataMode
 import tv.own.owntv.core.network.ConnectivityObserver
 import tv.own.owntv.core.repository.activeProfileSources
 import tv.own.owntv.core.settings.SettingsRepository
 import tv.own.owntv.core.sync.AutoRefresh
 import tv.own.owntv.soso.SosoSettings
-import tv.own.owntv.soso.home.HomeDoor
 import tv.own.owntv.soso.home.HomePlace
 import tv.own.owntv.soso.live.LiveGroup
+import tv.own.owntv.soso.matches.MatchesPlace
 import tv.own.owntv.soso.search.SearchPlace
 import tv.own.owntv.soso.settings.SettingsPlace
 import tv.own.owntv.soso.source.Upkeep
 
-enum class Screen { HOME, DIRECT, FILMS, SERIES, SEARCH, SETTINGS }
+enum class Screen { HOME, DIRECT, FILMS, SERIES, MATCHES, SEARCH, SETTINGS }
 
 /** What fills the screen over the pages. */
 enum class OnPlayer { NOTHING, CHANNEL, FILM, EPISODE }
@@ -66,6 +66,7 @@ class AppViewModel(
 
     val home = HomePlace()
     val search = SearchPlace()
+    val matches = MatchesPlace()
     val settingsPlace = SettingsPlace()
 
     /** Something to say for a few seconds, over whatever is shown. */
@@ -88,6 +89,7 @@ class AppViewModel(
         channels = emptyList()
         search.clear()
         home.reset()
+        matches.reset()
         settingsPlace.reset()
     }
 

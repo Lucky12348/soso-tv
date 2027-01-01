@@ -1,5 +1,14 @@
 # Versions
 
+## 0.4.0
+
+- Matchs : une nouvelle page avec les prochains matchs, leurs chaînes et un rappel avant le début.
+- Matchs : les prochaines dates de chaque compétition, avec un calendrier du mois.
+- Réglages : les compétitions à suivre, avec aussi le basket, la Formule 1, le rugby, le tennis et le combat.
+- Source : en plus de Xtream, une liste M3U, un portail Stalker ou un serveur Jellyfin.
+- Image plus nette : des contours plus clairs sur les vidéos jusqu'à la Full HD. À activer dans Réglages, puis Image et son.
+- Accueil : Direct n'est plus entouré quand Réglages est choisi.
+
 ## 0.3.0
 
 - Accueil : de nouvelles icônes, Recherche en premier et Réglages en haut à droite.

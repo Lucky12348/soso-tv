@@ -16,8 +16,13 @@ import tv.own.owntv.soso.SosoSettings
 import tv.own.owntv.soso.app.AppViewModel
 import tv.own.owntv.soso.home.HomeViewModel
 import tv.own.owntv.soso.live.DirectViewModel
+import tv.own.owntv.soso.matches.FollowedCompetitions
+import tv.own.owntv.soso.matches.MatchChannels
+import tv.own.owntv.soso.matches.MatchesViewModel
+import tv.own.owntv.soso.matches.ReminderViewModel
 import tv.own.owntv.soso.phone.PhoneViewModel
 import tv.own.owntv.soso.settings.SosoSettingsViewModel
+import tv.own.owntv.soso.source.SourceConnect
 import tv.own.owntv.soso.source.SourceViewModel
 import tv.own.owntv.soso.source.Upkeep
 import tv.own.owntv.soso.vod.VodViewModel
@@ -29,6 +34,11 @@ import tv.own.owntv.soso.vod.VodViewModel
 val appModule = module {
     single { SosoSettings(get()) }
     singleOf(::Upkeep)
+    singleOf(::SourceConnect)
+    singleOf(::FollowedCompetitions)
+    singleOf(::MatchChannels)
+    viewModelOf(::MatchesViewModel)
+    viewModelOf(::ReminderViewModel)
     viewModelOf(::AppViewModel)
     viewModelOf(::HomeViewModel)
     viewModelOf(::DirectViewModel)

@@ -17,24 +17,19 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import tv.own.owntv.R
-import tv.own.owntv.core.database.dao.ProfileDao
 import tv.own.owntv.core.database.dao.SourceDao
-import tv.own.owntv.core.database.dao.resolveExistingProfileId
-import tv.own.owntv.core.repository.SourceEditor
+import tv.own.owntv.core.model.SourceType
 import tv.own.owntv.core.repository.SourceRepository
 import tv.own.owntv.core.repository.activeProfileSources
 import tv.own.owntv.core.settings.PlaylistAutoRefresh
 import tv.own.owntv.core.settings.PlaylistRefresh
 import tv.own.owntv.core.settings.SettingsRepository
 import tv.own.owntv.core.setup.SourceImporter
-import tv.own.owntv.core.setup.displayText
 import tv.own.owntv.core.sync.SyncContentTypes
 import tv.own.owntv.core.sync.work.CatalogSyncScheduler
-import tv.own.owntv.soso.phone.PhoneServer
 
 /** What the page tells of the source in place. The password is never read back. */
-data class ExistingSource(val id: Long, val server: String, val user: String)
+data class ExistingSource(val id: Long, val server: String, val user: String, val type: SourceType = SourceType.XTREAM, val mac: String = "", val guide: String = "")
 
 sealed interface SourceStatus {
     data object Nothing : SourceStatus
@@ -50,21 +45,23 @@ class SourceViewModel(
     private val context: Context,
     private val settings: SettingsRepository,
     private val sourceDao: SourceDao,
-    private val profileDao: ProfileDao,
     private val repository: SourceRepository,
     private val importer: SourceImporter,
-    private val editor: SourceEditor,
+    private val connect: SourceConnect,
     private val scheduler: CatalogSyncScheduler,
     private val upkeep: Upkeep,
 ) : ViewModel(), SourceFields {
 
+    override var type by mutableStateOf(SourceType.XTREAM)
     override var server by mutableStateOf("")
     override var user by mutableStateOf("")
     override var password by mutableStateOf("")
+    override var mac by mutableStateOf("")
+    override var guide by mutableStateOf("")
 
     private val entity = activeProfileSources(settings, sourceDao).map { it.sources.firstOrNull() }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    val source: StateFlow<ExistingSource?> = entity.map { s -> s?.let { ExistingSource(it.id, it.url, it.username.orEmpty()) } }
+    val source: StateFlow<ExistingSource?> = entity.map { s -> s?.let { ExistingSource(it.id, it.url, it.username.orEmpty().takeIf { _ -> it.type != SourceType.JELLYFIN }.orEmpty(), it.type, it.mac.orEmpty(), it.epgUrl.orEmpty()) } }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private val own = MutableStateFlow<SourceStatus>(SourceStatus.Nothing)
@@ -73,7 +70,7 @@ class SourceViewModel(
         when (state) {
             SourceImporter.ImportState.Running -> SourceStatus.Running(progress?.liveProcessed ?: 0, progress?.moviesProcessed ?: 0, progress?.seriesProcessed ?: 0)
             is SourceImporter.ImportState.Success -> SourceStatus.Done
-            is SourceImporter.ImportState.Failed -> SourceStatus.Failed((state.failure as? SourceImporter.SetupFailure.Sync)?.failure?.displayText(context.resources))
+            is SourceImporter.ImportState.Failed -> SourceStatus.Failed(connect.textOf(state.failure))
             else -> own
         }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, SourceStatus.Nothing)
@@ -92,31 +89,22 @@ class SourceViewModel(
     fun connect(existing: ExistingSource?) {
         if (job?.isActive == true) return
         importer.reset()
-        val address = if (server.isBlank()) "" else PhoneServer.serverOf(server)
-        if (address == null || (existing == null && (address.isEmpty() || user.isBlank() || password.isEmpty()))) {
-            own.value = SourceStatus.Failed(context.getString(if (address == null) R.string.soso_source_bad_address else R.string.soso_source_incomplete))
+        val typed = SourceForm(existing?.type ?: type, server, user, password, mac, guide)
+        if (existing != null && typed.empty) return
+        val form = connect.check(typed, existing != null).getOrElse {
+            own.value = SourceStatus.Failed(it.message)
             return
         }
-        if (existing != null && address.isEmpty() && user.isBlank() && password.isEmpty()) return
+        own.value = SourceStatus.Running(0, 0, 0)
         job = viewModelScope.launch {
             val before = existing?.let { sourceDao.getById(it.id) }
-            if (before != null) {
-                editor.save(
-                    before,
-                    before.copy(url = address.ifEmpty { before.url }, username = user.trim().ifEmpty { before.username }, password = password.ifEmpty { before.password }),
-                )
-                own.value = SourceStatus.Saved
-            } else {
-                val profile = profileDao.resolveExistingProfileId(settings.activeProfileId.first()) ?: return@launch
-                importer.useProfile(profile)
-                importer.xtream(
-                    name = context.getString(R.string.soso_phone_source_name), server = address, username = user.trim(), password = password,
-                    autoRefresh = EVERY_DAY,
-                )
-            }
-            if (status.value !is SourceStatus.Failed) { server = ""; user = ""; password = "" }
+            val problem = if (before != null) connect.change(before, form) else connect.add(form)
+            own.value = if (problem != null) SourceStatus.Failed(problem) else if (before != null) SourceStatus.Saved else SourceStatus.Nothing
+            if (status.first { it !is SourceStatus.Running } !is SourceStatus.Failed) clear()
         }
     }
+
+    private fun clear() { server = ""; user = ""; password = ""; mac = ""; guide = "" }
 
     fun reload() {
         val source = entity.value ?: return

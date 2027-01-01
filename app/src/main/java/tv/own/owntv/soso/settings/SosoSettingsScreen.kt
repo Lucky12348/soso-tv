@@ -31,15 +31,13 @@ import androidx.tv.material3.Text
 import org.koin.androidx.compose.koinViewModel
 import tv.own.owntv.BuildConfig
 import tv.own.owntv.R
+import tv.own.owntv.core.sports.model.Sport
 import tv.own.owntv.soso.live.DirectFigures
 import tv.own.owntv.soso.live.DirectViewModel
 import tv.own.owntv.soso.live.artOf
 import tv.own.owntv.soso.live.nameOf
 import tv.own.owntv.soso.live.titleOf
-import tv.own.owntv.soso.vod.VodViewModel
-import tv.own.owntv.soso.vod.flagOf
-import tv.own.owntv.soso.vod.nameOf
-import tv.own.owntv.soso.vod.sceneOf
+import tv.own.owntv.soso.matches.Competition
 import tv.own.owntv.soso.player.languageName
 import tv.own.owntv.soso.player.shape
 import tv.own.owntv.soso.sort.Bouquet
@@ -63,6 +61,10 @@ import tv.own.owntv.soso.ui.pageKeys
 import tv.own.owntv.soso.ui.rememberPageKeys
 import tv.own.owntv.soso.ui.sosoText
 import tv.own.owntv.soso.ui.u
+import tv.own.owntv.soso.vod.VodViewModel
+import tv.own.owntv.soso.vod.flagOf
+import tv.own.owntv.soso.vod.nameOf
+import tv.own.owntv.soso.vod.sceneOf
 
 /** What the page can ask for. */
 class SettingsActions(
@@ -79,9 +81,12 @@ class SettingsActions(
     val subtitleSize: () -> Unit,
     val zoom: () -> Unit,
     val rate: () -> Unit,
+    val sharp: () -> Unit,
     val next: () -> Unit,
     val opens: () -> Unit,
     val keepsPlaying: () -> Unit,
+    val competition: (Competition) -> Unit,
+    val lead: () -> Unit,
     val leave: () -> Unit,
 )
 
@@ -123,11 +128,12 @@ fun SosoSettingsScreen(
         SettingsPart.SERIES -> settingOf(vodVm.series)
         else -> null
     }
+    val matches by vm.matches.collectAsStateWithLifecycle()
     SettingsContent(
-        profileName, choices, opens, keepsPlaying, figures, vod, place,
+        profileName, choices, opens, keepsPlaying, figures, vod, matches, place,
         SettingsActions(
             onPage, vm::toggleSound, vm::toggleMerge, vm::toggleShelf, vm::turn, vm::togglePin, vm::showHidden, vm::nextQuality, vm::nextAudio, vm::nextSubtitles,
-            vm::nextSubtitleSize, vm::nextZoom, vm::toggleRate, vm::toggleNext, vm::toggleOpens, vm::toggleKeepsPlaying, onLeave,
+            vm::nextSubtitleSize, vm::nextZoom, vm::toggleRate, vm::toggleSharp, vm::toggleNext, vm::toggleOpens, vm::toggleKeepsPlaying, vm::toggleCompetition, vm::nextLead, onLeave,
         ),
         modifier,
     )
@@ -144,7 +150,7 @@ private fun settingOf(side: VodViewModel.Side): VodSetting {
 /** The page without its data sources, so that it can be drawn with sample figures. */
 @Composable
 fun SettingsContent(
-    profileName: String, choices: Choices, opens: Boolean, keepsPlaying: Boolean?, figures: DirectFigures?, vod: VodSetting?, place: SettingsPlace, actions: SettingsActions,
+    profileName: String, choices: Choices, opens: Boolean, keepsPlaying: Boolean?, figures: DirectFigures?, vod: VodSetting?, matches: MatchChoices?, place: SettingsPlace, actions: SettingsActions,
     modifier: Modifier = Modifier,
 ) {
     val part = place.part
@@ -154,6 +160,7 @@ fun SettingsContent(
         place.country && vod != null -> countryLines(vod, place)
         part == SettingsPart.DIRECT -> directLines(choices, figures, place, actions)
         part == SettingsPart.FILMS || part == SettingsPart.SERIES -> vod?.let { vodLines(it, place) }.orEmpty()
+        part == SettingsPart.MATCHES -> matches?.let { matchLines(it, actions) }.orEmpty()
         part == SettingsPart.PICTURE -> pictureLines(choices, actions)
         part == SettingsPart.SOURCE -> sourceLines(choices, actions)
         part == SettingsPart.APP -> appLines(opens, keepsPlaying, actions)
@@ -214,6 +221,7 @@ private fun nameOf(part: SettingsPart): Int = when (part) {
     SettingsPart.DIRECT -> R.string.soso_home_direct
     SettingsPart.FILMS -> R.string.soso_home_movies
     SettingsPart.SERIES -> R.string.soso_home_series
+    SettingsPart.MATCHES -> R.string.soso_home_matches
     SettingsPart.PICTURE -> R.string.soso_settings_part_picture
     SettingsPart.SOURCE -> R.string.soso_settings_part_source
     SettingsPart.APP -> R.string.soso_settings_part_app
@@ -228,6 +236,7 @@ private fun partLines(place: SettingsPlace, actions: SettingsActions): List<Sett
         part(SettingsPart.DIRECT, RowArt.Face(R.drawable.soso_face_direct), R.string.soso_settings_part_direct_text),
         part(SettingsPart.FILMS, RowArt.Face(R.drawable.soso_face_films), vod),
         part(SettingsPart.SERIES, RowArt.Face(R.drawable.soso_face_series), vod),
+        part(SettingsPart.MATCHES, RowArt.Face(R.drawable.soso_face_matches), R.string.soso_settings_part_matches_text),
         part(SettingsPart.PICTURE, RowArt.Drawing(SosoIcon.SOUND), R.string.soso_settings_part_picture_text),
         SettingLine(stringResource(R.string.soso_profiles), RowArt.Drawing(SosoIcon.PEOPLE), tag = stringResource(R.string.soso_settings_part_profiles_text)) { actions.go(SettingsPage.PROFILES) },
         part(SettingsPart.SOURCE, RowArt.Drawing(SosoIcon.STACK), R.string.soso_settings_part_source_text),
@@ -307,6 +316,29 @@ private fun countryLines(vod: VodSetting, place: SettingsPlace): List<SettingLin
 }
 
 @Composable
+private fun matchLines(matches: MatchChoices, actions: SettingsActions): List<SettingLine> = listOf(
+    line(
+        R.string.soso_settings_lead, SosoIcon.BELL, R.string.soso_settings_lead_title, R.string.soso_settings_lead_text,
+        tag = stringResource(R.string.soso_minutes, matches.lead), press = actions.lead,
+    ),
+) + Competition.entries.mapIndexed { i, cup ->
+    val first = i == 0 || Competition.entries[i - 1].sport != cup.sport
+    SettingLine(
+        stringResource(cup.title), cup.flag?.let { RowArt.Picture(it) } ?: RowArt.Drawing(SosoIcon.CUP), stringResource(R.string.soso_settings_cups_title), stringResource(R.string.soso_settings_cups_text),
+        on = cup in matches.followed, header = if (first) stringResource(nameOf(cup.sport)) else null,
+    ) { actions.competition(cup) }
+}
+
+private fun nameOf(sport: Sport): Int = when (sport) {
+    Sport.BASKETBALL -> R.string.soso_sport_basketball
+    Sport.RACING -> R.string.soso_sport_racing
+    Sport.RUGBY -> R.string.soso_sport_rugby
+    Sport.TENNIS -> R.string.soso_sport_tennis
+    Sport.MMA -> R.string.soso_sport_mma
+    else -> R.string.soso_sport_football
+}
+
+@Composable
 private fun sourceLines(choices: Choices, actions: SettingsActions): List<SettingLine> = listOf(
     line(R.string.soso_settings_source, SosoIcon.SERIES, R.string.soso_settings_source_title, R.string.soso_settings_source_text, tag = (choices.source ?: stringResource(R.string.soso_settings_source_add)) + "  " + MORE) { actions.go(SettingsPage.SOURCE) },
     line(R.string.soso_phone_title, SosoIcon.PHONE, R.string.soso_settings_phone_title, R.string.soso_settings_phone_text, tag = MORE) { actions.go(SettingsPage.PHONE) },
@@ -343,6 +375,7 @@ private fun pictureLines(choices: Choices, actions: SettingsActions): List<Setti
             press = actions.subtitleSize,
         ),
         line(R.string.soso_settings_zoom, SosoIcon.SCREEN, R.string.soso_settings_zoom_title, R.string.soso_settings_zoom_text, tag = stringResource(picture.zoom.shape()), press = actions.zoom),
+        line(R.string.soso_settings_sharp, SosoIcon.STAR, R.string.soso_settings_sharp_title, R.string.soso_settings_sharp_text, on = picture.sharp, press = actions.sharp),
         line(R.string.soso_settings_rate, SosoIcon.FILM, R.string.soso_settings_rate_title, R.string.soso_settings_rate_text, on = picture.rate, press = actions.rate),
         line(R.string.soso_settings_next, SosoIcon.PLAY, R.string.soso_settings_next_title, R.string.soso_settings_next_text, on = picture.next, press = actions.next),
     )

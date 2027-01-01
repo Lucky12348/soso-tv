@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -21,14 +22,18 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import tv.own.owntv.core.settings.SettingsRepository
 import tv.own.owntv.core.settings.SubtitleStyle
+import tv.own.owntv.soso.player.SharpSurface
 
 private const val SURFACE_LAYOUT_NUDGES = 30
 private const val SURFACE_LAYOUT_NUDGE_MS = 100L
 
-private class MpvSurfaceView(context: Context, private val player: OwnTVPlayer) :
+private class MpvSurfaceView(context: Context, private val player: OwnTVPlayer, private val sharp: (() -> Unit)?) :
     SurfaceView(context), SurfaceHolder.Callback {
 
     private var pendingFps = 0f
+    private var between: SharpSurface? = null
+
+    fun setVideo(size: Pair<Int, Int>?) { size?.let { between?.setVideo(it.first, it.second) } }
 
     init {
         holder.addCallback(this)
@@ -44,16 +49,20 @@ private class MpvSurfaceView(context: Context, private val player: OwnTVPlayer) 
     }
 
     override fun surfaceCreated(holder: SurfaceHolder) {
-        player.attachSurface(holder.surface)
+        between = sharp?.let { SharpSurface(holder.surface, width, height, it) }
+        player.attachSurface(between?.input ?: holder.surface)
         if (pendingFps > 0f) applyVideoFrameRate(pendingFps) // re-assert after a surface recreate
     }
 
     override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
+        between?.setSize(width, height)
         player.setSurfaceSize(width, height)
     }
 
     override fun surfaceDestroyed(holder: SurfaceHolder) {
         player.detachSurface()
+        between?.release()
+        between = null
     }
 }
 
@@ -76,6 +85,8 @@ fun MpvVideoSurface(
     // Auto frame rate's two film extras (Settings › Picture › Frame rate). Ignored on live.
     afrMatchResolution: Boolean = false,
     afrHoldSecs: Int = 0,
+    /** Makes the picture clearer on its way to the screen, and is called when that cannot go on. */
+    sharp: (() -> Unit)? = null,
 ) {
     val aspect by player.videoAspect.collectAsStateWithLifecycle()
     val videoSize by player.videoSize.collectAsStateWithLifecycle()
@@ -109,14 +120,17 @@ fun MpvVideoSurface(
                 if (player.hasAttachedSurface) return@LaunchedEffect
             }
         }
-        androidx.compose.runtime.key(surfaceResetToken) {
+        androidx.compose.runtime.key(surfaceResetToken, sharp != null) {
             AndroidView(
                 modifier = viewModifier,
-                factory = { ctx -> MpvSurfaceView(ctx, player) },
+                factory = { ctx -> MpvSurfaceView(ctx, player, sharp) },
                 // The surface-level hint is part of AFR too. Previously this stayed active when the
                 // setting was Off, so Android 11+ TVs could still perform the exact HDMI handshake the
                 // user had disabled AFR to avoid.
-                update = { it.applyVideoFrameRate(if (autoFrameRate) fps ?: 0f else 0f) },
+                update = {
+                    it.setVideo(videoSize)
+                    it.applyVideoFrameRate(if (autoFrameRate) fps ?: 0f else 0f)
+                },
             )
         }
         // Image-subtitle (PGS/VOBSUB/DVB) overlay for the ExoPlayer handoff. Mounted ONLY while ExoPlayer
@@ -174,6 +188,8 @@ fun ExoPreviewSurface(
      * quarter-screen tile and a bad one for full screen — hence a parameter rather than a change.
      */
     useTextureView: Boolean = false,
+    /** As for [MpvVideoSurface]. */
+    sharp: (() -> Unit)? = null,
 ) {
     // Only the full-screen live player passes autoFrameRate = true — the in-pane preview must never
     // reconfigure the display while the user is just scrolling the channel list.
@@ -191,7 +207,9 @@ fun ExoPreviewSurface(
         // 4K codec per Surface — see LivePreviewEngine.recreateSurface.
         val surfaceGeneration by engine.surfaceGeneration.collectAsStateWithLifecycle()
         val viewModifier = Modifier.videoZoom(zoom, aspect, videoSize, maxWidth, maxHeight)
-        key(surfaceGeneration) {
+        key(surfaceGeneration, sharp != null) {
+            val between = remember { arrayOfNulls<SharpSurface>(1) }
+            LaunchedEffect(videoSize) { videoSize?.let { between[0]?.setVideo(it.first, it.second) } }
             if (useTextureView) {
                 AndroidView(
                     modifier = viewModifier,
@@ -225,9 +243,18 @@ fun ExoPreviewSurface(
                     factory = { ctx ->
                         SurfaceView(ctx).apply {
                             holder.addCallback(object : SurfaceHolder.Callback {
-                                override fun surfaceCreated(holder: SurfaceHolder) = engine.setSurface(holder.surface)
-                                override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {}
-                                override fun surfaceDestroyed(holder: SurfaceHolder) = engine.detachSurface(holder.surface)
+                                override fun surfaceCreated(holder: SurfaceHolder) {
+                                    between[0] = sharp?.let { stop -> SharpSurface(holder.surface, width, height, stop).also { s -> videoSize?.let { s.setVideo(it.first, it.second) } } }
+                                    engine.setSurface(between[0]?.input ?: holder.surface)
+                                }
+
+                                override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) { between[0]?.setSize(width, height) }
+
+                                override fun surfaceDestroyed(holder: SurfaceHolder) {
+                                    engine.detachSurface(between[0]?.input ?: holder.surface)
+                                    between[0]?.release()
+                                    between[0] = null
+                                }
                             })
                         }
                     },

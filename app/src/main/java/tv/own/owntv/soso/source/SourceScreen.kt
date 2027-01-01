@@ -20,6 +20,7 @@ import androidx.tv.material3.Text
 import java.util.Locale
 import org.koin.androidx.compose.koinViewModel
 import tv.own.owntv.R
+import tv.own.owntv.core.model.SourceType
 import tv.own.owntv.soso.ui.BarPill
 import tv.own.owntv.soso.ui.FormLine
 import tv.own.owntv.soso.ui.FormPlace
@@ -45,9 +46,12 @@ class SourceActions(val connect: (ExistingSource?) -> Unit, val reload: () -> Un
 /** What is being typed. */
 @Stable
 interface SourceFields {
+    var type: SourceType
     var server: String
     var user: String
     var password: String
+    var mac: String
+    var guide: String
 }
 
 @Composable
@@ -57,7 +61,7 @@ fun SourceContent(profileName: String, source: ExistingSource?, status: SourceSt
     if (removing) {
         Question(
             stringResource(R.string.soso_source_remove_ask), stringResource(R.string.soso_source_remove_text),
-            listOf(BarPill(stringResource(R.string.soso_cancel)) { removing = false }, BarPill(stringResource(R.string.soso_delete)) { removing = false; actions.remove() }),
+            listOf(BarPill(stringResource(R.string.soso_cancel)) { removing = false }, BarPill(stringResource(R.string.soso_delete)) { removing = false; place.line = 0; actions.remove() }),
             onBack = { removing = false }, modifier,
         )
         return
@@ -72,9 +76,25 @@ fun SourceContent(profileName: String, source: ExistingSource?, status: SourceSt
     FormScreen(
         stringResource(R.string.soso_home_settings) + "  ›  " + stringResource(R.string.soso_settings_source), profileName,
         lines = buildList {
-            add(FormLine.Field(stringResource(R.string.soso_source_server), { fields.server }, empty = source?.server ?: stringResource(R.string.soso_source_server_example)) { fields.server = it.trim() })
-            add(FormLine.Field(stringResource(R.string.soso_source_user), { fields.user }, empty = source?.user ?: stringResource(R.string.soso_source_user_example)) { fields.user = it })
-            add(FormLine.Field(stringResource(R.string.soso_source_password), { fields.password }, secret = true, empty = stringResource(if (source != null) R.string.soso_source_password_kept else R.string.soso_source_password_example)) { fields.password = it })
+            val type = source?.type ?: fields.type
+            if (source == null) {
+                add(FormLine.Action(stringResource(R.string.soso_source_type), SosoIcon.STACK, nameOf(type)) { if (!busy) fields.type = SourceConnect.TYPES.let { it[(it.indexOf(type) + 1) % it.size] } })
+            }
+            val address = when (type) {
+                SourceType.M3U -> R.string.soso_source_list to R.string.soso_source_list_example
+                SourceType.STALKER -> R.string.soso_source_portal to R.string.soso_source_portal_example
+                SourceType.JELLYFIN -> R.string.soso_source_server to R.string.soso_source_jellyfin_example
+                else -> R.string.soso_source_server to R.string.soso_source_server_example
+            }
+            add(FormLine.Field(stringResource(address.first), { fields.server }, empty = source?.server ?: stringResource(address.second)) { fields.server = it.trim() })
+            when (type) {
+                SourceType.M3U -> add(FormLine.Field(stringResource(R.string.soso_source_guide), { fields.guide }, empty = source?.guide.orEmpty().ifEmpty { stringResource(R.string.soso_source_guide_example) }) { fields.guide = it.trim() })
+                SourceType.STALKER -> add(FormLine.Field(stringResource(R.string.soso_source_mac), { fields.mac }, empty = source?.mac.orEmpty().ifEmpty { stringResource(R.string.soso_source_mac_example) }) { fields.mac = it.trim() })
+                else -> {
+                    add(FormLine.Field(stringResource(R.string.soso_source_user), { fields.user }, empty = source?.user.orEmpty().ifEmpty { stringResource(R.string.soso_source_user_example) }) { fields.user = it })
+                    add(FormLine.Field(stringResource(R.string.soso_source_password), { fields.password }, secret = true, empty = stringResource(if (source != null) R.string.soso_source_password_kept else R.string.soso_source_password_example)) { fields.password = it })
+                }
+            }
             if (status is SourceStatus.Done) {
                 add(FormLine.Action(stringResource(R.string.soso_source_go), SosoIcon.PLAY, press = actions.home))
             } else {
@@ -89,7 +109,7 @@ fun SourceContent(profileName: String, source: ExistingSource?, status: SourceSt
         place, onBack, modifier,
     ) {
         Text(stringResource(R.string.soso_settings_source_title), color = Color.White, style = sosoText(2.5, 600, 1.2))
-        Text(stringResource(if (source == null) R.string.soso_source_text_new else R.string.soso_source_text), Modifier.padding(top = u(1)), color = SosoColors.Soft, style = sosoText(1.6, 300, 1.5))
+        Text(stringResource(if (source != null) R.string.soso_source_text else aboutOf(fields.type)), Modifier.padding(top = u(1)), color = SosoColors.Soft, style = sosoText(1.6, 300, 1.5))
         when (status) {
             SourceStatus.Nothing -> Unit
             is SourceStatus.Running -> {
@@ -109,4 +129,21 @@ fun SourceContent(profileName: String, source: ExistingSource?, status: SourceSt
 @Composable
 private fun Counted(@PluralsRes words: Int, count: Int) {
     if (count > 0) Line(pluralStringResource(words, count, "%,d".format(Locale.FRENCH, count)), 1.7, Modifier.padding(top = u(0.5)), 500)
+}
+
+@Composable
+private fun nameOf(type: SourceType): String = stringResource(
+    when (type) {
+        SourceType.M3U -> R.string.soso_source_type_m3u
+        SourceType.STALKER -> R.string.soso_source_type_stalker
+        SourceType.JELLYFIN -> R.string.soso_source_type_jellyfin
+        else -> R.string.soso_source_type_xtream
+    },
+)
+
+private fun aboutOf(type: SourceType): Int = when (type) {
+    SourceType.M3U -> R.string.soso_source_text_m3u
+    SourceType.STALKER -> R.string.soso_source_text_stalker
+    SourceType.JELLYFIN -> R.string.soso_source_text_jellyfin
+    else -> R.string.soso_source_text_new
 }

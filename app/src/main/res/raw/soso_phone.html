@@ -22,7 +22,7 @@ button:disabled{opacity:.55}
 .row input{appearance:none;-webkit-appearance:none;flex:none;width:52px;height:30px;border-radius:15px;background:#4a5262;position:relative;margin:0;transition:background .15s}
 .row input:before{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}
 .row input:checked{background:#f2b92c}.row input:checked:before{left:25px}
-.pick{display:flex;gap:8px}.pick button{background:#232a36;padding:12px 6px}.pick button[aria-pressed=true]{background:#f2b92c;color:#07090d}
+.pick{display:flex;gap:8px;flex-wrap:wrap}.pick button{flex:1 1 40%}#quality button{flex:1 1 0}.pick button{background:#232a36;padding:12px 6px}.pick button[aria-pressed=true]{background:#f2b92c;color:#07090d}
 #code{font-size:30px;letter-spacing:.2em;text-align:center}
 summary{padding:14px 0;min-height:48px;cursor:pointer;color:#f2b92c;font-weight:600;border-top:1px solid #232a36}
 .note{margin:12px 0 0;color:#fff}.bad{color:#ffb3b3}
@@ -37,11 +37,14 @@ summary{padding:14px 0;min-height:48px;cursor:pointer;color:#f2b92c;font-weight:
 <button>Continuer</button></form></section></div>
 <p id="problem" class="note bad" role="alert" hidden></p>
 <main id="main" hidden>
-<section><h2>Ma source Xtream</h2><p id="source"></p>
+<section><h2>Ma source</h2><p id="source"></p>
 <form id="add" autocomplete="off">
-<label>Adresse du serveur<input name="server" type="text" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="http://exemple.com:8080"></label>
-<label>Identifiant<input name="user" type="text" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
-<label>Mot de passe<input name="password" type="password" autocomplete="off"></label>
+<div id="types"><div class="pick" id="type"></div><div style="height:14px"></div></div>
+<label><span id="server">Adresse du serveur</span><input name="server" type="text" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
+<label data-for="XTREAM JELLYFIN">Identifiant<input name="user" type="text" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
+<label data-for="XTREAM JELLYFIN">Mot de passe<input name="password" type="password" autocomplete="off"></label>
+<label data-for="STALKER">Adresse MAC<input name="mac" type="text" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="00:1A:79:12:34:56"></label>
+<label data-for="M3U">Adresse du guide (facultatif)<input name="guide" type="text" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="http://exemple.com/guide.xml"></label>
 <label>Nom à afficher (facultatif)<input name="name" type="text" maxlength="40"></label>
 <button id="send">Envoyer à la télé</button>
 <p id="import" class="note" role="status"></p></form></section>
@@ -52,7 +55,8 @@ summary{padding:14px 0;min-height:48px;cursor:pointer;color:#f2b92c;font-weight:
 </main>
 <script>
 const $=id=>document.getElementById(id);
-let code=location.hash.slice(1), timer, busy=0, lost=false;
+const TYPES={XTREAM:['Xtream','Adresse du serveur','http://exemple.com:8080'],M3U:['Liste M3U','Adresse de la liste','http://exemple.com/liste.m3u'],STALKER:['Portail Stalker','Adresse du portail','http://exemple.com/c'],JELLYFIN:['Jellyfin','Adresse du serveur','http://192.168.1.10:8096']};
+let type='XTREAM', code=location.hash.slice(1), timer, busy=0, lost=false;
 history.replaceState(null,'',location.pathname);
 function problem(text){$('problem').textContent=text;$('problem').hidden=!text}
 async function ask(path,fields){
@@ -65,6 +69,11 @@ async function ask(path,fields){
   return r.json();
 }
 function failed(e){problem(e.message);if(e.gate){lost=true;clearTimeout(timer);$('main').hidden=true;$('gate').hidden=false;$('code').value='';$('code').focus()}}
+function kind(t){
+  type=t;$('server').textContent=TYPES[t][1];document.querySelector('[name=server]').placeholder=TYPES[t][2];
+  document.querySelectorAll('[data-for]').forEach(l=>l.hidden=!l.dataset.for.split(' ').includes(t));
+  $('type').replaceChildren(...Object.keys(TYPES).map(k=>{const b=document.createElement('button');b.type='button';b.textContent=TYPES[k][0];b.setAttribute('aria-pressed',k===t);b.onclick=()=>kind(k);return b}));
+}
 function rows(box,list,what){
   const ids=list.map(x=>x.id).join();
   if(box.dataset.ids!==ids){box.dataset.ids=ids;box.replaceChildren(...list.map(x=>{
@@ -75,6 +84,7 @@ function rows(box,list,what){
 function show(s){
   $('gate').hidden=true;$('main').hidden=false;if(lost){lost=false;problem('')}
   $('source').textContent=s.source?'Source actuelle : '+s.source+'. Remplis seulement ce qui change.':'Aucune source pour l\'instant.';
+  $('types').hidden=!!s.source;if(s.source&&TYPES[s.type]&&s.type!==type)kind(s.type);
   $('import').textContent=s.import||'';$('import').classList.toggle('bad',!!s.failed);$('send').disabled=s.running;
   rows($('shelves'),s.shelves,'shelf');rows($('countries'),s.countries,'country');$('lands').hidden=!s.countries.length;rows($('merge'),[{id:'merge',name:'Fusionner les doublons',on:s.merge}],'merge');
   $('quality').replaceChildren(...s.qualities.map(q=>{const b=document.createElement('button');b.type='button';b.textContent=q.name;b.setAttribute('aria-pressed',q.on);b.onclick=()=>act('quality',{id:q.id});return b}));
@@ -83,7 +93,8 @@ function later(){clearTimeout(timer);timer=setTimeout(refresh,2500)}
 async function refresh(){if(busy)return later();try{const s=await ask('/state');if(!busy)show(s);later()}catch(e){failed(e);if(!e.gate)later()}}
 async function act(what,fields){busy++;try{const s=await ask('/do/'+what,fields);problem('');if(busy===1)show(s);return true}catch(e){failed(e);return false}finally{busy--}}
 $('enter').onsubmit=e=>{e.preventDefault();code=$('code').value.replace(/\D/g,'');refresh()};
-$('add').onsubmit=async e=>{e.preventDefault();const f=e.target;if(await act('source',Object.fromEntries(new FormData(f)))){f.reset()}else $('problem').scrollIntoView({block:'start'})};
+$('add').onsubmit=async e=>{e.preventDefault();const f=e.target;if(await act('source',{type,...Object.fromEntries(new FormData(f))})){f.reset()}else $('problem').scrollIntoView({block:'start'})};
+kind(type);
 if(code)refresh();else{$('gate').hidden=false;$('code').focus()}
 </script>
 </body>

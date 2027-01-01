@@ -10,7 +10,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.isActive
@@ -19,22 +18,19 @@ import org.json.JSONArray
 import org.json.JSONObject
 import tv.own.owntv.R
 import tv.own.owntv.core.companion.CompanionLink
-import tv.own.owntv.core.database.dao.ProfileDao
 import tv.own.owntv.core.database.dao.SourceDao
-import tv.own.owntv.core.database.dao.resolveExistingProfileId
 import tv.own.owntv.core.database.entity.SourceEntity
 import tv.own.owntv.core.model.SourceType
-import tv.own.owntv.core.repository.SourceEditor
 import tv.own.owntv.core.repository.activeProfileSources
 import tv.own.owntv.core.settings.SettingsRepository
 import tv.own.owntv.core.setup.SourceImporter
-import tv.own.owntv.core.setup.displayText
 import tv.own.owntv.soso.SosoSettings
 import tv.own.owntv.soso.sort.Country
 import tv.own.owntv.soso.sort.Pin
 import tv.own.owntv.soso.sort.Shelf
 import tv.own.owntv.soso.sort.TopQuality
-import tv.own.owntv.soso.source.SourceViewModel
+import tv.own.owntv.soso.source.SourceConnect
+import tv.own.owntv.soso.source.SourceForm
 
 /** What the television shows while it waits for the phone. */
 sealed interface PhoneLink {
@@ -51,9 +47,8 @@ class PhoneViewModel(
     private val soso: SosoSettings,
     private val settings: SettingsRepository,
     private val sourceDao: SourceDao,
-    private val profileDao: ProfileDao,
     private val importer: SourceImporter,
-    private val editor: SourceEditor,
+    private val connect: SourceConnect,
 ) : ViewModel() {
 
     private val _link = MutableStateFlow<PhoneLink>(PhoneLink.Off)
@@ -64,17 +59,19 @@ class PhoneViewModel(
 
     /** Set when the details of an existing source were changed: the lists then come in the background. */
     private val saved = MutableStateFlow(false)
+
+    /** What kept the source from being added. */
+    private val problem = MutableStateFlow<String?>(null)
     private var job: Job? = null
 
-    val sending: StateFlow<Sending?> = combine(importer.state, saved) { state, saved ->
+    val sending: StateFlow<Sending?> = combine(importer.state, saved, problem) { state, saved, problem ->
         when (state) {
             SourceImporter.ImportState.Running -> Sending(context.getString(R.string.soso_phone_running), running = true)
             is SourceImporter.ImportState.Success -> Sending(context.getString(R.string.soso_phone_done))
             is SourceImporter.ImportState.Failed -> {
-                val why = (state.failure as? SourceImporter.SetupFailure.Sync)?.failure?.displayText(context.resources)
-                Sending(why ?: context.getString(R.string.soso_phone_failed), failed = true)
+                Sending(connect.textOf(state.failure), failed = true)
             }
-            else -> if (saved) Sending(context.getString(R.string.soso_phone_saved)) else null
+            else -> problem?.let { Sending(it, failed = true) } ?: if (saved) Sending(context.getString(R.string.soso_phone_saved)) else null
         }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
@@ -125,6 +122,7 @@ class PhoneViewModel(
         fun choice(id: String, name: String, on: Boolean) = JSONObject().put("id", id).put("name", name).put("on", on)
         return JSONObject()
             .put("source", source.value?.name ?: JSONObject.NULL)
+            .put("type", source.value?.type?.name ?: JSONObject.NULL)
             .put("import", sending?.text.orEmpty())
             .put("running", sending?.running == true)
             .put("failed", sending?.failed == true)
@@ -158,31 +156,17 @@ class PhoneViewModel(
 
     private fun save(fields: Map<String, String>): Boolean {
         if (job?.isActive == true) return false
-        val typed = fields["server"].orEmpty()
-        val server = if (typed.isBlank()) "" else PhoneServer.serverOf(typed) ?: return false
-        val user = fields["user"].orEmpty().trim()
-        val password = fields["password"].orEmpty()
-        val name = fields["name"].orEmpty().trim().take(40)
-        val existing = source.value?.takeIf { it.type == SourceType.XTREAM }
-        if (existing == null && (server.isEmpty() || user.isEmpty() || password.isEmpty())) return false
-        if (existing != null && server.isEmpty() && user.isEmpty() && password.isEmpty() && name.isEmpty()) return false
+        fun field(name: String) = fields[name].orEmpty()
+        val existing = source.value
+        val type = existing?.type ?: SourceConnect.TYPES.firstOrNull { it.name == field("type") } ?: SourceType.XTREAM
+        val typed = SourceForm(type, field("server"), field("user"), field("password"), field("mac"), field("guide"), field("name"))
+        if (typed.empty) return false
+        val form = connect.check(typed, existing != null).getOrElse { return false }
         importer.reset()
         saved.value = false
+        problem.value = null
         job = viewModelScope.launch {
-            if (existing != null) {
-                editor.save(
-                    existing,
-                    existing.copy(
-                        name = name.ifEmpty { existing.name }, url = server.ifEmpty { existing.url },
-                        username = user.ifEmpty { existing.username }, password = password.ifEmpty { existing.password },
-                    ),
-                )
-                saved.value = true
-            } else {
-                val profile = profileDao.resolveExistingProfileId(settings.activeProfileId.first()) ?: return@launch
-                importer.useProfile(profile)
-                importer.xtream(name = name.ifEmpty { context.getString(R.string.soso_phone_source_name) }, server = server, username = user, password = password, autoRefresh = SourceViewModel.EVERY_DAY)
-            }
+            problem.value = if (existing != null) connect.change(existing, form).also { saved.value = it == null } else connect.add(form)
         }
         return true
     }

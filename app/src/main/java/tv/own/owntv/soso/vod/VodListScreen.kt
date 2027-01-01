@@ -63,7 +63,6 @@ import tv.own.owntv.soso.ui.MenuPlace
 import tv.own.owntv.soso.ui.Notice
 import tv.own.owntv.soso.ui.POSTER_WIDTH
 import tv.own.owntv.soso.ui.PictureCard
-import tv.own.owntv.soso.ui.PillButton
 import tv.own.owntv.soso.ui.PosterCard
 import tv.own.owntv.soso.ui.PosterShadows
 import tv.own.owntv.soso.ui.SheetLine
