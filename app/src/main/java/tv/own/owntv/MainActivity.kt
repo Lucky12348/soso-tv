@@ -1,5 +1,8 @@
 package tv.own.owntv
 
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import android.content.Intent
 import android.os.Bundle
 import android.os.SystemClock
@@ -73,7 +76,7 @@ class MainActivity : ComponentActivity() {
      * (see docs/internationalization.md 0b, "Both Application and Activity must wrap").
      */
     override fun attachBaseContext(newBase: android.content.Context) {
-        val tag = tv.own.owntv.core.i18n.LocaleStore.from(newBase).readBlocking()
+        val tag = LANGUAGE
         super.attachBaseContext(tv.own.owntv.core.i18n.AppLocale.wrap(newBase, tag))
     }
 
@@ -164,6 +167,11 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         tv.own.owntv.features.pip.PictureInPictureWindow.attach(this, get())
         visibility.addListener(onVisibility)
+        // A television has no bars. What is not one shows them over the page.
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            hide(WindowInsetsCompat.Type.systemBars())
+        }
         val splashDeadline = SystemClock.uptimeMillis() + SPLASH_TIMEOUT_MS
         splash.setKeepOnScreenCondition {
             val now = SystemClock.uptimeMillis()

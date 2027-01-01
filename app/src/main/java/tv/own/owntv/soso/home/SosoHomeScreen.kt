@@ -183,7 +183,7 @@ fun HomeContent(
     SosoScreen(
         title = "",
         profile = profileName,
-        hint = stringResource(if (place.inCards) R.string.soso_home_hint_resume else R.string.soso_home_hint_menu),
+        hint = stringResource(if (cards.isEmpty()) R.string.soso_home_hint_alone else if (place.inCards) R.string.soso_home_hint_resume else R.string.soso_home_hint_menu),
         modifier = modifier,
         behind = { Crossfade(doors[place.door].scene) { Scene(it) } },
     ) {

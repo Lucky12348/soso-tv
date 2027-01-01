@@ -32,8 +32,10 @@ import tv.own.owntv.R
 sealed interface FormLine {
     val name: String
 
-    /** Something to type. [secret] is hidden once typed. [empty] is shown in place of nothing. */
-    class Field(override val name: String, val value: String, val secret: Boolean = false, val empty: String = "", val onChange: (String) -> Unit) : FormLine
+    /** Something to type. [read] gives it as it is now: keys can come faster than the screen is drawn. [secret] is hidden once typed. [empty] is shown in place of nothing. */
+    class Field(override val name: String, private val read: () -> String, val secret: Boolean = false, val empty: String = "", val onChange: (String) -> Unit) : FormLine {
+        val value: String get() = read()
+    }
 
     /** A switch. */
     class Switch(override val name: String, val on: Boolean, val press: () -> Unit) : FormLine

@@ -10,6 +10,7 @@
     <string name="soso_home_settings">Réglages</string>
     <string name="soso_home_resume">Reprendre</string>
     <string name="soso_home_hint_menu">Gauche et droite pour choisir  ·  OK pour ouvrir  ·  Bas pour reprendre</string>
+    <string name="soso_home_hint_alone">Gauche et droite pour choisir  ·  OK pour ouvrir</string>
     <string name="soso_home_hint_resume">OK pour reprendre  ·  Haut pour le menu</string>
     <string name="soso_home_live">En direct</string>
     <string name="soso_home_left">Reste %1$s</string>

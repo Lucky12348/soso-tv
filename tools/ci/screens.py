@@ -92,8 +92,6 @@ def start():
 adb("shell", "wm", "size", "1920x1080")
 adb("shell", "wm", "density", "320")
 adb("shell", "settings", "put", "system", "time_12_24", "24")
-# A television has no bars at the top and the bottom.
-adb("shell", "settings", "put", "global", "policy_control", "immersive.full=*")
 adb("shell", "pm", "clear", PACKAGE)
 adb("logcat", "-b", "crash", "-c")
 start()
@@ -116,6 +114,8 @@ press("BACK", "DOWN", "CENTER")
 shot("source-en-cours", 1.5)
 wait_for("Ta source est prête", "source prête", 120)
 shot("source-prete")
+if failed:
+    end()
 press("CENTER")
 time.sleep(3)
 expect("Direct", "accueil après la source")

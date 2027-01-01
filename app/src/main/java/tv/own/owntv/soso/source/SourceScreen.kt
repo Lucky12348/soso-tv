@@ -72,9 +72,9 @@ fun SourceContent(profileName: String, source: ExistingSource?, status: SourceSt
     FormScreen(
         stringResource(R.string.soso_home_settings) + "  ›  " + stringResource(R.string.soso_settings_source), profileName,
         lines = buildList {
-            add(FormLine.Field(stringResource(R.string.soso_source_server), fields.server, empty = source?.server ?: stringResource(R.string.soso_source_server_example)) { fields.server = it.trim() })
-            add(FormLine.Field(stringResource(R.string.soso_source_user), fields.user, empty = source?.user ?: stringResource(R.string.soso_source_user_example)) { fields.user = it })
-            add(FormLine.Field(stringResource(R.string.soso_source_password), fields.password, secret = true, empty = stringResource(if (source != null) R.string.soso_source_password_kept else R.string.soso_source_password_example)) { fields.password = it })
+            add(FormLine.Field(stringResource(R.string.soso_source_server), { fields.server }, empty = source?.server ?: stringResource(R.string.soso_source_server_example)) { fields.server = it.trim() })
+            add(FormLine.Field(stringResource(R.string.soso_source_user), { fields.user }, empty = source?.user ?: stringResource(R.string.soso_source_user_example)) { fields.user = it })
+            add(FormLine.Field(stringResource(R.string.soso_source_password), { fields.password }, secret = true, empty = stringResource(if (source != null) R.string.soso_source_password_kept else R.string.soso_source_password_example)) { fields.password = it })
             if (status is SourceStatus.Done) {
                 add(FormLine.Action(stringResource(R.string.soso_source_go), SosoIcon.PLAY, press = actions.home))
             } else {

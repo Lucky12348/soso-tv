@@ -30,12 +30,13 @@
 1	log	app/src/main/java/tv/own/owntv/MainActivity.kt	onNewIntent deepLinkHost=${intent.data?.host} deepLinkType=${pendingDeepLink?.javaClass?.simpleName ?: "none"}
 1	compiler	app/src/main/java/tv/own/owntv/OwnTVApp.kt	DEPRECATION
 1	technical	app/src/main/java/tv/own/owntv/OwnTVApp.kt	Lucky12348/soso-tv
+1	technical	app/src/main/java/tv/own/owntv/OwnTVApp.kt	fr
 1	file-path	app/src/main/java/tv/own/owntv/OwnTVApp.kt	image_cache
 1	performance	app/src/main/java/tv/own/owntv/OwnTVApp.kt	koin-started
 3	empty	app/src/main/java/tv/own/owntv/core/i18n/LocalizedContent.kt	\0
+1	empty	app/src/main/java/tv/own/owntv/features/autostart/AutoStart.kt	\0
 1	file-path	app/src/main/java/tv/own/owntv/features/autostart/AutoStart.kt	/proc/self/cmdline
 1	technical	app/src/main/java/tv/own/owntv/features/autostart/AutoStart.kt	:autostart
-1	empty	app/src/main/java/tv/own/owntv/features/autostart/AutoStart.kt	\0
 1	uri	app/src/main/java/tv/own/owntv/features/autostart/AutoStart.kt	package:${context.packageName}
 1	empty	app/src/main/java/tv/own/owntv/features/autostart/AutoStartLaunchMark.kt	\0
 1	file-path	app/src/main/java/tv/own/owntv/features/autostart/AutoStartLaunchMark.kt	auto_start_launch
@@ -99,12 +100,12 @@
 3	technical	app/src/main/java/tv/own/owntv/soso/account/Accounts.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/soso/account/Accounts.kt	·
 2	technical	app/src/main/java/tv/own/owntv/soso/account/Accounts.kt	›
+4	technical	app/src/main/java/tv/own/owntv/soso/account/PinScreen.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/soso/account/PinScreen.kt	,
 1	technical	app/src/main/java/tv/own/owntv/soso/account/PinScreen.kt	0<
 1	technical	app/src/main/java/tv/own/owntv/soso/account/PinScreen.kt	123
 1	technical	app/src/main/java/tv/own/owntv/soso/account/PinScreen.kt	456
 1	technical	app/src/main/java/tv/own/owntv/soso/account/PinScreen.kt	789
-4	technical	app/src/main/java/tv/own/owntv/soso/account/PinScreen.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/soso/home/HomeViewModel.kt	w780
 1	empty	app/src/main/java/tv/own/owntv/soso/home/SosoHomeScreen.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/soso/home/SosoHomeScreen.kt	live:
@@ -170,16 +171,17 @@
 1	locale	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	us
 1	locale	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	ye
 1	locale	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	za
+1	empty	app/src/main/java/tv/own/owntv/soso/live/DirectScreen.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/soso/live/DirectScreen.kt	${choice.count}
 1	technical	app/src/main/java/tv/own/owntv/soso/live/DirectScreen.kt	${i + 1}. ${group.title}
-1	empty	app/src/main/java/tv/own/owntv/soso/live/DirectScreen.kt	\0
 2	technical	app/src/main/java/tv/own/owntv/soso/live/DirectScreen.kt	›
 1	empty	app/src/main/java/tv/own/owntv/soso/live/DirectViewModel.kt	\0
+1	empty	app/src/main/java/tv/own/owntv/soso/phone/PhoneScreen.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneScreen.kt	#
 1	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneScreen.kt	/
-1	empty	app/src/main/java/tv/own/owntv/soso/phone/PhoneScreen.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneScreen.kt	http://
 1	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneScreen.kt	›
+4	empty	app/src/main/java/tv/own/owntv/soso/phone/PhoneServer.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneServer.kt	$scheme://${uri.host}
 1	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneServer.kt	/
 1	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneServer.kt	/(get|player_api|xmltv|panel_api)\\.php$
@@ -193,7 +195,6 @@
 1	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneServer.kt	HTTP/1.1 $status Content-Type: $type Content-Length: ${body.size} Connection: close
 1	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneServer.kt	POST
 3	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneServer.kt	UTF-8
-4	empty	app/src/main/java/tv/own/owntv/soso/phone/PhoneServer.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneServer.kt	application/json; charset=utf-8
 1	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneServer.kt	content-length
 1	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneServer.kt	http
@@ -203,8 +204,8 @@
 1	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneServer.kt	text/html; charset=utf-8
 1	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneServer.kt	text/plain
 1	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneServer.kt	x-code
-1	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneViewModel.kt	1
 1	empty	app/src/main/java/tv/own/owntv/soso/phone/PhoneViewModel.kt	\0
+1	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneViewModel.kt	1
 1	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneViewModel.kt	ar
 1	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneViewModel.kt	en
 1	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneViewModel.kt	es
@@ -234,16 +235,16 @@
 1	technical	app/src/main/java/tv/own/owntv/soso/player/PlayerParts.kt	%d:%02d
 1	technical	app/src/main/java/tv/own/owntv/soso/player/PlayerParts.kt	%d:%02d:%02d
 1	technical	app/src/main/java/tv/own/owntv/soso/player/PlayerParts.kt	und
-1	technical	app/src/main/java/tv/own/owntv/soso/search/SearchScreen.kt	$query|
 2	technical	app/src/main/java/tv/own/owntv/soso/search/SearchScreen.kt	\0
+1	technical	app/src/main/java/tv/own/owntv/soso/search/SearchScreen.kt	$query|
 2	technical	app/src/main/java/tv/own/owntv/soso/search/SearchScreen.kt	fr
 1	technical	app/src/main/java/tv/own/owntv/soso/search/VoiceSearch.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/soso/search/VoiceSearch.kt	\\s+
 1	technical	app/src/main/java/tv/own/owntv/soso/search/VoiceSearch.kt	voice_recognition_service
+4	empty	app/src/main/java/tv/own/owntv/soso/settings/SosoSettingsScreen.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/soso/settings/SosoSettingsScreen.kt	${shelves.count { it in choices.shelves }}
 1	technical	app/src/main/java/tv/own/owntv/soso/settings/SosoSettingsScreen.kt	%,d
 1	technical	app/src/main/java/tv/own/owntv/soso/settings/SosoSettingsScreen.kt	,
-4	empty	app/src/main/java/tv/own/owntv/soso/settings/SosoSettingsScreen.kt	\0
 1	locale	app/src/main/java/tv/own/owntv/soso/settings/SosoSettingsScreen.kt	ar
 1	locale	app/src/main/java/tv/own/owntv/soso/settings/SosoSettingsScreen.kt	en
 1	locale	app/src/main/java/tv/own/owntv/soso/settings/SosoSettingsScreen.kt	es
@@ -304,13 +305,13 @@
 1	technical	app/src/main/java/tv/own/owntv/soso/ui/Keyboard.kt	wxcvbn.-_:
 1	technical	app/src/main/java/tv/own/owntv/soso/ui/Keyboard.kt	ابتثجحخدذرزسشصضطظعغفقكلمنهويةءأإآىؤئ
 1	technical	app/src/main/java/tv/own/owntv/soso/ui/Keyboard.kt	عربي
+1	technical	app/src/main/java/tv/own/owntv/soso/ui/Logos.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/soso/ui/Logos.kt	+
 1	technical	app/src/main/java/tv/own/owntv/soso/ui/Logos.kt	PLUS
 1	technical	app/src/main/java/tv/own/owntv/soso/ui/Logos.kt	[^A-Z0-9]
-1	technical	app/src/main/java/tv/own/owntv/soso/ui/Logos.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/soso/ui/Logos.kt	https://raw.githubusercontent.com/tv-logo/tv-logos/main/countries/
-1	technical	app/src/main/java/tv/own/owntv/soso/ui/Question.kt	,
 2	technical	app/src/main/java/tv/own/owntv/soso/ui/Question.kt	\0
+1	technical	app/src/main/java/tv/own/owntv/soso/ui/Question.kt	,
 1	technical	app/src/main/java/tv/own/owntv/soso/ui/SosoIcons.kt	M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13M15.5 15.5L21 21
 1	technical	app/src/main/java/tv/own/owntv/soso/ui/SosoIcons.kt	M11 6l-6 6 6 6M5 12h14
 1	technical	app/src/main/java/tv/own/owntv/soso/ui/SosoIcons.kt	M12 2.5l2.9 6.2 6.8 .8-5 4.6 1.3 6.7-6-3.3-6 3.3 1.3-6.7-5-4.6 6.8-.8z
@@ -336,8 +337,8 @@
 1	technical	app/src/main/java/tv/own/owntv/soso/ui/SosoIcons.kt	M8 2.5h8a1.5 1.5 0 0 1 1.5 1.5v16a1.5 1.5 0 0 1-1.5 1.5H8A1.5 1.5 0 0 1 6.5 20V4A1.5 1.5 0 0 1 8 2.5M10.5 18.5h3
 1	technical	app/src/main/java/tv/own/owntv/soso/ui/SosoIcons.kt	M9 18V5l11-2v13M9 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0M20 16a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0
 1	technical	app/src/main/java/tv/own/owntv/soso/ui/SosoIcons.kt	M9 4a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7M2.5 20c0-4 3-6 6.5-6s6.5 2 6.5 6M16 4.5a3.2 3.2 0 0 1 0 6.2M18 14.5c2.3 .8 3.5 2.7 3.5 5.5
-1	technical	app/src/main/java/tv/own/owntv/soso/vod/VodListScreen.kt	$at/$key
 5	technical	app/src/main/java/tv/own/owntv/soso/vod/VodListScreen.kt	\0
+1	technical	app/src/main/java/tv/own/owntv/soso/vod/VodListScreen.kt	$at/$key
 1	technical	app/src/main/java/tv/own/owntv/soso/vod/VodListScreen.kt	all
 1	locale	app/src/main/java/tv/own/owntv/soso/vod/VodListScreen.kt	ar
 2	locale	app/src/main/java/tv/own/owntv/soso/vod/VodListScreen.kt	fr
@@ -345,10 +346,10 @@
 1	technical	app/src/main/java/tv/own/owntv/soso/vod/VodListScreen.kt	resume
 1	technical	app/src/main/java/tv/own/owntv/soso/vod/VodListScreen.kt	·
 2	technical	app/src/main/java/tv/own/owntv/soso/vod/VodListScreen.kt	›
+1	empty	app/src/main/java/tv/own/owntv/soso/vod/VodScreens.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/soso/vod/VodScreens.kt	$picture $language
 1	technical	app/src/main/java/tv/own/owntv/soso/vod/VodScreens.kt	${e.episodeNumber}. $title
 1	technical	app/src/main/java/tv/own/owntv/soso/vod/VodScreens.kt	,
-1	empty	app/src/main/java/tv/own/owntv/soso/vod/VodScreens.kt	\0
 2	url	app/src/main/java/tv/own/owntv/soso/vod/VodScreens.kt	w1280
 1	technical	app/src/main/java/tv/own/owntv/soso/vod/VodScreens.kt	·
 1	technical	app/src/main/java/tv/own/owntv/soso/vod/VodViewModel.kt	${row.getLong(5)}:${if (row.isNull(6)) name else row.getText(6)}

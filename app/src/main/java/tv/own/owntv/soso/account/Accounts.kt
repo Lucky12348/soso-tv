@@ -206,7 +206,7 @@ private fun ProfileForm(profileName: String, title: String, profile: ProfileEnti
     FormScreen(
         title + "  ›  " + (profile?.name ?: stringResource(R.string.soso_profiles_add)), profileName,
         lines = buildList {
-            add(FormLine.Field(stringResource(R.string.soso_profiles_name), name, empty = fallback) { name = it.take(20) })
+            add(FormLine.Field(stringResource(R.string.soso_profiles_name), { name }, empty = fallback) { name = it.take(20) })
             add(FormLine.Action(stringResource(R.string.soso_profiles_picture), SosoIcon.PEOPLE, stringResource(R.string.soso_profiles_change)) { avatar = (avatar + 1).mod(PICTURES.size) })
             add(FormLine.Switch(stringResource(R.string.soso_profiles_child), child) { child = !child })
             add(FormLine.Switch(stringResource(R.string.soso_profiles_pin), hasPin) { if (hasPin) pin = if (profile?.pinHash != null) "" else null else asking = Asking.PIN })

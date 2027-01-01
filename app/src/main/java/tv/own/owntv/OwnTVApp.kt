@@ -60,7 +60,10 @@ class OwnTVApp : Application(), SingletonImageLoader.Factory, androidx.work.Conf
      * every Locale.getDefault() reader still depend on it.
      */
     override fun attachBaseContext(base: Context) {
-        val tag = tv.own.owntv.core.i18n.LocaleStore.from(base).readBlocking()
+        // The pages are written in French only: what the library says has to be too, whatever the television speaks.
+        val store = tv.own.owntv.core.i18n.LocaleStore.from(base)
+        if (store.readBlocking() != LANGUAGE) kotlinx.coroutines.runBlocking { store.set(LANGUAGE) }
+        val tag = LANGUAGE
         tv.own.owntv.core.i18n.AppLocale.applyGlobally(tag)
         super.attachBaseContext(tv.own.owntv.core.i18n.AppLocale.wrap(base, tag))
     }
@@ -224,3 +227,6 @@ internal fun imageMemoryCacheBytes(heapBytes: Long, lowRam: Boolean): Long {
     if (lowRam) return (heapBytes * 0.10).toLong()
     return minOf((heapBytes * 0.15).toLong(), 64L * 1024 * 1024)
 }
+
+/** The language of the app. */
+internal const val LANGUAGE = "fr"

@@ -238,7 +238,7 @@ fun SearchContent(
     }
     fun press() {
         when (zone) {
-            Zone.KEYBOARD -> if (onMicrophone) onListen?.invoke() else place.type(place.keyboard.press(place.keyboard.cap, query))
+            Zone.KEYBOARD -> if (onMicrophone) onListen?.invoke() else place.type(place.keyboard.press(place.keyboard.cap, place.query.value))
             Zone.LANGUAGES -> if (lines.isNotEmpty()) place.zone = Zone.RESULTS
             Zone.RESULTS -> onOpen(lines[line].let { it.second[columnOf(it)] })
         }
@@ -254,7 +254,7 @@ fun SearchContent(
     SosoScreen(
         stringResource(R.string.soso_home_search), profileName,
         stringResource(if (zone == Zone.KEYBOARD) R.string.soso_search_hint_keyboard else R.string.soso_search_hint_results),
-        modifier.pageKeys(keys, said, ::move, ::press) { e -> typed(e, query)?.also(place::type) != null }, hintAtStart = true,
+        modifier.pageKeys(keys, said, ::move, ::press) { e -> typed(e, place.query.value)?.also(place::type) != null }, hintAtStart = true,
     ) {
         Column(Modifier.offset(x = u(4), y = u(7.4)).width(u(29)), verticalArrangement = Arrangement.spacedBy(u(1.2))) {
             Row(
@@ -270,7 +270,7 @@ fun SearchContent(
                     }
                 }
             }
-            Keyboard(place.keyboard, zone == Zone.KEYBOARD && !onMicrophone) { place.zone = Zone.KEYBOARD; place.type(place.keyboard.press(it, query)) }
+            Keyboard(place.keyboard, zone == Zone.KEYBOARD && !onMicrophone) { place.zone = Zone.KEYBOARD; place.type(place.keyboard.press(it, place.query.value)) }
         }
         Row(Modifier.offset(x = u(36.5), y = u(7.4)), horizontalArrangement = Arrangement.spacedBy(u(0.9))) {
             choices.forEachIndexed { i, code -> PillButton(languageTitle(code), zone == Zone.LANGUAGES && i == at, on = i == at) { place.speak(code) } }
