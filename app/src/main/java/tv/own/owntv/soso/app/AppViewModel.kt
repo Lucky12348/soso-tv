@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import tv.own.owntv.core.metadata.MetadataMode
 import tv.own.owntv.core.database.dao.ProfileDao
 import tv.own.owntv.core.database.dao.SourceDao
 import tv.own.owntv.core.database.entity.ProfileEntity
@@ -100,6 +101,8 @@ class AppViewModel(
     val online: StateFlow<Boolean> = connectivity.isOnline.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), connectivity.isOnlineNow())
 
     init {
+        // What is known of a title comes from the source: nothing is asked elsewhere.
+        viewModelScope.launch { if (settings.metadataMode.first() != MetadataMode.PROVIDER) settings.setMetadataMode(MetadataMode.PROVIDER) }
         viewModelScope.launch {
             runCatching { epgMigration.run() }
             activeProfileSources(settings, sourceDao).map { active -> active.sources.filter { it.lastSyncAt != null } }

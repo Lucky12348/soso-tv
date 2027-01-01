@@ -517,8 +517,8 @@ class SeriesViewModel(
                     PlaylistItem(
                         url = ep.streamUrl,
                         meta = MediaMeta(
-                            title = ep.name.takeIf { it.isNotBlank() },
-                            subtitle = show.name,
+                            title = (tv.own.owntv.soso.sort.episodeTitle(ep.name) ?: ep.name).takeIf { it.isNotBlank() },
+                            subtitle = tv.own.owntv.soso.sort.VodSorter.parse(show.name).title,
                             seasonNumber = ep.seasonNumber,
                             episodeNumber = ep.episodeNumber,
                             // Engine pins key on this, not on the URL: for Stalker the queue's

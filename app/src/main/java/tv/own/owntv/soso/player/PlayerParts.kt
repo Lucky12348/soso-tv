@@ -211,7 +211,8 @@ fun CornerCard(title: String?, text: String?, pills: List<BarPill>, pill: Int, m
 @Composable
 fun trackLines(engine: PlaybackEngine, onDone: () -> Unit): List<MenuLine> {
     val audio = engine.audioTracks()
-    val texts = engine.textTracks()
+    // The engine adds a track for captions hidden in the picture, whether there are any or not.
+    val texts = engine.textTracks().filterNot { it.codec.orEmpty().contains("608") }
     val sound = stringResource(R.string.soso_player_sound)
     val subtitles = stringResource(R.string.soso_player_subtitles)
     val none = stringResource(R.string.soso_player_subtitles_none)

@@ -160,8 +160,8 @@ fun VodControls(engine: PlaybackEngine, onExit: () -> Unit, modifier: Modifier =
             val episode = meta.episodeNumber
             PlayerBar(
                 BarText(
-                    title = meta.title.orEmpty(),
-                    line = if (season != null && episode != null) stringResource(R.string.soso_home_episode, season, episode) else meta.subtitle ?: meta.year,
+                    title = (if (episode != null) meta.subtitle ?: meta.title else meta.title).orEmpty(),
+                    line = if (season != null && episode != null) listOfNotNull(stringResource(R.string.soso_home_episode, season, episode), meta.title).joinToString("  ·  ") else meta.year,
                     start = clockOf(position),
                     end = clockOf(duration),
                     part = if (duration > 0) position.toFloat() / duration else 0f,

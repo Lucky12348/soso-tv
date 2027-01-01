@@ -268,10 +268,11 @@ class MovieViewModel(
             val playUrl = if (jellyfin) movie.streamUrl else resolvedUrlOrNull(movie) ?: return@launch
             Log.d(TAG, "play movieId=${movie.id} profile=$pid startPositionMs=$startPositionMs")
             val pinKey = tv.own.owntv.core.player.enginePinKey(movie.sourceId, "MOVIE", movie.remoteId)
+            val name = tv.own.owntv.soso.sort.VodSorter.parse(movie.name)
             player.play(
                 playUrl,
-                title = movie.name,
-                year = movie.year?.toString(),
+                title = name.title,
+                year = (name.year ?: movie.year)?.toString(),
                 isLive = false,
                 startPositionMs = startPositionMs,
                 userAgent = sourceUa,
