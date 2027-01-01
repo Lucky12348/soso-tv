@@ -185,8 +185,9 @@ fun LiveControls(
                     row != null && (key == Key.DirectionLeft || key == Key.DirectionRight) ->
                         at = (at + if (key == Key.DirectionLeft) -1 else 1).coerceIn(0, row.lastIndex)
                     shown == Shown.BAR -> if (key == Key.DirectionDown) close()
-                    key == Key.DirectionUp -> { liveVm.zap(1); show(Shown.NAME) }
-                    key == Key.DirectionDown -> { liveVm.zap(-1); show(Shown.NAME) }
+                    // The same way as in the list of channels. CH+ and CH- follow the numbers.
+                    key == Key.DirectionUp -> { liveVm.zap(-1); show(Shown.NAME) }
+                    key == Key.DirectionDown -> { liveVm.zap(1); show(Shown.NAME) }
                     key == Key.DirectionLeft -> openList()
                     else -> show(Shown.BAR)
                 }

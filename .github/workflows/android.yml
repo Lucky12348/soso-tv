@@ -99,6 +99,8 @@ jobs:
   ecrans:
     needs: emulateur
     runs-on: ubuntu-latest
+    # A simulated television sometimes never answers.
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:

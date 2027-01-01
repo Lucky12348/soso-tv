@@ -1,5 +1,9 @@
 # Versions
 
+## 0.5.1
+
+- Direct en plein écran : haut va à la chaîne précédente et bas à la suivante, comme dans la liste.
+
 ## 0.5.0
 
 - Mises à jour : l'appli télécharge les nouvelles versions et les installe seule, quand on la quitte ou que la télé se met en veille. Sur Android 11 et avant, elle demande comme aujourd'hui. À couper dans Réglages, puis L'appli.
