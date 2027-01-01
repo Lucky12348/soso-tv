@@ -19,6 +19,10 @@
 # category protocol: Stable protocol or comparison identifier.
 # category technical: Reviewed non-user-facing technical literal.
 
+2	technical	app/src/main/java/tv/own/owntv/AppLanguage.kt	en-US
+3	technical	app/src/main/java/tv/own/owntv/AppLanguage.kt	fr
+1	technical	app/src/main/java/tv/own/owntv/AppLanguage.kt	language
+1	technical	app/src/main/java/tv/own/owntv/AppLanguage.kt	soso_tv
 1	compiler	app/src/main/java/tv/own/owntv/MainActivity.kt	RememberReturnType
 1	technical	app/src/main/java/tv/own/owntv/MainActivity.kt	SosoTV
 1	log	app/src/main/java/tv/own/owntv/MainActivity.kt	database probe failed: $error
@@ -30,7 +34,6 @@
 1	log	app/src/main/java/tv/own/owntv/MainActivity.kt	onNewIntent deepLinkHost=${intent.data?.host} deepLinkType=${pendingDeepLink?.javaClass?.simpleName ?: "none"}
 1	compiler	app/src/main/java/tv/own/owntv/OwnTVApp.kt	DEPRECATION
 1	technical	app/src/main/java/tv/own/owntv/OwnTVApp.kt	Lucky12348/soso-tv
-1	technical	app/src/main/java/tv/own/owntv/OwnTVApp.kt	fr
 1	file-path	app/src/main/java/tv/own/owntv/OwnTVApp.kt	image_cache
 1	performance	app/src/main/java/tv/own/owntv/OwnTVApp.kt	koin-started
 3	empty	app/src/main/java/tv/own/owntv/core/i18n/LocalizedContent.kt	\0
@@ -92,6 +95,7 @@
 2	preference-key	app/src/main/java/tv/own/owntv/soso/SosoSettings.kt	$side.by_name
 2	preference-key	app/src/main/java/tv/own/owntv/soso/SosoSettings.kt	$side.origin
 2	preference-key	app/src/main/java/tv/own/owntv/soso/SosoSettings.kt	$side.without
+2	preference-key	app/src/main/java/tv/own/owntv/soso/SosoSettings.kt	auto_update
 1	preference-key	app/src/main/java/tv/own/owntv/soso/SosoSettings.kt	films
 2	preference-key	app/src/main/java/tv/own/owntv/soso/SosoSettings.kt	matches.$profile
 2	preference-key	app/src/main/java/tv/own/owntv/soso/SosoSettings.kt	merge
@@ -103,6 +107,7 @@
 3	preference-key	app/src/main/java/tv/own/owntv/soso/SosoSettings.kt	shelves
 1	preference-key	app/src/main/java/tv/own/owntv/soso/SosoSettings.kt	soso_tv
 1	preference-key	app/src/main/java/tv/own/owntv/soso/SosoSettings.kt	soso_tv_versions
+2	preference-key	app/src/main/java/tv/own/owntv/soso/SosoSettings.kt	warns_end
 3	technical	app/src/main/java/tv/own/owntv/soso/account/Accounts.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/soso/account/Accounts.kt	·
 2	technical	app/src/main/java/tv/own/owntv/soso/account/Accounts.kt	›
@@ -248,7 +253,8 @@
 1	technical	app/src/main/java/tv/own/owntv/soso/matches/Competition.kt	soccer/uefa.nations
 1	technical	app/src/main/java/tv/own/owntv/soso/matches/Competition.kt	tennis/atp
 1	technical	app/src/main/java/tv/own/owntv/soso/matches/Competition.kt	tennis/wta
-2	empty	app/src/main/java/tv/own/owntv/soso/matches/MatchDays.kt	\0
+5	empty	app/src/main/java/tv/own/owntv/soso/matches/MatchDays.kt	\0
+2	locale	app/src/main/java/tv/own/owntv/soso/matches/MatchDays.kt	,
 1	locale	app/src/main/java/tv/own/owntv/soso/matches/MatchDays.kt	1er
 1	locale	app/src/main/java/tv/own/owntv/soso/matches/MatchDays.kt	Angleterre
 1	locale	app/src/main/java/tv/own/owntv/soso/matches/MatchDays.kt	Bosnie-Herzégovine
@@ -260,7 +266,7 @@
 2	locale	app/src/main/java/tv/own/owntv/soso/matches/MatchDays.kt	Irlande
 1	locale	app/src/main/java/tv/own/owntv/soso/matches/MatchDays.kt	Irlande du Nord
 1	locale	app/src/main/java/tv/own/owntv/soso/matches/MatchDays.kt	Kosovo
-1	locale	app/src/main/java/tv/own/owntv/soso/matches/MatchDays.kt	MMMM
+3	locale	app/src/main/java/tv/own/owntv/soso/matches/MatchDays.kt	MMMM
 1	locale	app/src/main/java/tv/own/owntv/soso/matches/MatchDays.kt	Macédoine du Nord
 1	locale	app/src/main/java/tv/own/owntv/soso/matches/MatchDays.kt	Pays de Galles
 1	locale	app/src/main/java/tv/own/owntv/soso/matches/MatchDays.kt	Pays-Bas
@@ -276,6 +282,7 @@
 1	locale	app/src/main/java/tv/own/owntv/soso/matches/MatchDays.kt	czechrepublic
 1	locale	app/src/main/java/tv/own/owntv/soso/matches/MatchDays.kt	drcongo
 1	locale	app/src/main/java/tv/own/owntv/soso/matches/MatchDays.kt	england
+1	locale	app/src/main/java/tv/own/owntv/soso/matches/MatchDays.kt	fr
 1	locale	app/src/main/java/tv/own/owntv/soso/matches/MatchDays.kt	ireland
 1	locale	app/src/main/java/tv/own/owntv/soso/matches/MatchDays.kt	ivorycoast
 1	locale	app/src/main/java/tv/own/owntv/soso/matches/MatchDays.kt	kosovo
@@ -294,7 +301,7 @@
 1	locale	app/src/main/java/tv/own/owntv/soso/matches/MatchDays.kt	wales
 1	locale	app/src/main/java/tv/own/owntv/soso/matches/MatchDays.kt	Écosse
 2	locale	app/src/main/java/tv/own/owntv/soso/matches/MatchDays.kt	États-Unis
-2	locale	app/src/main/java/tv/own/owntv/soso/matches/MatchDays.kt	–
+3	locale	app/src/main/java/tv/own/owntv/soso/matches/MatchDays.kt	–
 3	empty	app/src/main/java/tv/own/owntv/soso/matches/MatchesScreen.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/soso/matches/MatchesScreen.kt	$title, ${clockText(it.startMs)}
 1	technical	app/src/main/java/tv/own/owntv/soso/matches/MatchesScreen.kt	$words · $count
@@ -306,6 +313,7 @@
 1	technical	app/src/main/java/tv/own/owntv/soso/matches/MatchesScreen.kt	›
 1	empty	app/src/main/java/tv/own/owntv/soso/matches/MatchesViewModel.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/soso/matches/MatchesViewModel.kt	ar
+1	technical	app/src/main/java/tv/own/owntv/soso/matches/MatchesViewModel.kt	en
 1	technical	app/src/main/java/tv/own/owntv/soso/matches/MatchesViewModel.kt	fr
 1	empty	app/src/main/java/tv/own/owntv/soso/phone/PhoneScreen.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/soso/phone/PhoneScreen.kt	#
@@ -380,13 +388,12 @@
 1	technical	app/src/main/java/tv/own/owntv/soso/player/VodControls.kt	·
 2	technical	app/src/main/java/tv/own/owntv/soso/search/SearchScreen.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/soso/search/SearchScreen.kt	$query|
-1	technical	app/src/main/java/tv/own/owntv/soso/search/SearchScreen.kt	fr
 1	technical	app/src/main/java/tv/own/owntv/soso/search/VoiceSearch.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/soso/search/VoiceSearch.kt	\\s+
 1	technical	app/src/main/java/tv/own/owntv/soso/search/VoiceSearch.kt	voice_recognition_service
 1	technical	app/src/main/java/tv/own/owntv/soso/settings/SettingsPages.kt	country$part
 1	technical	app/src/main/java/tv/own/owntv/soso/settings/SettingsPages.kt	parts
-7	empty	app/src/main/java/tv/own/owntv/soso/settings/SosoSettingsScreen.kt	\0
+9	empty	app/src/main/java/tv/own/owntv/soso/settings/SosoSettingsScreen.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/soso/settings/SosoSettingsScreen.kt	$tag $MORE
 1	technical	app/src/main/java/tv/own/owntv/soso/settings/SosoSettingsScreen.kt	,
 1	technical	app/src/main/java/tv/own/owntv/soso/settings/SosoSettingsScreen.kt	country${place.part}
@@ -402,10 +409,16 @@
 1	technical	app/src/main/java/tv/own/owntv/soso/source/SourceConnect.kt	http
 1	technical	app/src/main/java/tv/own/owntv/soso/source/SourceConnect.kt	http://$it
 1	technical	app/src/main/java/tv/own/owntv/soso/source/SourceConnect.kt	https
-1	technical	app/src/main/java/tv/own/owntv/soso/source/SourceScreen.kt	%,d
+1	empty	app/src/main/java/tv/own/owntv/soso/source/SourceScreen.kt	\0
 2	technical	app/src/main/java/tv/own/owntv/soso/source/SourceScreen.kt	›
 13	technical	app/src/main/java/tv/own/owntv/soso/source/SourceViewModel.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/soso/source/SourceViewModel.kt	manual_resync
+1	technical	app/src/main/java/tv/own/owntv/soso/source/Subscription.kt	$end ${details.maxConnections}
+1	technical	app/src/main/java/tv/own/owntv/soso/source/Subscription.kt	${subscription.endMs} $step
+1	technical	app/src/main/java/tv/own/owntv/soso/source/Subscription.kt	soso_tv_account
+1	technical	app/src/main/java/tv/own/owntv/soso/source/Subscription.kt	source.$source
+1	technical	app/src/main/java/tv/own/owntv/soso/source/Subscription.kt	source.${source.id}
+1	technical	app/src/main/java/tv/own/owntv/soso/source/Subscription.kt	told
 1	technical	app/src/main/java/tv/own/owntv/soso/source/Upkeep.kt	first_guide
 1	technical	app/src/main/java/tv/own/owntv/soso/source/Upkeep.kt	soso-$source
 1	technical	app/src/main/java/tv/own/owntv/soso/ui/Discs.kt	M${x + 3} ${y}h5.5a3 3 0 0 1 3 3v5.5a3 3 0 0 1-3 3h-5.5a3 3 0 0 1-3-3v-5.5a3 3 0 0 1 3-3z
@@ -488,6 +501,24 @@
 1	technical	app/src/main/java/tv/own/owntv/soso/ui/SosoIcons.kt	M8 4h8v6a4 4 0 0 1-8 0zM8 5.5H5c0 3 1 4.5 3.300 4.800M16 5.5h3c0 3-1 4.5-3.300 4.800M12 14v4M8.5 20h7M10 18h4
 1	technical	app/src/main/java/tv/own/owntv/soso/ui/SosoIcons.kt	M9 18V5l11-2v13M9 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0M20 16a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0
 1	technical	app/src/main/java/tv/own/owntv/soso/ui/SosoIcons.kt	M9 4a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7M2.5 20c0-4 3-6 6.5-6s6.5 2 6.5 6M16 4.5a3.2 3.2 0 0 1 0 6.2M18 14.5c2.3 .8 3.5 2.7 3.5 5.5
+1	technical	app/src/main/java/tv/own/owntv/soso/update/AutoUpdate.kt	${apk.name} not installed: $why
+1	technical	app/src/main/java/tv/own/owntv/soso/update/AutoUpdate.kt	${out.name} is ready
+1	technical	app/src/main/java/tv/own/owntv/soso/update/AutoUpdate.kt	.apk
+1	technical	app/src/main/java/tv/own/owntv/soso/update/AutoUpdate.kt	.part
+1	technical	app/src/main/java/tv/own/owntv/soso/update/AutoUpdate.kt	HTTP ${answer.code}
+1	technical	app/src/main/java/tv/own/owntv/soso/update/AutoUpdate.kt	SosoUpdate
+1	technical	app/src/main/java/tv/own/owntv/soso/update/AutoUpdate.kt	cut short
+1	technical	app/src/main/java/tv/own/owntv/soso/update/AutoUpdate.kt	installing ${apk.name}
+1	technical	app/src/main/java/tv/own/owntv/soso/update/AutoUpdate.kt	no room
+1	technical	app/src/main/java/tv/own/owntv/soso/update/AutoUpdate.kt	not a newer soso tv
+1	technical	app/src/main/java/tv/own/owntv/soso/update/AutoUpdate.kt	not fetched: ${e.message}
+1	technical	app/src/main/java/tv/own/owntv/soso/update/AutoUpdate.kt	refused
+1	technical	app/src/main/java/tv/own/owntv/soso/update/AutoUpdate.kt	soso
+1	technical	app/src/main/java/tv/own/owntv/soso/update/AutoUpdate.kt	soso-
+1	technical	app/src/main/java/tv/own/owntv/soso/update/AutoUpdate.kt	soso_tv_update
+1	technical	app/src/main/java/tv/own/owntv/soso/update/AutoUpdate.kt	status $status ${intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE).orEmpty()}
+1	technical	app/src/main/java/tv/own/owntv/soso/update/AutoUpdate.kt	tv.soso.player.UPDATE_STATUS
+1	technical	app/src/main/java/tv/own/owntv/soso/update/AutoUpdate.kt	updates
 1	technical	app/src/main/java/tv/own/owntv/soso/vod/VodListScreen.kt	$query|
 1	technical	app/src/main/java/tv/own/owntv/soso/vod/VodListScreen.kt	$view/${state.origin?.id}
 1	technical	app/src/main/java/tv/own/owntv/soso/vod/VodListScreen.kt	all
@@ -518,6 +549,7 @@
 1	sql	app/src/main/java/tv/own/owntv/soso/vod/VodViewModel.kt	WHERE ${inside(ids, plan.untold)} GROUP BY 1, 3
 1	sql	app/src/main/java/tv/own/owntv/soso/vod/VodViewModel.kt	WHERE id IN (${some.joinToString(",")})
 1	sql	app/src/main/java/tv/own/owntv/soso/vod/VodViewModel.kt	categoryId IN (${categories.filter { it != NO_CATEGORY }.joinToString(",")})
+1	technical	app/src/main/java/tv/own/owntv/soso/vod/VodViewModel.kt	fr
 1	room-schema	app/src/main/java/tv/own/owntv/soso/vod/VodViewModel.kt	movies
 1	sql	app/src/main/java/tv/own/owntv/soso/vod/VodViewModel.kt	nameKey GLOB ?
 1	room-schema	app/src/main/java/tv/own/owntv/soso/vod/VodViewModel.kt	series

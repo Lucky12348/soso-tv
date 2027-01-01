@@ -152,7 +152,7 @@ fun SearchScreen(
                 is Found.Title -> if (thing.series) onSeries(thing.group) else onFilm(thing.group)
             }
         },
-        onListen = if (canListen) ({ runCatching { listener.launch(VoiceSearch.intent(context, prompt, "fr")) } }) else null,
+        onListen = if (canListen) ({ runCatching { listener.launch(VoiceSearch.intent(context, prompt, java.util.Locale.getDefault().language)) } }) else null,
         onLeave = onLeave, modifier = modifier,
     )
 }

@@ -319,7 +319,7 @@ private fun versionButton(group: VodGroup, picked: VodVersion, versions: Map<Str
 
 @Composable
 private fun versionName(version: VodVersion, tellLanguage: Boolean): String {
-    val language = version.name.languages.firstOrNull()?.takeIf { tellLanguage }?.let { java.util.Locale.forLanguageTag(it).getDisplayLanguage(java.util.Locale.FRENCH) }
+    val language = version.name.languages.firstOrNull()?.takeIf { tellLanguage }?.let { java.util.Locale.forLanguageTag(it).getDisplayLanguage(java.util.Locale.getDefault()) }
     val picture = stringResource(if (version.name.uhd) R.string.soso_quality_uhd else R.string.soso_vod_quality_normal)
     val quality = if (language == null) picture else "$picture $language"
     return when {

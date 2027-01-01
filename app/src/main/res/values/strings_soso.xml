@@ -175,7 +175,7 @@
     <string name="soso_about_origin">Version modifiée d\'OwnTV (github.com/ahXN00/OwnTV), sous licence GPLv3.</string>
     <string name="soso_settings_update">Mise à jour</string>
     <string name="soso_settings_update_title">Vérifier maintenant</string>
-    <string name="soso_settings_update_text">L\'appli regarde aussi à chaque démarrage si une nouvelle version est sortie. Android te demande toujours avant de l\'installer.</string>
+    <string name="soso_settings_update_text">L\'appli regarde aussi toute seule si une nouvelle version est sortie, quand elle s\'ouvre et quand la télé se réveille.</string>
     <string name="soso_update_ready">soso tv %1$s est prête (tu as la %2$s).</string>
     <string name="soso_exit">Quitter soso tv ?</string>
     <string name="soso_setup_welcome">Bienvenue dans soso tv</string>
@@ -382,8 +382,8 @@
     <string name="soso_settings_part_vod_text">Pays, genres, ordre</string>
     <string name="soso_settings_part_picture_text">Qualité, langues, sous-titres</string>
     <string name="soso_settings_part_profiles_text">Qui regarde</string>
-    <string name="soso_settings_part_source_text">Connexion, téléphone</string>
-    <string name="soso_settings_part_app_text">Version, allumage</string>
+    <string name="soso_settings_part_source_text">Connexion, téléphone, abonnement</string>
+    <string name="soso_settings_part_app_text">Version, allumage, langue</string>
     <string name="soso_settings_hint_open">OK pour ouvrir  ·  Retour</string>
     <string name="soso_settings_hint_switch">OK pour activer ou désactiver  ·  Retour</string>
     <plurals name="soso_countries">
@@ -533,4 +533,40 @@
     <string name="soso_settings_sharp_text">Utile pour les chaînes et les films en HD ou moins. L\'image en 4K et en HDR n\'est pas touchée. Si la télé n\'est pas assez rapide, soso tv l\'arrête toute seule.</string>
     <string name="soso_matches_hint_channels">Droite pour les chaînes</string>
     <string name="soso_source_guide_none">Aucun pour l\'instant</string>
+    <!-- The end of the account. -->
+    <string name="soso_end_on">Abonnement jusqu\'au %1$s</string>
+    <string name="soso_end_was">Abonnement terminé le %1$s</string>
+    <string name="soso_end_today">Dernier jour.</string>
+    <plurals name="soso_end_left">
+        <item quantity="one">Encore %1$d jour.</item>
+        <item quantity="other">Encore %1$d jours.</item>
+    </plurals>
+    <string name="soso_end_one_screen">Ton compte permet un seul écran à la fois.</string>
+    <plurals name="soso_end_screens">
+        <item quantity="one">Ton compte permet %1$d écran à la fois.</item>
+        <item quantity="other">Ton compte permet %1$d écrans à la fois.</item>
+    </plurals>
+    <string name="soso_end_ask_over">Ton abonnement est terminé</string>
+    <string name="soso_end_ask_today">Ton abonnement se termine aujourd\'hui</string>
+    <string name="soso_end_ask_tomorrow">Ton abonnement se termine demain</string>
+    <plurals name="soso_end_ask">
+        <item quantity="one">Ton abonnement se termine dans %1$d jour</item>
+        <item quantity="other">Ton abonnement se termine dans %1$d jours</item>
+    </plurals>
+    <string name="soso_end_ask_text">Il va jusqu\'au %1$s. Pense à le renouveler pour continuer à regarder.</string>
+    <string name="soso_end_ask_over_text">Il allait jusqu\'au %1$s. Renouvelle-le pour continuer à regarder.</string>
+    <string name="soso_end_ok">OK</string>
+    <string name="soso_end_never">Ne plus me prévenir</string>
+    <string name="soso_settings_end">Prévenir avant la fin</string>
+    <string name="soso_settings_end_text">Un message s\'affiche à l\'accueil 30 jours, 7 jours et 1 jour avant la fin. Jamais pendant que tu regardes.</string>
+    <string name="soso_settings_auto">Mises à jour automatiques</string>
+    <string name="soso_settings_auto_title">Toujours la dernière version</string>
+    <string name="soso_settings_auto_text">soso tv télécharge les nouvelles versions et les installe quand tu quittes l\'appli ou que la télé se met en veille. Si Android veut ton accord, la question s\'affiche à l\'accueil.</string>
+    <string name="soso_settings_language">Langue de l\'appli</string>
+    <string name="soso_settings_language_title">Français ou anglais</string>
+    <string name="soso_settings_language_text">Avec « Comme la télé », l\'appli est en français sur une télé en français, et en anglais sur les autres. Elle se rouvre pour changer.</string>
+    <string name="soso_settings_language_tv">Comme la télé</string>
+    <string name="soso_settings_language_fr">Français</string>
+    <string name="soso_settings_language_en">English</string>
+    <string name="soso_matches_perhaps">%1$s, à vérifier</string>
 </resources>

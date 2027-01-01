@@ -144,9 +144,9 @@ fun nameOf(country: Country): String = when (country) {
     Country.AFRICA -> stringResource(R.string.soso_country_africa)
     Country.ASIA -> stringResource(R.string.soso_country_asia)
     Country.LATIN_AMERICA -> stringResource(R.string.soso_country_latin_america)
-    // The system knows the other names; in French, like the rest of these screens.
+    // The system knows the other names; in the language of the app, like the rest of these screens.
     else -> Locale.Builder().setRegion(country.iso.uppercase(Locale.ROOT)).build()
-        .getDisplayCountry(Locale.FRENCH)
+        .getDisplayCountry(Locale.getDefault())
 }
 
 @StringRes

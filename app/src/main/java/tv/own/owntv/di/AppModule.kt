@@ -24,7 +24,9 @@ import tv.own.owntv.soso.phone.PhoneViewModel
 import tv.own.owntv.soso.settings.SosoSettingsViewModel
 import tv.own.owntv.soso.source.SourceConnect
 import tv.own.owntv.soso.source.SourceViewModel
+import tv.own.owntv.soso.source.Subscriptions
 import tv.own.owntv.soso.source.Upkeep
+import tv.own.owntv.soso.update.AutoUpdate
 import tv.own.owntv.soso.vod.VodViewModel
 
 /**
@@ -35,6 +37,8 @@ val appModule = module {
     single { SosoSettings(get()) }
     singleOf(::Upkeep)
     singleOf(::SourceConnect)
+    singleOf(::Subscriptions)
+    singleOf(::AutoUpdate)
     singleOf(::FollowedCompetitions)
     singleOf(::MatchChannels)
     viewModelOf(::MatchesViewModel)

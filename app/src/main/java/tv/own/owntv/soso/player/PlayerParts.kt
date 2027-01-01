@@ -239,8 +239,8 @@ private fun trackNames(tracks: List<TrackOption>, kind: String): List<String> {
 
 fun languageName(code: String?): String? {
     val tag = code?.trim()?.ifEmpty { null }?.takeIf { it != "und" } ?: return null
-    val name = Locale.forLanguageTag(tag).getDisplayLanguage(Locale.FRENCH)
-    return name.takeIf { it.isNotBlank() && !it.equals(tag, true) }?.replaceFirstChar { it.titlecase(Locale.FRENCH) }
+    val name = Locale.forLanguageTag(tag).getDisplayLanguage(Locale.getDefault())
+    return name.takeIf { it.isNotBlank() && !it.equals(tag, true) }?.replaceFirstChar { it.titlecase(Locale.getDefault()) }
 }
 
 /** "1:02:33", or "4:05" under an hour. */

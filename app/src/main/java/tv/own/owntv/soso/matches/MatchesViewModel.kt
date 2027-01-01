@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import java.time.Instant
 import java.time.YearMonth
 import java.time.ZoneId
+import java.util.Locale
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -24,6 +25,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import tv.own.owntv.core.database.dao.CategoryDao
 import tv.own.owntv.core.database.entity.ChannelEntity
 import tv.own.owntv.core.database.entity.ReminderEntity
 import tv.own.owntv.core.reminder.ReminderManager
@@ -32,10 +34,12 @@ import tv.own.owntv.core.sports.CalendarStatus
 import tv.own.owntv.core.sports.Demand
 import tv.own.owntv.core.sports.SportsCalendar
 import tv.own.owntv.core.sports.SportsRepository
+import tv.own.owntv.core.sports.WatchOption
 import tv.own.owntv.core.sports.WatchReader
 import tv.own.owntv.core.sports.WatchTier
 import tv.own.owntv.core.sports.model.Match
 import tv.own.owntv.soso.SosoSettings
+import tv.own.owntv.soso.sort.CategorySorter
 import tv.own.owntv.soso.sort.ChannelSorter
 
 /** The competitions of a profile. The first time, those most people follow. */
@@ -63,25 +67,46 @@ class FollowedCompetitions(private val settings: SettingsRepository, private val
 data class MatchesState(val followed: List<Competition> = emptyList(), val matches: List<Match> = emptyList(), val loading: Boolean = true, val failed: Boolean = false)
 
 /** A channel for a match, in its best version. [sure] when the guide or the name of the channel says so. */
-class MatchChannel(val name: String, val channel: ChannelEntity, val sure: Boolean)
+class MatchChannel(val name: String, val channel: ChannelEntity, val sure: Boolean, val language: String?)
 
 /** Where a match can be watched, the surest first. */
-class MatchChannels(private val reader: WatchReader) {
+class MatchChannels(private val reader: WatchReader, private val categories: CategoryDao) {
     suspend fun of(match: Match): List<MatchChannel> {
         val options = reader.watchFor(listOf(match))[match.key].orEmpty()
-        val sure = options.filter { it.tier != WatchTier.LIKELY }
-        val kept = sure.ifEmpty { options }.take(MOST_READ)
-        // Those one understands come first, without losing the order of the rest.
-        val near = kept.sortedBy { if (ChannelSorter.parse(it.channel.name)?.languages.orEmpty().any(NEAR::contains)) 0 else 1 }
-        return ChannelSorter.group(near.map { it.channel }) { it.name }.take(MOST).map { MatchChannel(it.title, it.versions.first().item, sure.isNotEmpty()) }
+        val (likely, sure) = options.partition { it.tier == WatchTier.LIKELY }
+        val order = (listOf(Locale.getDefault().language) + USUAL).distinct()
+        val known = HashMap<Long, Set<String>>()
+        suspend fun read(options: List<WatchOption>, sure: Boolean): List<MatchChannel> {
+            val spoken = options.associate { it.channel.id to languagesOf(it.channel, known) }
+            val sorted = options.map { it.channel }.sortedBy { rankOf(spoken[it.id].orEmpty(), order) }
+            return ChannelSorter.group(sorted) { it.name }.map { group ->
+                val channel = group.versions.first().item
+                val languages = spoken[channel.id].orEmpty()
+                MatchChannel(group.title, channel, sure, order.firstOrNull { it in languages } ?: languages.firstOrNull())
+            }
+        }
+        val announced = read(sure, true).take(MOST)
+        // The guide only names it in another language: the channels that usually show it come after.
+        val more = if (announced.any { it.language == order.first() }) emptyList() else read(likely, false).filter { announced.isEmpty() || it.language == order.first() }
+        return if (announced.isEmpty()) more.take(MOST) else announced.take(MOST - more.size.coerceAtMost(MORE)) + more.take(MORE)
     }
 
+    /** What the name of the channel says, or else that of its category. */
+    private suspend fun languagesOf(channel: ChannelEntity, known: HashMap<Long, Set<String>>): Set<String> =
+        ChannelSorter.parse(channel.name)?.languages.orEmpty().ifEmpty {
+            val id = channel.categoryId ?: return emptySet()
+            known.getOrPut(id) { categories.getById(id)?.let { CategorySorter.live(it.name).languages }.orEmpty() }
+        }
+
     private companion object {
-        const val MOST_READ = 60
         const val MOST = 4
-        val NEAR = setOf("fr", "ar")
+        const val MORE = 2
+        val USUAL = listOf("fr", "ar", "en")
     }
 }
+
+/** The place of a channel among those of a match: the languages one understands best come first. */
+internal fun rankOf(languages: Set<String>, order: List<String>): Int = order.indexOfFirst { it in languages }.let { if (it >= 0) it else order.size }
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MatchesViewModel(

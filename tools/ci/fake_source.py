@@ -1,7 +1,8 @@
 """A made-up Xtream source for the simulated television: a few categories, test pictures, real streams.
 
 Run it with the folder of the app's pictures and a folder for the streams, both on the machine that hosts
-the emulator. The app reaches it at 10.0.2.2:8000 with any user and password.
+the emulator. The app reaches it at 10.0.2.2:8000 with any user and password. DAYS is what is
+left of the subscription, ENGLISH=1 gives a library in English.
 """
 import json
 import os
@@ -15,6 +16,8 @@ from urllib.parse import parse_qs, urlparse
 
 PICTURES, STREAMS = sys.argv[1], sys.argv[2]
 BASE = "http://10.0.2.2:8000"
+DAYS = int(os.environ.get("DAYS") or 115)
+ENGLISH = os.environ.get("ENGLISH") == "1"
 
 LIVE = {
     "EU | FR | GÉNÉRAL": ["TF1", "France 2", "France 3", "Canal+", "France 5", "M6", "Arte", "C8", "W9", "TMC", "NRJ 12", "Gulli"],
@@ -46,6 +49,17 @@ TITLES = ["FR - La Route du Sel - 2026", "FR - L'Orbite - 2025", "AR - ليلة 
 SCENES = ["desert", "espace", "medina", "foret", "ballons", "lanternes", "mer", "ville", "montagne"]
 PLOT = "Une caravane, trois frères et une carte que personne ne devait retrouver. Au bout de la piste, une ville que le désert a gardée pour lui."
 
+SHOWN = ["Le magazine du soir", "Le journal", "Grand écran", "Les carnets de route", "La matinale"]
+PARTS = ["Le retour", "La promesse", "Sans témoin", "La clé"]
+if ENGLISH:
+    MOVIES = ["VOD | EN - LATEST MOVIES", "VOD | EN - ACTION", "VOD | EN - COMEDY", "VOD | EN - KIDS & FAMILY", "VOD | EN - 4K MOVIES", "VOD | EN - DOCUMENTARY", "VOD | EN - DRAMA", "VOD | FR - COMÉDIE"]
+    SHOWS = ["SRS | EN - ACTION", "SRS | EN - COMEDY", "SRS | EN - DRAMA", "SRS | FR - DRAMES"]
+    TITLES = ["EN - The Salt Road - 2026", "EN - Orbit - 2025", "EN - One Night Downtown - 2024", "EN - Last Night Train - 2023", "EN - The Big Balloon - 2022", "EN - Lantern Bay - 2026",
+              "EN - Harbor Squad - 2025", "EN - A title much longer than all of the others - 2021", "FR - La longue route - 2024"]
+    PLOT = "A caravan, three siblings and a map nobody was meant to find. At the end of the track, a city the desert kept for them."
+    SHOWN = ["The Evening Magazine", "The News", "Big Screen", "Travel Notes", "The Morning Show"]
+    PARTS = ["The Return", "The Promise", "No Witness", "The Key"]
+
 
 def picture(n):
     return None if n % 7 == 4 else f"{BASE}/picture/{SCENES[n % len(SCENES)]}"
@@ -58,7 +72,7 @@ def categories(names):
 def channels():
     out = []
     for c, (category, names) in enumerate(LIVE.items()):
-        lang = "AR" if category.startswith("AR") else "FR"
+        lang = "AR" if category.startswith("AR") else "EN" if "| UK |" in category else "FR"
         for n, name in enumerate(names):
             for suffix in [" 4K", " FHD", " HEVC", " HD", " SD"][(n + c) % 3:3 + (n % 3)]:
                 out.append({
@@ -86,7 +100,7 @@ def titles(names, many):
 def movies():
     rows = [{"num": i, "name": name, "stream_type": "movie", "stream_id": i, "stream_icon": art, "rating": "7.4", "added": str(added), "category_id": category, "container_extension": "mp4"}
             for i, name, art, category, added in titles(MOVIES, 12_000)]
-    return rows + [dict(rows[0], stream_id=90_000, num=90_000, name="FR - La Route du Sel - 2026 [4K]", category_id="5", stream_icon="")]
+    return rows + [dict(rows[0], stream_id=90_000, num=90_000, name=TITLES[0] + " [4K]", category_id="5", stream_icon="")]
 
 
 def shows():
@@ -98,7 +112,7 @@ def show_info(i):
     return {
         "seasons": [], "info": {"name": "", "cover": picture(i), "plot": PLOT, "backdrop_path": [picture(0)]},
         "episodes": {str(s): [{
-            "id": str(i * 1000 + s * 100 + e), "episode_num": e, "title": "FR - Série - S%02dE%02d - %s" % (s, e, ["Le retour", "La promesse", "Sans témoin", "La clé"][e % 4]),
+            "id": str(i * 1000 + s * 100 + e), "episode_num": e, "title": "Title - S%02dE%02d - %s" % (s, e, PARTS[e % 4]),
             "container_extension": "mp4", "season": s, "info": {"movie_image": picture(e), "duration_secs": 600},
         } for e in range(1, 9)] for s in (1, 2)},
     }
@@ -110,11 +124,10 @@ def guide():
     names = {name for group in LIVE.values() for name in group}
     out = ['<?xml version="1.0" encoding="UTF-8"?><tv>']
     out += [f'<channel id="{guide_id(n)}"><display-name>{n}</display-name></channel>' for n in names]
-    shown = ["Le magazine du soir", "Le journal", "Grand écran", "Les carnets de route", "La matinale"]
     for k, n in enumerate(names):
         for h in range(-6, 12):
             start = now + h * 3600
-            out.append(f'<programme start="{stamp(start)}" stop="{stamp(start + 3600)}" channel="{guide_id(n)}"><title>{shown[(h + k) % 5]}</title><desc>{PLOT}</desc></programme>')
+            out.append(f'<programme start="{stamp(start)}" stop="{stamp(start + 3600)}" channel="{guide_id(n)}"><title>{SHOWN[(h + k) % 5]}</title><desc>{PLOT}</desc></programme>')
     return "".join(out) + "</tv>"
 
 
@@ -157,7 +170,7 @@ class Source(BaseHTTPRequestHandler):
         only = lambda rows: [r for r in rows if asked.get("category_id") in (None, r["category_id"])]
         if action is None:
             return {
-                "user_info": {"username": asked.get("username"), "auth": 1, "status": "Active", "exp_date": str(int(time.time()) + 10_000_000), "is_trial": "0",
+                "user_info": {"username": asked.get("username"), "auth": 1, "status": "Active", "exp_date": str(int(time.time()) + DAYS * 86_400), "is_trial": "0",
                               "active_cons": "0", "max_connections": "2", "allowed_output_formats": ["ts"]},
                 "server_info": {"url": "10.0.2.2", "port": "8000", "server_protocol": "http", "timezone": "Europe/Paris", "timestamp_now": int(time.time())},
             }

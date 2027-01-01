@@ -7,8 +7,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,7 +15,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -55,6 +52,7 @@ import tv.own.owntv.core.database.entity.ChannelEntity
 import tv.own.owntv.core.sports.model.Competitor
 import tv.own.owntv.core.sports.model.Match
 import tv.own.owntv.core.sports.model.RaceSession
+import tv.own.owntv.soso.player.languageName
 import tv.own.owntv.soso.ui.Line
 import tv.own.owntv.soso.ui.LineShadows
 import tv.own.owntv.soso.ui.Notice
@@ -233,7 +231,7 @@ fun MatchesContent(
                 dates && cups.isNotEmpty() -> Cups(cups, cup, zone == MatchesZone.LIST, state, later, today) { open(it) }
                 matches.isNotEmpty() -> {
                     if (matches.first().day() > today) NothingToday(matches.first(), today)
-                    Matches(matches, at, zone != MatchesZone.TABS, today, reminded, one = only != null, list = only ?: "all") { place.zone = MatchesZone.LIST; choose(it) }
+                    Matches(matches, at, zone, today, reminded, one = only != null, list = only ?: "all") { place.zone = MatchesZone.LIST; choose(it) }
                 }
                 !state.loading && state.followed.isEmpty() -> Notice(stringResource(R.string.soso_matches_none_followed), Modifier.padding(top = u(2)))
                 state.loading || (only != null && only !in later && !state.failed) -> LineShadows(Modifier.fillMaxWidth())
@@ -282,7 +280,7 @@ private fun cupOf(match: Match): String = Competition.of(match.feed)?.let { stri
 private fun dayName(day: LocalDate, today: LocalDate): String = when (day) {
     today -> stringResource(R.string.soso_matches_today, longDay(day))
     today.plusDays(1) -> stringResource(R.string.soso_matches_tomorrow, longDay(day))
-    else -> longDay(day).replaceFirstChar { it.titlecase(Locale.FRENCH) }
+    else -> longDay(day).replaceFirstChar { it.titlecase(Locale.getDefault()) }
 }
 
 @Composable
@@ -303,7 +301,7 @@ private fun NothingToday(first: Match, today: LocalDate) {
 }
 
 @Composable
-private fun Matches(matches: List<Match>, at: Int, active: Boolean, today: LocalDate, reminded: Set<String>, one: Boolean, list: Any, onPick: (Int) -> Unit) {
+private fun Matches(matches: List<Match>, at: Int, zone: MatchesZone, today: LocalDate, reminded: Set<String>, one: Boolean, list: Any, onPick: (Int) -> Unit) {
     val state = remember(list) { LazyListState((at - 2).coerceAtLeast(0)) }
     LaunchedEffect(at, state, matches) {
         // A list that grows from the top keeps the lines it showed: wait for it to be laid out, then go back to the chosen one.
@@ -316,17 +314,18 @@ private fun Matches(matches: List<Match>, at: Int, active: Boolean, today: Local
             val day = match.day()
             Column {
                 if (i == 0 || matches[i - 1].day() != day) Line(dayName(day, today), 1.5, Modifier.padding(start = u(0.8), top = u(0.9), bottom = u(0.5)), 600, SosoColors.Gold)
-                MatchLine(match, active && i == at, match.key in reminded, one) { onPick(i) }
+                MatchLine(match, zone == MatchesZone.LIST && i == at, zone == MatchesZone.CARD && i == at, match.key in reminded, one) { onPick(i) }
             }
         }
     }
 }
 
+/** [open] is the one whose channels are being chosen: the remote is no longer on it. */
 @Composable
-private fun MatchLine(match: Match, chosen: Boolean, reminded: Boolean, one: Boolean, onTap: () -> Unit) {
+private fun MatchLine(match: Match, chosen: Boolean, open: Boolean, reminded: Boolean, one: Boolean, onTap: () -> Unit) {
     val shape = RoundedCornerShape(u(0.8))
     Row(
-        Modifier.fillMaxWidth().height(u(4.8)).clip(shape).background(if (chosen) SosoColors.Wine else SosoColors.Panel).chosenFrame(chosen, shape, 0.25).tap(onTap).padding(horizontal = u(1.4)),
+        Modifier.fillMaxWidth().height(u(4.8)).clip(shape).background(if (chosen) SosoColors.Wine else if (open) SosoColors.Chip else SosoColors.Panel).chosenFrame(chosen, shape, 0.25).tap(onTap).padding(horizontal = u(1.4)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (match.isLive) Line(liveClock(match), 1.5, Modifier.width(u(7)), 700, SosoColors.Gold) else Line(clockText(match.startMs), 1.6, Modifier.width(u(7)), 600)
@@ -371,11 +370,10 @@ private fun Badge(side: Competitor, size: Double = 2.9) {
 private val BADGE = Color(0xFFEFF1F5)
 
 /** The chosen match: when, on which channels, and the reminder. [button] is the one the remote is on, or below 0. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun About(match: Match, title: String, now: Long, channels: List<MatchChannel>?, button: Int, remind: String?, reminded: Boolean, onButton: (Int) -> Unit, modifier: Modifier) {
     Column(modifier) {
-        Image(painterResource(R.drawable.soso_scene_stade), null, Modifier.fillMaxWidth().height(u(14.4)), contentScale = ContentScale.Crop)
+        Image(painterResource(R.drawable.soso_scene_stade), null, Modifier.fillMaxWidth().height(u(9)), contentScale = ContentScale.Crop)
         Column(Modifier.padding(horizontal = u(1.8), vertical = u(1.4))) {
             Line(title, 2.1, weight = 600)
             Line(cupOf(match) + "  ·  " + if (match.isLive) stringResource(R.string.soso_matches_on_now) else until(match.startMs - now), 1.4, Modifier.padding(top = u(0.3)), color = SosoColors.Soft)
@@ -387,8 +385,9 @@ private fun About(match: Match, title: String, now: Long, channels: List<MatchCh
             }
             Text(stringResource(said), Modifier.padding(top = u(1.5)), SosoColors.Soft, style = sosoText(1.4, 500, 1.4))
             if (!channels.isNullOrEmpty()) {
-                FlowRow(Modifier.padding(top = u(0.8)), horizontalArrangement = Arrangement.spacedBy(u(0.8)), verticalArrangement = Arrangement.spacedBy(u(0.8))) {
-                    channels.forEachIndexed { i, c -> PillButton(c.name, i == button, Modifier.widthIn(max = u(26)), size = 1.35) { onButton(i) } }
+                val mixed = channels.any { it.sure } && channels.any { !it.sure }
+                Column(Modifier.padding(top = u(0.8)), verticalArrangement = Arrangement.spacedBy(u(0.5))) {
+                    channels.forEachIndexed { i, c -> ChannelLine(c, i == button, unsure = mixed && !c.sure) { onButton(i) } }
                 }
             }
             remind?.let {
@@ -396,6 +395,21 @@ private fun About(match: Match, title: String, now: Long, channels: List<MatchCh
                 PillButton(it, button == last, Modifier.padding(top = u(1.5)), on = reminded, size = 1.45, icon = SosoIcon.BELL) { onButton(last) }
             }
         }
+    }
+}
+
+/** A channel and the language it speaks. */
+@Composable
+private fun ChannelLine(channel: MatchChannel, chosen: Boolean, unsure: Boolean, onTap: () -> Unit) {
+    val ink = if (chosen) SosoColors.Ground else Color.White
+    Row(
+        Modifier.fillMaxWidth().height(u(3.3)).clip(RoundedCornerShape(u(0.8))).background(if (chosen) SosoColors.Gold else SosoColors.Chip).tap(onTap).padding(horizontal = u(1.1)),
+        horizontalArrangement = Arrangement.spacedBy(u(1)), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Line(channel.name, 1.35, Modifier.weight(1f), 600, ink)
+        val language = languageName(channel.language)
+        val said = if (unsure) stringResource(R.string.soso_matches_perhaps, language.orEmpty()) else language
+        said?.let { Line(it, 1.15, weight = 500, color = if (chosen) SosoColors.Ground else SosoColors.Soft) }
     }
 }
 

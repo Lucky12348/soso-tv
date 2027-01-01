@@ -64,6 +64,8 @@ class MainActivity : ComponentActivity() {
     private val engines: tv.own.owntv.player.PlaybackEngines by inject()
     private val visibility: tv.own.owntv.core.player.PlaybackVisibilityWatch by inject()
     private val handOff: tv.own.owntv.features.pip.AppHandOff by inject()
+    private val autoUpdate: tv.own.owntv.soso.update.AutoUpdate by inject()
+    private val subscriptions: tv.own.owntv.soso.source.Subscriptions by inject()
     private val app: AppViewModel by viewModel()
     // The sole locale authority (SharedPreferences-backed; see docs/internationalization.md 0b).
     private val localeStore: tv.own.owntv.core.i18n.LocaleStore by inject()
@@ -76,7 +78,7 @@ class MainActivity : ComponentActivity() {
      * (see docs/internationalization.md 0b, "Both Application and Activity must wrap").
      */
     override fun attachBaseContext(newBase: android.content.Context) {
-        val tag = LANGUAGE
+        val tag = AppLanguage.tag(newBase)
         super.attachBaseContext(tv.own.owntv.core.i18n.AppLocale.wrap(newBase, tag))
     }
 
@@ -97,7 +99,14 @@ class MainActivity : ComponentActivity() {
      * the live edge — so Play resumes instead of sitting on a dead stream. No-op on a fresh launch.
      */
     private val onVisibility: (Boolean) -> Unit = { visible ->
-        if (visible) engines.onAppForegrounded() else engines.onAppBackgrounded()
+        if (visible) {
+            engines.onAppForegrounded()
+            autoUpdate.onShown()
+            subscriptions.onShown()
+        } else {
+            engines.onAppBackgrounded()
+            autoUpdate.onHidden()
+        }
     }
 
     override fun onStop() {
@@ -120,6 +129,7 @@ class MainActivity : ComponentActivity() {
 
     /** Every screen this activity opens (a trailer in YouTube, a system settings page) is a hand-off. */
     override fun startActivity(intent: Intent, options: Bundle?) {
+        autoUpdate.onHandOff()
         tv.own.owntv.features.pip.startAsHandOff(intent) { super.startActivity(it, options) }
     }
 

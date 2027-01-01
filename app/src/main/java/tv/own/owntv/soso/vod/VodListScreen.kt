@@ -530,7 +530,7 @@ fun languageOf(version: VodVersion): String? {
 }
 
 private fun languageName(code: String): String =
-    java.util.Locale.forLanguageTag(code).getDisplayLanguage(java.util.Locale.FRENCH).replaceFirstChar { it.uppercase() }
+    java.util.Locale.forLanguageTag(code).getDisplayLanguage(java.util.Locale.getDefault()).replaceFirstChar { it.uppercase() }
 
 @StringRes
 fun nameOf(genre: Genre): Int = when (genre) {

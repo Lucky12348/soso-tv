@@ -112,14 +112,14 @@ class VodPlan(categories: List<VodCategory>, val kids: Boolean) {
 
     /**
      * How many titles each origin has, the same title counted as often as it is listed. [counts] are those of the
-     * categories, [told] those of the origins found in the titles of the [untold] ones.
+     * categories, [told] those of the origins found in the titles of the [untold] ones. [home] comes first.
      */
-    fun origins(counts: Map<Long, Int>, told: Map<Origin, Int>): List<Pair<Origin, Int>> {
+    fun origins(counts: Map<Long, Int>, told: Map<Origin, Int>, home: Country = Country.FRANCE): List<Pair<Origin, Int>> {
         val sums = HashMap<Origin, Int>()
         told.forEach { (origin, n) -> sums.merge(origin, n, Int::plus) }
         places.forEach { (id, place) -> place.origin?.let { sums.merge(it, counts[id] ?: 0, Int::plus) } }
         return sums.filterValues { it > 0 }.toList()
-            .sortedWith(compareBy({ (origin, _) -> if (origin == Origin.From(Country.FRANCE)) 0 else if (origin == Origin.Elsewhere) 2 else 1 }, { (_, n) -> -n }))
+            .sortedWith(compareBy({ (origin, _) -> if (origin == Origin.From(home)) 0 else if (origin == Origin.Elsewhere) 2 else 1 }, { (_, n) -> -n }))
     }
 
     /** Takes titles one by one, so that the screen can say how far it is, and then makes the lists. [only] null keeps every origin. */

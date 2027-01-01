@@ -109,6 +109,28 @@ class SosoSettings(context: Context) {
         _sharp.value = now
     }
 
+    private val _autoUpdate = MutableStateFlow(prefs.getBoolean("auto_update", true))
+
+    /** Newer versions are put in place without asking. */
+    val autoUpdate: StateFlow<Boolean> = _autoUpdate.asStateFlow()
+
+    fun toggleAutoUpdate() {
+        val now = !_autoUpdate.value
+        prefs.edit { putBoolean("auto_update", now) }
+        _autoUpdate.value = now
+    }
+
+    private val _warnsEnd = MutableStateFlow(prefs.getBoolean("warns_end", true))
+
+    /** Says on the home page that the account of the source is about to end. */
+    val warnsEnd: StateFlow<Boolean> = _warnsEnd.asStateFlow()
+
+    fun toggleWarnsEnd() {
+        val now = !_warnsEnd.value
+        prefs.edit { putBoolean("warns_end", now) }
+        _warnsEnd.value = now
+    }
+
     fun toggleMerge() {
         val now = !_merge.value
         prefs.edit { putBoolean("merge", now) }

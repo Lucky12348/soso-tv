@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>soso tv</title>
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#07090d;color:#fff;font:17px/1.45 system-ui,sans-serif;padding:20px 18px 60px;max-width:560px;margin:auto}
+h1{font-size:26px;margin:0 0 20px}h1 b{color:#f2b92c}
+h2{font-size:19px;margin:0 0 4px}
+p{margin:0 0 14px;color:#b9c0cc;font-size:15px}
+section{background:#10141c;border-radius:16px;padding:18px;margin-bottom:16px}
+label{display:block;font-size:15px;color:#d5dae2;margin-bottom:12px}
+input[type=text],input[type=password],input[type=url]{display:block;width:100%;margin-top:5px;padding:13px;border-radius:10px;border:1px solid #4a5262;background:#07090d;color:#fff;font-size:17px}
+input:focus-visible,button:focus-visible{outline:3px solid #f2b92c;outline-offset:2px}
+button{font:600 17px system-ui,sans-serif;color:#fff;border:0;border-radius:12px;padding:14px 18px;background:#8c1730;width:100%;min-height:48px}
+button:disabled{opacity:.55}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:50px;margin:0;font-size:17px;color:#fff;border-top:1px solid #232a36}
+.row:first-child{border-top:0}
+.row input{appearance:none;-webkit-appearance:none;flex:none;width:52px;height:30px;border-radius:15px;background:#4a5262;position:relative;margin:0;transition:background .15s}
+.row input:before{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}
+.row input:checked{background:#f2b92c}.row input:checked:before{left:25px}
+.pick{display:flex;gap:8px;flex-wrap:wrap}.pick button{flex:1 1 40%}#quality button{flex:1 1 0}.pick button{background:#232a36;padding:12px 6px}.pick button[aria-pressed=true]{background:#f2b92c;color:#07090d}
+#code{font-size:30px;letter-spacing:.2em;text-align:center}
+summary{padding:14px 0;min-height:48px;cursor:pointer;color:#f2b92c;font-weight:600;border-top:1px solid #232a36}
+.note{margin:12px 0 0;color:#fff}.bad{color:#ffb3b3}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<h1>soso <b>tv</b></h1>
+<div id="gate" hidden>
+<section><form id="enter"><h2>The code on the TV</h2><p>Type the 6 digits shown on the screen.</p>
+<label>Code<input id="code" type="text" inputmode="numeric" autocomplete="off" maxlength="7" required></label>
+<button>Continue</button></form></section></div>
+<p id="problem" class="note bad" role="alert" hidden></p>
+<main id="main" hidden>
+<section><h2>My source</h2><p id="source"></p>
+<form id="add" autocomplete="off">
+<div id="types"><div class="pick" id="type"></div><div style="height:14px"></div></div>
+<label><span id="server">Server address</span><input name="server" type="text" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
+<label data-for="XTREAM JELLYFIN">Username<input name="user" type="text" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
+<label data-for="XTREAM JELLYFIN">Password<input name="password" type="password" autocomplete="off"></label>
+<label data-for="STALKER">MAC address<input name="mac" type="text" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="00:1A:79:12:34:56"></label>
+<label data-for="M3U">Guide address (optional)<input name="guide" type="text" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="http://example.com/guide.xml"></label>
+<label>Name to show (optional)<input name="name" type="text" maxlength="40"></label>
+<button id="send">Send to the TV</button>
+<p id="import" class="note" role="status"></p></form></section>
+<section><h2>First page of Live</h2><p>The rest is in All packages.</p><div id="shelves"></div>
+<details id="lands" hidden><summary>Add a country</summary><div id="countries"></div></details></section>
+<section><h2>Display</h2><p>The top quality chosen for you.</p>
+<div class="pick" id="quality"></div><div style="height:12px"></div><div id="merge"></div></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const TYPES={XTREAM:['Xtream','Server address','http://example.com:8080'],M3U:['M3U list','List address','http://example.com/list.m3u'],STALKER:['Stalker portal','Portal address','http://example.com/c'],JELLYFIN:['Jellyfin','Server address','http://192.168.1.10:8096']};
+let type='XTREAM', code=location.hash.slice(1), timer, busy=0, lost=false;
+history.replaceState(null,'',location.pathname);
+function problem(text){$('problem').textContent=text;$('problem').hidden=!text}
+async function ask(path,fields){
+  const o={headers:{'X-Code':code},cache:'no-store'};
+  if(fields){o.method='POST';o.body=new URLSearchParams(fields).toString();o.headers['Content-Type']='application/x-www-form-urlencoded'}
+  let r;try{r=await fetch(path,o)}catch(e){lost=true;throw new Error('The TV is not responding. Keep the phone page open on the TV, and stay on the same Wi-Fi.')}
+  if(r.status===401){const e=new Error('That is not the right code.');e.gate=true;throw e}
+  if(r.status===423){const e=new Error('Too many tries. The TV shows a new code.');e.gate=true;throw e}
+  if(!r.ok)throw new Error('The TV did not understand. Check what you typed.');
+  return r.json();
+}
+function failed(e){problem(e.message);if(e.gate){lost=true;clearTimeout(timer);$('main').hidden=true;$('gate').hidden=false;$('code').value='';$('code').focus()}}
+function kind(t){
+  type=t;$('server').textContent=TYPES[t][1];document.querySelector('[name=server]').placeholder=TYPES[t][2];
+  document.querySelectorAll('[data-for]').forEach(l=>l.hidden=!l.dataset.for.split(' ').includes(t));
+  $('type').replaceChildren(...Object.keys(TYPES).map(k=>{const b=document.createElement('button');b.type='button';b.textContent=TYPES[k][0];b.setAttribute('aria-pressed',k===t);b.onclick=()=>kind(k);return b}));
+}
+function rows(box,list,what){
+  const ids=list.map(x=>x.id).join();
+  if(box.dataset.ids!==ids){box.dataset.ids=ids;box.replaceChildren(...list.map(x=>{
+    const l=document.createElement('label'),i=document.createElement('input');l.className='row';l.append(x.name,i);i.type='checkbox';i.setAttribute('role','switch');
+    i.onchange=()=>act(what,{id:x.id,on:i.checked?1:0});return l}))}
+  list.forEach((x,n)=>box.children[n].lastChild.checked=x.on);
+}
+function show(s){
+  $('gate').hidden=true;$('main').hidden=false;if(lost){lost=false;problem('')}
+  $('source').textContent=s.source?'Current source: '+s.source+'. Fill in only what changes.':'No source yet.';
+  $('types').hidden=!!s.source;if(s.source&&TYPES[s.type]&&s.type!==type)kind(s.type);
+  $('import').textContent=s.import||'';$('import').classList.toggle('bad',!!s.failed);$('send').disabled=s.running;
+  rows($('shelves'),s.shelves,'shelf');rows($('countries'),s.countries,'country');$('lands').hidden=!s.countries.length;rows($('merge'),[{id:'merge',name:'Merge duplicates',on:s.merge}],'merge');
+  $('quality').replaceChildren(...s.qualities.map(q=>{const b=document.createElement('button');b.type='button';b.textContent=q.name;b.setAttribute('aria-pressed',q.on);b.onclick=()=>act('quality',{id:q.id});return b}));
+}
+function later(){clearTimeout(timer);timer=setTimeout(refresh,2500)}
+async function refresh(){if(busy)return later();try{const s=await ask('/state');if(!busy)show(s);later()}catch(e){failed(e);if(!e.gate)later()}}
+async function act(what,fields){busy++;try{const s=await ask('/do/'+what,fields);problem('');if(busy===1)show(s);return true}catch(e){failed(e);return false}finally{busy--}}
+$('enter').onsubmit=e=>{e.preventDefault();code=$('code').value.replace(/\D/g,'');refresh()};
+$('add').onsubmit=async e=>{e.preventDefault();const f=e.target;if(await act('source',{type,...Object.fromEntries(new FormData(f))})){f.reset()}else $('problem').scrollIntoView({block:'start'})};
+kind(type);
+if(code)refresh();else{$('gate').hidden=false;$('code').focus()}
+</script>
+</body>
+</html>

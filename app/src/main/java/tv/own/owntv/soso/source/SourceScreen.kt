@@ -17,8 +17,8 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Text
-import java.util.Locale
 import org.koin.androidx.compose.koinViewModel
+import org.koin.compose.koinInject
 import tv.own.owntv.R
 import tv.own.owntv.core.model.SourceType
 import tv.own.owntv.soso.ui.BarPill
@@ -29,16 +29,18 @@ import tv.own.owntv.soso.ui.Line
 import tv.own.owntv.soso.ui.Question
 import tv.own.owntv.soso.ui.SosoColors
 import tv.own.owntv.soso.ui.SosoIcon
+import tv.own.owntv.soso.ui.grouped
 import tv.own.owntv.soso.ui.sosoText
 import tv.own.owntv.soso.ui.u
 
 /** Three things to type, or the phone. An existing source shows what it has, save for its password. */
 @Composable
-fun SourceScreen(profileName: String, onPhone: () -> Unit, onHome: () -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier, vm: SourceViewModel = koinViewModel()) {
+fun SourceScreen(profileName: String, onPhone: () -> Unit, onHome: () -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier, vm: SourceViewModel = koinViewModel(), subscriptions: Subscriptions = koinInject()) {
     val source by vm.source.collectAsStateWithLifecycle()
     val status by vm.status.collectAsStateWithLifecycle()
+    val subscription by subscriptions.current.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { vm.open() }
-    SourceContent(profileName, source, status, vm, SourceActions(vm::connect, vm::reload, vm::remove, onPhone, onHome), onBack, modifier)
+    SourceContent(profileName, source, subscription.takeIf { it?.source == source?.id }, status, vm, SourceActions(vm::connect, vm::reload, vm::remove, onPhone, onHome), onBack, modifier)
 }
 
 class SourceActions(val connect: (ExistingSource?) -> Unit, val reload: () -> Unit, val remove: () -> Unit, val phone: () -> Unit, val home: () -> Unit)
@@ -55,7 +57,7 @@ interface SourceFields {
 }
 
 @Composable
-fun SourceContent(profileName: String, source: ExistingSource?, status: SourceStatus, fields: SourceFields, actions: SourceActions, onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun SourceContent(profileName: String, source: ExistingSource?, subscription: Subscription?, status: SourceStatus, fields: SourceFields, actions: SourceActions, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val place = remember { FormPlace() }
     // The line of the type goes away once the source is there: the remote stays where it was.
     var typed by remember { mutableStateOf(source == null) }
@@ -116,6 +118,10 @@ fun SourceContent(profileName: String, source: ExistingSource?, status: SourceSt
     ) {
         Text(stringResource(R.string.soso_settings_source_title), color = Color.White, style = sosoText(2.5, 600, 1.2))
         Text(stringResource(if (source != null) R.string.soso_source_text else aboutOf(fields.type)), Modifier.padding(top = u(1)), color = SosoColors.Soft, style = sosoText(1.6, 300, 1.5))
+        if (subscription != null && status !is SourceStatus.Running) {
+            Text(endText(subscription), Modifier.padding(top = u(2.2)), color = Color.White, style = sosoText(1.8, 600, 1.4))
+            Text(listOfNotNull(leftText(subscription), screensText(subscription)).joinToString(" "), Modifier.padding(top = u(0.3)), color = SosoColors.Soft, style = sosoText(1.6, 300, 1.5))
+        }
         when (status) {
             SourceStatus.Nothing -> Unit
             is SourceStatus.Running -> {
@@ -134,7 +140,7 @@ fun SourceContent(profileName: String, source: ExistingSource?, status: SourceSt
 
 @Composable
 private fun Counted(@PluralsRes words: Int, count: Int) {
-    if (count > 0) Line(pluralStringResource(words, count, "%,d".format(Locale.FRENCH, count)), 1.7, Modifier.padding(top = u(0.5)), 500)
+    if (count > 0) Line(pluralStringResource(words, count, grouped(count)), 1.7, Modifier.padding(top = u(0.5)), 500)
 }
 
 @Composable

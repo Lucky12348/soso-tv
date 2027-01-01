@@ -14,6 +14,8 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# Every push gets the tests and the APK. The simulated televisions and the version to publish take longer:
+# they run by hand, or when the commit message says [complet].
 jobs:
   tests:
     runs-on: ubuntu-latest
@@ -27,6 +29,10 @@ jobs:
         with:
           packages: 'platform-tools'
       - uses: gradle/actions/setup-gradle@v6
+      - name: Textes dans les deux langues
+        run: |
+          python3 tools/i18n/check_translations.py
+          python3 tools/i18n/check_hardcoded_strings.py verify --bootstrap
       - name: Tests
         run: |
           chmod +x ./gradlew
@@ -62,7 +68,9 @@ jobs:
           path: dist/*.apk
           if-no-files-found: error
 
-  ecrans:
+  # The app for the simulated televisions, and a second one that only has a higher number, to try the updates.
+  emulateur:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[complet]')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -77,11 +85,45 @@ jobs:
       - name: Construire l'APK de la télé simulée
         run: |
           chmod +x ./gradlew
-          ./gradlew assembleX86_64Debug --stacktrace
           mkdir -p dist
+          ./gradlew assembleX86_64Debug --stacktrace
           cp app/build/outputs/apk/x86_64/debug/*.apk dist/soso-tv-emulateur.apk
+          VERSION_NAME=99.99.100 VERSION_CODE=100000 ./gradlew assembleX86_64Debug --stacktrace
+          cp app/build/outputs/apk/x86_64/debug/*.apk dist/soso-tv-suivante.apk
+      - uses: actions/upload-artifact@v7
+        with:
+          name: soso-tv-emulateur
+          path: dist/*.apk
+          if-no-files-found: error
+
+  ecrans:
+    needs: emulateur
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - partie: a
+            api: 30
+          - partie: b
+            api: 30
+          - partie: c
+            api: 30
+          # Android lets an app update itself without a question since version 12.
+          - partie: d
+            api: 34
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: soso-tv-emulateur
+          path: dist
       - name: Installer ffmpeg
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+        run: |
+          pip install --quiet --target "$RUNNER_TEMP/outils" imageio-ffmpeg
+          mkdir -p "$RUNNER_TEMP/bin"
+          ln -s "$(PYTHONPATH="$RUNNER_TEMP/outils" python3 -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())')" "$RUNNER_TEMP/bin/ffmpeg"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
       - name: Activer KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -90,21 +132,22 @@ jobs:
       - name: Utiliser l'appli avec une fausse source
         env:
           X86_SRC: dist/soso-tv-emulateur.apk
+          NEWER: dist/soso-tv-suivante.apk
           SHOTS: captures
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 30
+          api-level: ${{ matrix.api }}
           arch: x86_64
           target: google_apis
           profile: pixel_2
           disable-animations: true
           script: |
             bash tools/ci/start_check.sh
-            bash tools/ci/walk.sh
+            bash tools/ci/walk.sh ${{ matrix.partie }}
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: captures
+          name: captures-${{ matrix.partie }}
           path: |
             captures/*.png
             captures-*.log
@@ -112,13 +155,14 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: journal-demarrage
+          name: journal-demarrage-${{ matrix.partie }}
           path: ${{ runner.temp }}/start.log
           if-no-files-found: ignore
 
   # The version to publish, as people will get it: shrunk, and tried once on the simulated television.
   # The APK leaves here unsigned. The signing key is kept outside GitHub.
   version:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[complet]')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

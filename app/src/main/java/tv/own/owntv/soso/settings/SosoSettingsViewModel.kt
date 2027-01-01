@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import tv.own.owntv.AppLanguage
 import tv.own.owntv.core.customize.CustomizationStore
 import tv.own.owntv.core.database.dao.SourceDao
 import tv.own.owntv.core.model.MediaType
@@ -33,6 +34,8 @@ import tv.own.owntv.soso.sort.ChannelSorter
 import tv.own.owntv.soso.sort.Pin
 import tv.own.owntv.soso.sort.Shelf
 import tv.own.owntv.soso.sort.TopQuality
+import tv.own.owntv.soso.source.Subscription
+import tv.own.owntv.soso.source.Subscriptions
 
 /** What the settings page shows. [source] is null when the profile has none. */
 data class Choices(
@@ -48,6 +51,9 @@ data class Choices(
 
 /** The competitions followed, and how many minutes before a match its reminder comes. */
 data class MatchChoices(val followed: Set<Competition>, val lead: Int)
+
+/** What is known of the account of the source, and what the app does without being asked. */
+data class AccountChoices(val subscription: Subscription?, val warnsEnd: Boolean, val autoUpdate: Boolean)
 
 /** How films and channels are shown and heard. A language is "" when the source decides. */
 data class PictureChoices(
@@ -69,6 +75,7 @@ class SosoSettingsViewModel(
     sourceDao: SourceDao,
     private val small: PictureInPicture,
     private val followed: FollowedCompetitions,
+    subscriptions: Subscriptions,
 ) : ViewModel() {
 
     private val source = activeProfileSources(settings, sourceDao).map { it.sources.firstOrNull()?.name }
@@ -102,6 +109,18 @@ class SosoSettingsViewModel(
 
     val matches: StateFlow<MatchChoices?> = combine(followed.all, followed.lead) { all, lead -> MatchChoices(all.toSet(), lead) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    val account: StateFlow<AccountChoices> = combine(subscriptions.current, soso.warnsEnd, soso.autoUpdate) { subscription, warns, auto -> AccountChoices(subscription, warns, auto) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AccountChoices(subscriptions.current.value, soso.warnsEnd.value, soso.autoUpdate.value))
+
+    fun toggleWarnsEnd() = soso.toggleWarnsEnd()
+
+    fun toggleAutoUpdate() = soso.toggleAutoUpdate()
+
+    val language: AppLanguage = AppLanguage.chosen(context)
+
+    /** Gives the new choice, when the app does not have to open again for it. */
+    fun nextLanguage(): AppLanguage = after(AppLanguage.entries, AppLanguage.chosen(context)).also { AppLanguage.choose(context, it) }
 
     fun toggleCompetition(competition: Competition) { viewModelScope.launch { followed.toggle(competition) } }
 

@@ -46,6 +46,7 @@ import tv.own.owntv.player.OwnTVPlayer
 import tv.own.owntv.player.PlaybackEngine
 import tv.own.owntv.player.PlaybackSession
 import tv.own.owntv.player.SleepTimer
+import tv.own.owntv.soso.SosoSettings
 import tv.own.owntv.soso.home.HomeActions
 import tv.own.owntv.soso.home.HomeDoor
 import tv.own.owntv.soso.home.SosoHomeScreen
@@ -63,12 +64,15 @@ import tv.own.owntv.soso.search.SearchScreen
 import tv.own.owntv.soso.settings.SettingsPages
 import tv.own.owntv.soso.settings.UpdateQuestion
 import tv.own.owntv.soso.sort.VodGroup
+import tv.own.owntv.soso.source.EndQuestion
+import tv.own.owntv.soso.source.Subscriptions
 import tv.own.owntv.soso.ui.BarPill
 import tv.own.owntv.soso.ui.Line
 import tv.own.owntv.soso.ui.Question
 import tv.own.owntv.soso.ui.SosoColors
 import tv.own.owntv.soso.ui.SosoUnits
 import tv.own.owntv.soso.ui.u
+import tv.own.owntv.soso.update.AutoUpdate
 import tv.own.owntv.soso.vod.FilmsScreen
 import tv.own.owntv.soso.vod.SeriesListScreen
 import tv.own.owntv.soso.vod.VodViewModel
@@ -281,24 +285,26 @@ private fun Pages(
 
 /** The home page, or in its place the question to answer first. */
 @Composable
-private fun HomeWithQuestions(app: AppViewModel, profileName: String, home: HomeActions, updates: UpdateManager = koinInject(), settings: SettingsRepository = koinInject()) {
-    val update by updates.state.collectAsStateWithLifecycle()
+private fun HomeWithQuestions(app: AppViewModel, profileName: String, home: HomeActions, updates: AutoUpdate = koinInject(), subscriptions: Subscriptions = koinInject(), soso: SosoSettings = koinInject()) {
+    val version by updates.toAsk.collectAsStateWithLifecycle(null)
+    val ending by subscriptions.warning.collectAsStateWithLifecycle()
+    val profile by app.profile.collectAsStateWithLifecycle()
     var leaving by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        if (app.updateLooked || !settings.updateCheckOnStart.first()) return@LaunchedEffect
-        delay(5_000)
-        app.updateLooked = true
-        updates.check()
-    }
-    var later by remember { mutableStateOf(false) }
+    // Kept while its answer is given: what is found by then is said the next time.
+    var asking by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(version) { version?.takeIf { it != app.updateAsked }?.let { asking = it } }
+    val warning = ending
     when {
         leaving -> Question(
             stringResource(R.string.soso_exit), null,
             listOf(BarPill(stringResource(R.string.soso_exit_yes), run = home.exit), BarPill(stringResource(R.string.soso_exit_no)) { leaving = false }),
             onBack = { leaving = false },
         )
-        // A failed look at the start is not worth a word.
-        !later && !app.updateAsked && update is UpdateManager.State.Available -> UpdateQuestion(onDone = { later = true; app.updateAsked = true })
+        asking != null -> UpdateQuestion(onDone = { app.updateAsked = asking; asking = null })
+        warning != null && profile?.isKids == false -> {
+            val (subscription, step) = warning
+            EndQuestion(subscription, onDone = { subscriptions.told(subscription, step) }, onNever = { subscriptions.told(subscription, step); soso.toggleWarnsEnd() })
+        }
         else -> SosoHomeScreen(app.home, profileName, HomeActions(home.open, home.movie, home.episode, home.channel, exit = { leaving = true }))
     }
 }

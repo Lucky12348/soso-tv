@@ -72,9 +72,8 @@ class AppViewModel(
     /** Something to say for a few seconds, over whatever is shown. */
     var message by mutableStateOf<Int?>(null)
 
-    /** Both once for each launch of the app. */
-    var updateLooked = false
-    var updateAsked by mutableStateOf(false)
+    /** The newer version already asked about since the app was opened. */
+    var updateAsked by mutableStateOf<String?>(null)
 
     /** Stops what plays and leaves the player. Set by the shell while it is up. */
     var leavePlayback: (() -> Unit)? = null

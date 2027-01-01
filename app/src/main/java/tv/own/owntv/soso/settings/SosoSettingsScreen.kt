@@ -19,7 +19,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -29,6 +31,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Text
 import org.koin.androidx.compose.koinViewModel
+import tv.own.owntv.AppLanguage
 import tv.own.owntv.BuildConfig
 import tv.own.owntv.R
 import tv.own.owntv.core.sports.model.Sport
@@ -47,6 +50,9 @@ import tv.own.owntv.soso.sort.Origin
 import tv.own.owntv.soso.sort.Pin
 import tv.own.owntv.soso.sort.Shelf
 import tv.own.owntv.soso.sort.TopQuality
+import tv.own.owntv.soso.source.endText
+import tv.own.owntv.soso.source.leftText
+import tv.own.owntv.soso.source.screensText
 import tv.own.owntv.soso.ui.Line
 import tv.own.owntv.soso.ui.RowArt
 import tv.own.owntv.soso.ui.RowArtView
@@ -61,6 +67,7 @@ import tv.own.owntv.soso.ui.pageKeys
 import tv.own.owntv.soso.ui.rememberPageKeys
 import tv.own.owntv.soso.ui.sosoText
 import tv.own.owntv.soso.ui.u
+import tv.own.owntv.soso.update.AutoUpdate
 import tv.own.owntv.soso.vod.VodViewModel
 import tv.own.owntv.soso.vod.flagOf
 import tv.own.owntv.soso.vod.nameOf
@@ -87,6 +94,9 @@ class SettingsActions(
     val keepsPlaying: () -> Unit,
     val competition: (Competition) -> Unit,
     val lead: () -> Unit,
+    val warnsEnd: () -> Unit,
+    val autoUpdate: () -> Unit,
+    val language: () -> Unit,
     val leave: () -> Unit,
 )
 
@@ -129,11 +139,13 @@ fun SosoSettingsScreen(
         else -> null
     }
     val matches by vm.matches.collectAsStateWithLifecycle()
+    val account by vm.account.collectAsStateWithLifecycle()
+    var languageShown by remember { mutableStateOf(vm.language) }
     SettingsContent(
-        profileName, choices, opens, keepsPlaying, figures, vod, matches, place,
+        profileName, choices, opens, keepsPlaying, figures, vod, matches, account, languageShown, place,
         SettingsActions(
             onPage, vm::toggleSound, vm::toggleMerge, vm::toggleShelf, vm::turn, vm::togglePin, vm::showHidden, vm::nextQuality, vm::nextAudio, vm::nextSubtitles,
-            vm::nextSubtitleSize, vm::nextZoom, vm::toggleRate, vm::toggleSharp, vm::toggleNext, vm::toggleOpens, vm::toggleKeepsPlaying, vm::toggleCompetition, vm::nextLead, onLeave,
+            vm::nextSubtitleSize, vm::nextZoom, vm::toggleRate, vm::toggleSharp, vm::toggleNext, vm::toggleOpens, vm::toggleKeepsPlaying, vm::toggleCompetition, vm::nextLead, vm::toggleWarnsEnd, vm::toggleAutoUpdate, { languageShown = vm.nextLanguage() }, onLeave,
         ),
         modifier,
     )
@@ -150,7 +162,7 @@ private fun settingOf(side: VodViewModel.Side): VodSetting {
 /** The page without its data sources, so that it can be drawn with sample figures. */
 @Composable
 fun SettingsContent(
-    profileName: String, choices: Choices, opens: Boolean, keepsPlaying: Boolean?, figures: DirectFigures?, vod: VodSetting?, matches: MatchChoices?, place: SettingsPlace, actions: SettingsActions,
+    profileName: String, choices: Choices, opens: Boolean, keepsPlaying: Boolean?, figures: DirectFigures?, vod: VodSetting?, matches: MatchChoices?, account: AccountChoices, language: AppLanguage, place: SettingsPlace, actions: SettingsActions,
     modifier: Modifier = Modifier,
 ) {
     val part = place.part
@@ -162,8 +174,8 @@ fun SettingsContent(
         part == SettingsPart.FILMS || part == SettingsPart.SERIES -> vod?.let { vodLines(it, place) }.orEmpty()
         part == SettingsPart.MATCHES -> matches?.let { matchLines(it, actions) }.orEmpty()
         part == SettingsPart.PICTURE -> pictureLines(choices, actions)
-        part == SettingsPart.SOURCE -> sourceLines(choices, actions)
-        part == SettingsPart.APP -> appLines(opens, keepsPlaying, actions)
+        part == SettingsPart.SOURCE -> sourceLines(choices, account, actions)
+        part == SettingsPart.APP -> appLines(opens, keepsPlaying, account.autoUpdate, language, actions)
         else -> partLines(place, actions)
     }
     val at = (place.lines[place.list] ?: 0).coerceIn(0, lines.lastIndex.coerceAtLeast(0))
@@ -339,9 +351,15 @@ private fun nameOf(sport: Sport): Int = when (sport) {
 }
 
 @Composable
-private fun sourceLines(choices: Choices, actions: SettingsActions): List<SettingLine> = listOf(
+private fun sourceLines(choices: Choices, account: AccountChoices, actions: SettingsActions): List<SettingLine> = listOfNotNull(
     line(R.string.soso_settings_source, SosoIcon.SERIES, R.string.soso_settings_source_title, R.string.soso_settings_source_text, tag = (choices.source ?: stringResource(R.string.soso_settings_source_add)) + "  " + MORE) { actions.go(SettingsPage.SOURCE) },
     line(R.string.soso_phone_title, SosoIcon.PHONE, R.string.soso_settings_phone_title, R.string.soso_settings_phone_text, tag = MORE) { actions.go(SettingsPage.PHONE) },
+    account.subscription?.let {
+        SettingLine(
+            stringResource(R.string.soso_settings_end), RowArt.Drawing(SosoIcon.BELL), endText(it), listOfNotNull(leftText(it), screensText(it)).joinToString(" ") + "\n\n" + stringResource(R.string.soso_settings_end_text),
+            on = account.warnsEnd, press = actions.warnsEnd,
+        )
+    },
 )
 
 @Composable
@@ -382,10 +400,22 @@ private fun pictureLines(choices: Choices, actions: SettingsActions): List<Setti
 }
 
 @Composable
-private fun appLines(opens: Boolean, keepsPlaying: Boolean?, actions: SettingsActions): List<SettingLine> = listOfNotNull(
+private fun appLines(opens: Boolean, keepsPlaying: Boolean?, autoUpdate: Boolean, language: AppLanguage, actions: SettingsActions): List<SettingLine> = listOfNotNull(
     line(R.string.soso_settings_update, SosoIcon.UPDATE, R.string.soso_settings_update_title, R.string.soso_settings_update_text, tag = BuildConfig.VERSION_NAME + "  " + MORE) { actions.go(SettingsPage.UPDATE) },
+    if (AutoUpdate.SUPPORTED) line(R.string.soso_settings_auto, SosoIcon.UPDATE, R.string.soso_settings_auto_title, R.string.soso_settings_auto_text, on = autoUpdate, press = actions.autoUpdate) else null,
     line(R.string.soso_settings_opens, SosoIcon.MOON, R.string.soso_settings_opens_title, R.string.soso_settings_opens_text, on = opens, press = actions.opens),
     keepsPlaying?.let { line(R.string.soso_settings_small, SosoIcon.SCREEN, R.string.soso_settings_small_title, R.string.soso_settings_small_text, on = it, press = actions.keepsPlaying) },
+    line(
+        R.string.soso_settings_language, SosoIcon.GLOBE, R.string.soso_settings_language_title, R.string.soso_settings_language_text,
+        tag = stringResource(
+            when (language) {
+                AppLanguage.TELEVISION -> R.string.soso_settings_language_tv
+                AppLanguage.FRENCH -> R.string.soso_settings_language_fr
+                AppLanguage.ENGLISH -> R.string.soso_settings_language_en
+            },
+        ),
+        press = actions.language,
+    ),
 )
 
 @Composable

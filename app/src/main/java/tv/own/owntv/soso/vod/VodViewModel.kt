@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.room.useReaderConnection
+import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -49,6 +50,7 @@ import tv.own.owntv.core.model.MediaType
 import tv.own.owntv.core.repository.activeProfileSources
 import tv.own.owntv.core.settings.SettingsRepository
 import tv.own.owntv.soso.SosoSettings
+import tv.own.owntv.soso.sort.Country
 import tv.own.owntv.soso.sort.Finder
 import tv.own.owntv.soso.sort.Genre
 import tv.own.owntv.soso.sort.Origin
@@ -331,7 +333,7 @@ class VodViewModel(
                     }
                 }
             }
-            Base(table, ids, plan, sizes, plan.origins(sizes, told), c.second)
+            Base(table, ids, plan, sizes, plan.origins(sizes, told, if (Locale.getDefault().language == "fr") Country.FRANCE else Country.UNITED_KINGDOM), c.second)
         }
     }
 

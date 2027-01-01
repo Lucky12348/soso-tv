@@ -1,5 +1,13 @@
 # Versions
 
+## 0.5.0
+
+- Mises à jour : l'appli télécharge les nouvelles versions et les installe seule, quand on la quitte ou que la télé se met en veille. Sur Android 11 et avant, elle demande comme aujourd'hui. À couper dans Réglages, puis L'appli.
+- Abonnement : la date de fin dans Réglages, et un message sur l'accueil 30 jours, 7 jours et 1 jour avant. Jamais pendant une lecture.
+- Matchs : les chaînes françaises d'abord, puis les arabes, puis les autres, avec la langue écrite sur chaque ligne.
+- Matchs : le match choisi passe en gris clair quand on va sur ses chaînes.
+- Langue : l'appli est aussi en anglais. Elle suit la langue de la télé, ou celle choisie dans Réglages.
+
 ## 0.4.0
 
 - Matchs : une nouvelle page avec les prochains matchs, leurs chaînes et un rappel avant le début.

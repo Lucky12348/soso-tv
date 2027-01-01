@@ -49,23 +49,26 @@ internal fun distance(day: LocalDate, today: LocalDate): Distance {
     }
 }
 
-private val DAY = DateTimeFormatter.ofPattern("EEEE", Locale.FRENCH)
-private val MONTH = DateTimeFormatter.ofPattern("MMMM", Locale.FRENCH)
+// The pages are in French or in English.
+private val french get() = Locale.getDefault().language == "fr"
 
-private fun number(day: LocalDate) = if (day.dayOfMonth == 1) "1er" else day.dayOfMonth.toString()
+private fun word(pattern: String, day: LocalDate) = DateTimeFormatter.ofPattern(pattern, Locale.getDefault()).format(day)
 
-internal fun monthName(day: LocalDate): String = MONTH.format(day).replaceFirstChar { it.titlecase(Locale.FRENCH) }
+private fun number(day: LocalDate) = if (french && day.dayOfMonth == 1) "1er" else day.dayOfMonth.toString()
 
-/** "samedi 2 janvier". */
-internal fun longDay(day: LocalDate): String = DAY.format(day) + " " + shortDay(day)
+internal fun monthName(day: LocalDate): String = word("MMMM", day).replaceFirstChar { it.titlecase(Locale.getDefault()) }
 
-/** "2 janvier". */
-internal fun shortDay(day: LocalDate): String = number(day) + " " + MONTH.format(day)
+/** "samedi 2 janvier", "Saturday, January 2". */
+internal fun longDay(day: LocalDate): String = word("EEEE", day) + (if (french) " " else ", ") + shortDay(day)
+
+/** "2 janvier", "January 2". */
+internal fun shortDay(day: LocalDate, year: Boolean = false): String =
+    (if (french) number(day) + " " + word("MMMM", day) else word("MMMM", day) + " " + number(day)) + if (year) (if (french) " " else ", ") + day.year else ""
 
 /** "2 – 3 janvier", or "31 janvier – 2 février". */
 internal fun span(first: LocalDate, last: LocalDate): String = when {
     first == last -> shortDay(first)
-    first.month == last.month -> number(first) + " – " + shortDay(last)
+    first.month == last.month -> if (french) number(first) + " – " + shortDay(last) else shortDay(first) + " – " + number(last)
     else -> shortDay(first) + " – " + shortDay(last)
 }
 
@@ -76,8 +79,8 @@ internal fun weeks(day: LocalDate): List<List<LocalDate?>> {
     return (blank + (0 until first.lengthOfMonth()).map { first.plusDays(it.toLong()) }).chunked(7).map { it + List(7 - it.size) { null } }
 }
 
-/** The name of a national side in French: the service writes them in English. */
-internal fun countryName(name: String): String = countries[plain(name)] ?: name
+/** The name of a national side in the language of the app: the service writes them in English. */
+internal fun countryName(name: String): String = if (french) countries[plain(name)] ?: name else name
 
 private fun plain(name: String) = Normalizer.normalize(name, Normalizer.Form.NFD).filter { it.isLetter() }.lowercase(Locale.ROOT)
 

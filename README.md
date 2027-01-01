@@ -1,5 +1,7 @@
 # soso tv
 
+[English](README.en.md)
+
 Un lecteur de télé pour Google TV et Android TV : tes pays d'abord, une ligne par chaîne, les prochains matchs, et tout se règle depuis ton téléphone.
 
 | Accueil | Films | Téléphone |
