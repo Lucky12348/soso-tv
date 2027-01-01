@@ -39,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.layout.ContentScale
@@ -290,7 +291,12 @@ fun HomeContent(
                 Line(settingsName, 1.45, weight = if (chosen) 600 else 400, color = if (chosen) SosoColors.Ground else SosoColors.Soft)
             }
         },
-        behind = { Crossfade(place.door.scene) { Scene(it) } },
+        behind = {
+            Crossfade(place.door.scene) {
+                // The lamps of the stadium would stand behind the name of the app: they go out at the top.
+                Box(if (it == HomeDoor.MATCHES.scene) Modifier.fillMaxSize().graphicsLayer { scaleX = 1.14f; scaleY = 1.14f; transformOrigin = TransformOrigin(0.5f, 1f) } else Modifier) { Scene(it) }
+            }
+        },
     ) {
         val unit = u(1)
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - opened; translationY = -opened * 14 * unit.toPx() }) {

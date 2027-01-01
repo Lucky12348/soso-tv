@@ -295,13 +295,13 @@
 1	locale	app/src/main/java/tv/own/owntv/soso/matches/MatchDays.kt	Écosse
 2	locale	app/src/main/java/tv/own/owntv/soso/matches/MatchDays.kt	États-Unis
 2	locale	app/src/main/java/tv/own/owntv/soso/matches/MatchDays.kt	–
-2	empty	app/src/main/java/tv/own/owntv/soso/matches/MatchesScreen.kt	\0
+3	empty	app/src/main/java/tv/own/owntv/soso/matches/MatchesScreen.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/soso/matches/MatchesScreen.kt	$title, ${clockText(it.startMs)}
 1	technical	app/src/main/java/tv/own/owntv/soso/matches/MatchesScreen.kt	$words · $count
 1	technical	app/src/main/java/tv/own/owntv/soso/matches/MatchesScreen.kt	${home.score?.text} – ${away.score?.text}
 1	technical	app/src/main/java/tv/own/owntv/soso/matches/MatchesScreen.kt	,
 1	technical	app/src/main/java/tv/own/owntv/soso/matches/MatchesScreen.kt	all
-1	technical	app/src/main/java/tv/own/owntv/soso/matches/MatchesScreen.kt	·
+2	technical	app/src/main/java/tv/own/owntv/soso/matches/MatchesScreen.kt	·
 2	technical	app/src/main/java/tv/own/owntv/soso/matches/MatchesScreen.kt	–
 1	technical	app/src/main/java/tv/own/owntv/soso/matches/MatchesScreen.kt	›
 1	empty	app/src/main/java/tv/own/owntv/soso/matches/MatchesViewModel.kt	\0
@@ -367,6 +367,7 @@
 1	log	app/src/main/java/tv/own/owntv/soso/player/SharpSurface.kt	SosoSharp
 1	technical	app/src/main/java/tv/own/owntv/soso/player/SharpSurface.kt	attribute vec2 corner; uniform mat4 place; uniform vec2 pixel; varying vec2 at; varying vec2 across; varying vec2 down; void main() { gl_Position = vec4(corner, 0.0, 1.0); at = (place * vec4(corner * 0.5 + 0.5, 0.0, 1.0)).xy; across = (place * vec4(pixel.x, 0.0, 0.0, 0.0)).xy; down = (place * vec4(0.0, pixel.y, 0.0, 0.0)).xy; }
 1	log	app/src/main/java/tv/own/owntv/soso/player/SharpSurface.kt	cannot draw: ${it.message}
+1	log	app/src/main/java/tv/own/owntv/soso/player/SharpSurface.kt	clearer picture on
 1	technical	app/src/main/java/tv/own/owntv/soso/player/SharpSurface.kt	corner
 1	technical	app/src/main/java/tv/own/owntv/soso/player/SharpSurface.kt	lost surface
 1	technical	app/src/main/java/tv/own/owntv/soso/player/SharpSurface.kt	no config

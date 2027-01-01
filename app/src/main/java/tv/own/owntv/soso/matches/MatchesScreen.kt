@@ -30,6 +30,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -214,7 +215,7 @@ fun MatchesContent(
             dates -> stringResource(R.string.soso_matches_hint_cups)
             zone == MatchesZone.CARD -> stringResource(R.string.soso_matches_hint_card)
             match == null -> ""
-            canRemind -> stringResource(if (match.key in reminded) R.string.soso_matches_hint_forget else R.string.soso_matches_hint_list)
+            canRemind -> stringResource(if (match.key in reminded) R.string.soso_matches_hint_forget else R.string.soso_matches_hint_list) + if (found.isNullOrEmpty()) "" else "  ·  " + stringResource(R.string.soso_matches_hint_channels)
             else -> stringResource(R.string.soso_matches_hint_live)
         },
         modifier = modifier.pageKeys(keys, said.orEmpty(), ::move, ::press),
@@ -304,7 +305,12 @@ private fun NothingToday(first: Match, today: LocalDate) {
 @Composable
 private fun Matches(matches: List<Match>, at: Int, active: Boolean, today: LocalDate, reminded: Set<String>, one: Boolean, list: Any, onPick: (Int) -> Unit) {
     val state = remember(list) { LazyListState((at - 2).coerceAtLeast(0)) }
-    LaunchedEffect(at, state) { state.follow(at) }
+    LaunchedEffect(at, state, matches) {
+        // A list that grows from the top keeps the lines it showed: wait for it to be laid out, then go back to the chosen one.
+        withFrameNanos { }
+        withFrameNanos { }
+        if (at == 0) state.scrollToItem(0) else state.follow(at)
+    }
     LazyColumn(Modifier.fillMaxSize(), state, userScrollEnabled = false, verticalArrangement = Arrangement.spacedBy(u(0.6))) {
         itemsIndexed(matches, key = { _, m -> m.key }) { i, match ->
             val day = match.day()
@@ -340,8 +346,8 @@ private fun MatchLine(match: Match, chosen: Boolean, reminded: Boolean, one: Boo
         } else {
             Line(titleOf(match), 1.6, Modifier.weight(1f), 500)
         }
-        if (reminded) SosoIconView(SosoIcon.BELL, u(1.7), Modifier.padding(start = u(0.6)), SosoColors.Gold)
-        if (!one) Line(cupOf(match), 1.25, Modifier.padding(start = u(0.6)).width(u(11)), 500, SosoColors.Soft, TextAlign.End)
+        Box(Modifier.width(u(2.3)), contentAlignment = Alignment.CenterEnd) { if (reminded) SosoIconView(SosoIcon.BELL, u(1.7), color = SosoColors.Gold) }
+        if (!one) Line(cupOf(match), 1.25, Modifier.padding(start = u(0.6)).width(u(13.6)), 500, SosoColors.Soft, TextAlign.End)
     }
 }
 

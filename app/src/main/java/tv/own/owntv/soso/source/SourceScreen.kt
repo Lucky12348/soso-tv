@@ -94,7 +94,7 @@ fun SourceContent(profileName: String, source: ExistingSource?, status: SourceSt
             }
             add(FormLine.Field(stringResource(address.first), { fields.server }, empty = source?.server ?: stringResource(address.second)) { fields.server = it.trim() })
             when (type) {
-                SourceType.M3U -> add(FormLine.Field(stringResource(R.string.soso_source_guide), { fields.guide }, empty = source?.guide.orEmpty().ifEmpty { stringResource(R.string.soso_source_guide_example) }) { fields.guide = it.trim() })
+                SourceType.M3U -> add(FormLine.Field(stringResource(R.string.soso_source_guide), { fields.guide }, empty = source?.guide.orEmpty().ifEmpty { stringResource(if (source == null) R.string.soso_source_guide_example else R.string.soso_source_guide_none) }) { fields.guide = it.trim() })
                 SourceType.STALKER -> add(FormLine.Field(stringResource(R.string.soso_source_mac), { fields.mac }, empty = source?.mac.orEmpty().ifEmpty { stringResource(R.string.soso_source_mac_example) }) { fields.mac = it.trim() })
                 else -> {
                     add(FormLine.Field(stringResource(R.string.soso_source_user), { fields.user }, empty = source?.user.orEmpty().ifEmpty { stringResource(R.string.soso_source_user_example) }) { fields.user = it })

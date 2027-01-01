@@ -422,8 +422,8 @@
     <string name="soso_matches_hint_tabs">Gauche et droite pour changer  ·  Bas pour la liste</string>
     <string name="soso_matches_hint_cups">OK pour voir les matchs de la compétition  ·  Retour</string>
     <string name="soso_matches_hint_card">OK pour choisir  ·  Gauche pour la liste</string>
-    <string name="soso_matches_hint_list">Haut et bas pour choisir  ·  OK pour être prévenu  ·  Droite pour les chaînes</string>
-    <string name="soso_matches_hint_forget">OK pour ne plus être prévenu  ·  Droite pour les chaînes</string>
+    <string name="soso_matches_hint_list">Haut et bas pour choisir  ·  OK pour être prévenu</string>
+    <string name="soso_matches_hint_forget">OK pour ne plus être prévenu</string>
     <string name="soso_matches_hint_live">OK pour regarder  ·  Droite pour les chaînes</string>
     <string name="soso_matches_none_followed">Tu ne suis aucune compétition. Choisis celles qui te plaisent dans Réglages, puis Matchs.</string>
     <string name="soso_matches_failed">Je n\'arrive pas à lire le calendrier des matchs. Vérifie la connexion, puis reviens sur cette page.</string>
@@ -531,4 +531,6 @@
     <string name="soso_settings_sharp">Image plus nette</string>
     <string name="soso_settings_sharp_title">Des contours plus clairs</string>
     <string name="soso_settings_sharp_text">Utile pour les chaînes et les films en HD ou moins. L\'image en 4K et en HDR n\'est pas touchée. Si la télé n\'est pas assez rapide, soso tv l\'arrête toute seule.</string>
+    <string name="soso_matches_hint_channels">Droite pour les chaînes</string>
+    <string name="soso_source_guide_none">Aucun pour l\'instant</string>
 </resources>

@@ -48,6 +48,7 @@ class SharpSurface(private val output: Surface, width: Int, height: Int, private
     private var videoHigh = 1080
     private var waiting = 0
     private var stopped = false
+    private var begun = false
     private val pace = Pace()
 
     init {
@@ -148,6 +149,7 @@ class SharpSurface(private val output: Surface, width: Int, height: Int, private
             // The moment the player meant this picture for.
             EGLExt.eglPresentationTimeANDROID(display, target, texture.timestamp)
             check(EGL14.eglSwapBuffers(display, target)) { "lost surface" }
+            if (!begun) { begun = true; Log.i(TAG, "clearer picture on") }
             if (pace.tooSlow(System.currentTimeMillis(), late)) {
                 Log.i(TAG, "not fast enough here")
                 giveUp()
