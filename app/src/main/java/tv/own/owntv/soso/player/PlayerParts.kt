@@ -61,8 +61,8 @@ import tv.own.owntv.soso.ui.rememberNow
 import tv.own.owntv.soso.ui.sosoText
 import tv.own.owntv.soso.ui.u
 
-/** A line of a menu. [on] is null for what is done rather than chosen. [header] is written above it, [tag] at its end. [side] is what left (-1) and right (1) do on it. */
-class MenuLine(val name: String, val on: Boolean?, val header: String? = null, val tag: String? = null, val side: ((Int) -> Unit)? = null, val run: () -> Unit)
+/** A line of a menu. [on] is null for what is done rather than chosen. [long] is a sentence, which may take two lines. [header] is written above it, [tag] at its end. [side] is what left (-1) and right (1) do on it. */
+class MenuLine(val name: String, val on: Boolean?, val header: String? = null, val tag: String? = null, val side: ((Int) -> Unit)? = null, val long: Boolean = false, val run: () -> Unit)
 
 /** What the bar tells about what plays. [part] is how far it is, null when unknown. */
 class BarText(
@@ -147,13 +147,13 @@ fun PlayerMenu(title: String, lines: List<MenuLine>, at: Int, modifier: Modifier
             itemsIndexed(lines) { i, line ->
                 Column {
                     line.header?.let { Line(it, 1.35, Modifier.padding(start = u(0.8), top = u(if (i == 0) 0.0 else 1.4), bottom = u(0.5)), 600, SosoColors.Gold) }
-                    SheetLine(i == at, height = 4.0, onTap = line.run) {
+                    SheetLine(i == at, height = if (line.long) 5.8 else 4.0, onTap = line.run) {
                         line.on?.let { on ->
                             Box(Modifier.size(u(1.6)).border(u(0.18), if (on) SosoColors.Gold else SosoColors.Faint, CircleShape), contentAlignment = Alignment.Center) {
                                 if (on) Box(Modifier.size(u(0.8)).background(SosoColors.Gold, CircleShape))
                             }
                         }
-                        Line(line.name, 1.6, Modifier.weight(1f), 500)
+                        Text(line.name, Modifier.weight(1f), Color.White, style = sosoText(1.6, 500, line = 1.3), maxLines = if (line.long) 2 else 1, overflow = TextOverflow.Ellipsis)
                         line.tag?.let { Line(it, 1.25, Modifier.padding(start = u(1)), 400, SosoColors.Soft) }
                     }
                 }

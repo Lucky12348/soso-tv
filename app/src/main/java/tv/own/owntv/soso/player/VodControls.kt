@@ -262,7 +262,7 @@ private fun subtitleLines(engine: PlaybackEngine, search: SubtitleSearch?, episo
         val inPicture = episode?.takeIf { it.subtitled }?.languages?.firstOrNull()?.let { languageName(it) }
         inPicture?.let { add(MenuLine(stringResource(R.string.soso_subtitles_in_picture, it), null, stringResource(R.string.soso_player_subtitles)) {}) }
         var first = true
-        if (search !is SubtitleSearch.Found) wordsOf(search)?.let { add(MenuLine(it, null, online) {}); first = false }
+        if (search !is SubtitleSearch.Found) wordsOf(search)?.let { add(MenuLine(it, null, online, long = true) {}); first = false }
         val there = engine.texts().filter { EpisodeSubtitles.isOnline(it) }.mapNotNull { EpisodeSubtitles.languageOf(it) }
         if (search != SubtitleSearch.Looking) EpisodeSubtitles.LANGUAGES.filter { it !in there && it !in episode?.languages.orEmpty() }.forEach { language ->
             add(MenuLine(stringResource(R.string.soso_subtitles_seek, languageName(language).orEmpty()), null, online.takeIf { first }) { seek(language) })
