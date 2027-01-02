@@ -194,11 +194,17 @@ def source_and_direct():
     time.sleep(3)
     press("DOWN", wait=3)
     shot("chaine-avant")
+    # Which one it is depends on how many of the fast keys the television took.
+    chosen = lambda: page().split(" | Ensuite")[0].split(" | ")[-5:]
+    before = chosen()
     adb("shell", "input", "keyevent", "DPAD_CENTER", "DPAD_DOWN", "DPAD_DOWN", "DPAD_DOWN")
     shot("chaine-vite", 9)
     press("BACK")
     wait_for("Page 1 sur 2", "retour à la liste après OK puis bas", 20)
-    if "France 3 | " not in page().split("Ensuite")[0][-160:]:
+    after = chosen()
+    print("chaîne avant et après :", before, after, flush=True)
+    named = {name for name in before if name.startswith(("France", "TF1", "Canal"))}
+    if named and not named & set(after):
         failed.append("la chaîne choisie a changé")
     shot("chaine-vite-retour")
     press("CENTER")
