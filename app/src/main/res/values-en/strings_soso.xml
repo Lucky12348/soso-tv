@@ -635,4 +635,14 @@
     <string name="soso_settings_freeze_lasted">The app did not answer for %1$s s. It was doing this:</string>
     <string name="soso_settings_freeze_closed">The app was closed after at least %1$s s without an answer. It was doing this:</string>
     <string name="soso_settings_freeze_text">A photo of this page is enough to find the cause. Nothing is sent.</string>
+    <string name="soso_vod_join">Gather with…</string>
+    <string name="soso_vod_join_title">Gather “%1$s” with…</string>
+    <string name="soso_vod_join_start">Find the other listing of this series, such as its Arabic or Turkish title, then press OK on it. Both will be under Other versions.</string>
+    <string name="soso_vod_separate">No longer gather</string>
+    <string name="soso_subtitles_waiting">The search begins with the picture</string>
+    <string name="soso_subtitles_heard">The sound is already in your language</string>
+    <string name="soso_subtitles_dubbed">Dubbed version: no subtitles that fit</string>
+    <string name="soso_subtitles_in_picture">%1$s, already in the picture</string>
+    <string name="soso_subtitles_seek">Look online: %1$s</string>
+    <string name="soso_subtitles_status_dubbed">not for this dubbed version</string>
 </resources>

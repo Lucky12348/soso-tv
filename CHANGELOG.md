@@ -1,5 +1,14 @@
 # Versions
 
+## 0.7.1
+
+- Séries : sur la fiche, la ligne des sous-titres ne passe plus sous les boutons.
+- Séries : dans une fenêtre de choix, la télécommande ne déplace plus la page derrière.
+- Séries : Réunir avec… relie deux fiches de la même série, par exemple son titre turc et son titre arabe. On passe de l'une à l'autre avec Autres versions.
+- Lecteur : le menu Audio et sous-titres d'un épisode dit toujours où en est la recherche, et permet de chercher en français, en arabe ou en anglais.
+- Matchs : après une chaîne ouverte depuis un match, Direct s'ouvre là où tu l'avais laissé.
+- Le guide ne peut plus être lu avec une notification, même par une tâche restée d'une ancienne version.
+
 ## 0.7.0
 
 - Séries : les sous-titres s'affichent tout seuls, en français d'abord, puis en arabe. Quand l'épisode n'en a pas, l'appli les cherche sur SubDL. Il faut une clé gratuite, à ajouter dans Réglages, Image et son, ou avec le téléphone. Seuls le nom de la série et le numéro de l'épisode sont envoyés.

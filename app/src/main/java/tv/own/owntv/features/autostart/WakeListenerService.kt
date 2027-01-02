@@ -91,6 +91,7 @@ class WakeListenerService : Service() {
             .setContentText(localized.getString(AppR.string.soso_wake_text))
             .setOngoing(true)
             .setSilent(true)
+            .setOnlyAlertOnce(true)
             .setPriority(NotificationCompat.PRIORITY_MIN)
             .build()
     }

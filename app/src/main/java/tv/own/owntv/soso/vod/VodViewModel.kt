@@ -50,6 +50,7 @@ import tv.own.owntv.core.launcher.LauncherIntegrationRepository
 import tv.own.owntv.core.model.MediaType
 import tv.own.owntv.core.repository.activeProfileSources
 import tv.own.owntv.core.settings.SettingsRepository
+import tv.own.owntv.soso.Listing
 import tv.own.owntv.soso.SosoSettings
 import tv.own.owntv.soso.sort.Country
 import tv.own.owntv.soso.sort.Finder
@@ -286,7 +287,8 @@ class VodViewModel(
                     if (VodSorter.parse(item.name).title.titleKey() in keys && seen.add(item.id)) sorter.add(item)
                 }
             }
-            sorter.groups().filter { it.named != group.named }.filter { other -> group.year.let { a -> other.year.let { b -> a == null || b == null || a - b in -2..2 } } }
+            val byHand = joinedTo(base, group)
+            byHand + sorter.groups().filter { it.named != group.named && byHand.none { o -> o.named == it.named } }.filter { other -> group.year.let { a -> other.year.let { b -> a == null || b == null || a - b in -2..2 } } }
         }
 
         /** The listings that hold the other seasons of [group], from any country: a list read for one country has only its own. */
@@ -322,6 +324,42 @@ class VodViewModel(
         }
 
         fun close() { _opened.value = null }
+
+        private val _joining = MutableStateFlow<Opened?>(null)
+
+        /** The title that another one is being looked for to go with. */
+        val joining: StateFlow<Opened?> = _joining.asStateFlow()
+
+        private var before: VodView = VodView.Rows
+
+        /** Opens the search, to choose what [page] is to be gathered with. */
+        fun startJoining(page: Opened) {
+            before = place.view
+            place.search.type("")
+            place.search.inResults = false
+            place.view = VodView.Search
+            _joining.value = page
+            _opened.value = null
+        }
+
+        /** Back to the page, with [other] gathered to it. Null when nothing was chosen. */
+        fun endJoining(other: VodGroup?) {
+            val page = _joining.value ?: return
+            if (other != null) soso.setTogether(soso.together.value.joined(Listing.of(page.group), Listing.of(other)))
+            _joining.value = null
+            place.search.type("")
+            place.search.inResults = false
+            place.view = before
+            show(page)
+        }
+
+        fun isJoined(group: VodGroup) = soso.together.value.with(Listing.of(group)).isNotEmpty()
+
+        fun separate(group: VodGroup) = soso.setTogether(soso.together.value.without(Listing.of(group)))
+
+        /** What was gathered by hand with [group]. */
+        private suspend fun joinedTo(base: Base, group: VodGroup): List<VodGroup> =
+            soso.together.value.with(Listing.of(group)).mapNotNull { one -> named(base, one.title, null).firstOrNull { Listing.of(it).same(one) } }
 
         internal fun openOutside(id: Long, name: String, poster: String?) = show(Opened(state.value.library?.groupOf(id) ?: single(id, name, poster)))
 

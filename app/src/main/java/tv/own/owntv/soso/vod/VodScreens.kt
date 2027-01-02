@@ -5,6 +5,7 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -74,20 +75,21 @@ private fun SideList(
     val started by side.started.collectAsStateWithLifecycle()
     val without by side.choices.without.collectAsStateWithLifecycle()
     val byName by side.choices.byName.collectAsStateWithLifecycle()
+    val joining by side.joining.collectAsStateWithLifecycle()
     val kept = rememberUpdatedState(favorites)
     val mine by remember(side) { side.titlesOf(snapshotFlow { kept.value.sortedDescending() }) }.collectAsStateWithLifecycle(emptyList())
     // A letter typed during the search starts it again.
     val found by remember(side) { side.search(side.place.search.query.debounce { if (it.isEmpty()) 0L else 200L }) }.collectAsStateWithLifecycle(null)
     VodList(
-        profileName, VodLists(title, face, waiting, state, mine, started, resume, found, without, byName), side.place,
+        profileName, VodLists(title, face, waiting, state, mine, started, resume, found, without, byName, joining?.group?.title), side.place,
         VodListActions(
-            open = side::open, play = play,
+            open = { group -> if (joining != null) side.endJoining(group) else side.open(group) }, play = play,
             isMine = { group -> group.all.any { it.id in favorites } },
             toggleMine = { group ->
                 val marked = group.all.filter { it.id in favorites }.ifEmpty { listOf(group.versions.first()) }
                 scope.launch { marked.forEach { toggle(it.id) } }
             },
-            forget = side::forget, origin = side.choices::choose, leave = onLeave,
+            forget = side::forget, origin = side.choices::choose, leave = onLeave, stopJoining = { side.endJoining(null) },
         ),
         modifier,
     )
@@ -230,7 +232,9 @@ fun SeriesListScreen(
     val nextUp by seriesVm.nextUpEpisodeId.collectAsStateWithLifecycle()
     var others by remember(page) { mutableStateOf(emptyList<VodGroup>()) }
     var dates by remember(page) { mutableStateOf<Broadcast?>(null) }
-    LaunchedEffect(page) {
+    // Changed when a listing gathered by hand is let go.
+    var gathered by remember(page) { mutableIntStateOf(0) }
+    LaunchedEffect(page, gathered) {
         others = side.relatives(page.group)
         dates = broadcasts.of((listOf(page.group) + others).map { it.title }.distinctBy { it.titleKey() }, page.group.year, page.group.languages)
         dates?.let { others = (others + side.relatives(page.group, it.names)).distinctBy { o -> o.key } }
@@ -274,10 +278,11 @@ fun SeriesListScreen(
     LaunchedEffect(picked.id, next?.id, order, chosenSubtitles, hasKey) {
         val first = next ?: return@LaunchedEffect
         if (order == null) return@LaunchedEffect
-        val episode = SpokenEpisode(picked.name.title, first.seasonNumber, first.episodeNumber, picked.name.languages, picked.name.subtitled, picked.name.year ?: show?.year)
+        val episode = SpokenEpisode(picked.name.title, first.seasonNumber, first.episodeNumber, picked.name.languages, picked.name.subtitled, picked.name.year ?: show?.year, picked.name.dubbed)
         val wanted = subtitles.wantedFor(episode)
         online = when {
             wanted.isEmpty() -> OnlineState.Needless
+            episode.cutAnew -> OnlineState.CutAnew
             !hasKey -> OnlineState.NoKey
             else -> try { OnlineState.Answer(subtitles.look(episode, wanted).firstOrNull()?.language) } catch (_: IOException) { OnlineState.Unknown } catch (_: JSONException) { OnlineState.Unknown }
         }
@@ -301,7 +306,10 @@ fun SeriesListScreen(
                 }
             },
         )
-        if (voices.size > 1) add(PageButton(Buttons.VERSION, stringResource(R.string.soso_vod_others, voices.size - 1)) { choosing = true })
+        add(
+            if (voices.size > 1) PageButton(Buttons.VERSION, stringResource(R.string.soso_vod_others, voices.size - 1)) { choosing = true }
+            else PageButton(Buttons.VERSION, stringResource(R.string.soso_vod_join)) { side.startJoining(page) },
+        )
         add(PageButton(Buttons.SUBTITLES, stringResource(R.string.soso_player_subtitles)) { choosingSubtitles = true })
     }
     val missing = outlook.missing.filter { it.season == season }
@@ -363,7 +371,7 @@ fun SeriesListScreen(
             credit = stringResource(R.string.soso_vod_dates_from).takeIf { dates != null },
             choice = if (choosingSubtitles) {
                 val usual = stringResource(R.string.soso_subtitles_usual, orderName(order.orEmpty()))
-                val offered = listOf<Pair<String, String?>>(usual to null) + SUBTITLE_LANGUAGES.map { languageName(it).orEmpty() to it } + (stringResource(R.string.soso_player_subtitles_none) to EpisodeSubtitles.NONE)
+                val offered = listOf<Pair<String, String?>>(usual to null) + EpisodeSubtitles.LANGUAGES.map { languageName(it).orEmpty() to it } + (stringResource(R.string.soso_player_subtitles_none) to EpisodeSubtitles.NONE)
                 PageChoice(
                     stringResource(R.string.soso_subtitles_of_series),
                     offered.map { (name, choice) -> name to { subtitles.choose(picked.name.title, choice) } },
@@ -371,7 +379,9 @@ fun SeriesListScreen(
                 )
             } else if (!choosing) null else PageChoice(
                 stringResource(R.string.soso_vod_others_title),
-                voices.map { (name, version, other) -> name to { vm.askedFor += (other ?: group).key; if (other != null) side.open(other) else vm.chooseVersion(group.key, version.id) } },
+                voices.map { (name, version, other) -> name to { vm.askedFor += (other ?: group).key; if (other != null) side.open(other) else vm.chooseVersion(group.key, version.id) } } +
+                    (stringResource(R.string.soso_vod_join) to { side.startJoining(page) }) +
+                    listOfNotNull((stringResource(R.string.soso_vod_separate) to { side.separate(page.group); gathered += 1 }).takeIf { side.isJoined(page.group) }),
                 current = 0, close = { choosing = false },
             ),
             nextEpisode = next?.id,
@@ -390,10 +400,11 @@ private sealed interface OnlineState {
     /** The sound, or the picture, is already in a language that is wanted. */
     data object Needless : OnlineState
     data object NoKey : OnlineState
+
+    /** A dubbed version, whose episodes are not those of the subtitles. */
+    data object CutAnew : OnlineState
     data class Answer(val language: String?) : OnlineState
 }
-
-private val SUBTITLE_LANGUAGES = listOf("fr", "ar", "en")
 
 @Composable
 private fun subtitleStatus(version: VodVersion, chosen: String?, online: OnlineState): StatusLine? {
@@ -403,6 +414,7 @@ private fun subtitleStatus(version: VodVersion, chosen: String?, online: OnlineS
         online is OnlineState.Answer && online.language != null -> stringResource(R.string.soso_subtitles_status_online, languageName(online.language).orEmpty())
         inPicture != null -> stringResource(R.string.soso_subtitles_status_picture, inPicture)
         online is OnlineState.Answer -> stringResource(R.string.soso_subtitles_status_none)
+        online == OnlineState.CutAnew -> stringResource(R.string.soso_subtitles_status_dubbed)
         online == OnlineState.NoKey -> stringResource(R.string.soso_subtitles_status_key)
         else -> return null
     }

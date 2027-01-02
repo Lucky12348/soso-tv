@@ -163,6 +163,16 @@ class SosoSettings(context: Context) {
         _subtitles.value = if (choice == null) _subtitles.value - name else _subtitles.value + (name to choice)
     }
 
+    private val _together = MutableStateFlow(Together.read(prefs.getString("together", null)))
+
+    /** The listings that were said by hand to be one series. */
+    val together: StateFlow<Together> = _together.asStateFlow()
+
+    fun setTogether(now: Together) {
+        prefs.edit { putString("together", now.write()) }
+        _together.value = now
+    }
+
     private val _subtitleKey = MutableStateFlow(prefs.getString("subdl_key", null).orEmpty())
 
     /** What SubDL knows its user by. Empty until one is typed. */

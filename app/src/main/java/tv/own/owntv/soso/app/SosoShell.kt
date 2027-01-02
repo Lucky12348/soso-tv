@@ -137,7 +137,8 @@ fun SosoShell(
         app.screen = page
         show(OnPlayer.CHANNEL)
         scope.launch {
-            val around = directVm.reveal(wanted.id)
+            // A match is watched from its own page: Direct is not to open on its channel the next time.
+            val around = directVm.reveal(wanted.id, move = page == Screen.DIRECT)
             if (around.isEmpty() || app.player != OnPlayer.CHANNEL || liveVm.previewChannel.value?.id != wanted.id) return@launch
             app.channels = around
             liveVm.zapWithin(around.map { g -> g.versions.firstOrNull { it.item.id == wanted.id }?.item ?: g.pick(directVm.versions.value).item })

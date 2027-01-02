@@ -48,6 +48,7 @@ import tv.own.owntv.R
 import tv.own.owntv.player.PlaybackEngine
 import tv.own.owntv.player.TrackOption
 import tv.own.owntv.soso.subtitles.EpisodeSubtitles
+import tv.own.owntv.soso.subtitles.texts
 import tv.own.owntv.soso.ui.BarPill
 import tv.own.owntv.soso.ui.Line
 import tv.own.owntv.soso.ui.PillButton
@@ -215,8 +216,7 @@ fun CornerCard(title: String?, text: String?, pills: List<BarPill>, pill: Int, m
 @Composable
 fun trackLines(engine: PlaybackEngine, onDone: () -> Unit, onSubtitles: (none: Boolean) -> Unit = {}): List<MenuLine> {
     val audio = engine.audioTracks()
-    // The engine adds a track for captions hidden in the picture, whether there are any or not.
-    val texts = engine.textTracks().filterNot { it.codec.orEmpty().contains("608") }
+    val texts = engine.texts()
     val sound = stringResource(R.string.soso_player_sound)
     val subtitles = stringResource(R.string.soso_player_subtitles)
     val none = stringResource(R.string.soso_player_subtitles_none)

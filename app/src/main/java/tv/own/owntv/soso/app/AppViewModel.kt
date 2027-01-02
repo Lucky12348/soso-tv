@@ -49,7 +49,7 @@ class AppViewModel(
     private val autoRefresh: AutoRefresh,
     private val launcher: LauncherIntegrationRepository,
     sourceDao: SourceDao,
-    upkeep: Upkeep,
+    private val upkeep: Upkeep,
     connectivity: ConnectivityObserver,
     soso: SosoSettings,
 ) : ViewModel() {
@@ -121,7 +121,7 @@ class AppViewModel(
     }
 
     fun refreshLists(atStart: Boolean) {
-        viewModelScope.launch { autoRefresh.check(atStart) }
+        viewModelScope.launch { runCatching { upkeep.quiet() }; autoRefresh.check(atStart) }
     }
 
     /** What a card on the home page of the television opens. */

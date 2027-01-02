@@ -46,6 +46,13 @@ class Upkeep(
         if (changed) keeper.look(entry.id)
     }
 
+    /** No guide is left to the jobs of the core library, whichever version of the app added it: each shows a notification while it runs. */
+    suspend fun quiet() {
+        val asked = settings.epgAutoRefresh.first().filterValues { it.mode != EpgAutoRefresh.OFF }.keys
+        asked.forEach { settings.setEpgAutoRefresh(it, EpgRefresh(EpgAutoRefresh.OFF)) }
+        (asked + guides.getAll().map { it.id }).forEach(guideSync::cancelSync)
+    }
+
     suspend fun forget(source: Long) {
         val mine = guides.getAll().firstOrNull { it.name == nameOf(source) } ?: return
         guideSync.cancelSync(mine.id)

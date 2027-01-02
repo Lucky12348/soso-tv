@@ -109,6 +109,8 @@ class VodLists(
     val found: List<VodGroup>?,
     val without: Set<Genre> = emptySet(),
     val byName: Boolean = false,
+    /** The title that another one is being looked for to go with. */
+    val joining: String? = null,
 )
 
 class VodListActions(
@@ -119,6 +121,7 @@ class VodListActions(
     val forget: (VodGroup) -> Unit,
     val origin: (Origin) -> Unit,
     val leave: () -> Unit,
+    val stopJoining: () -> Unit = {},
 )
 
 private object Bar {
@@ -375,7 +378,7 @@ private fun TitleSearchPage(profileName: String, lists: VodLists, place: VodPlac
     val found = lists.found.orEmpty()
     val inResults = search.inResults && found.isNotEmpty()
     val item = search.item.coerceIn(0, (found.size - 1).coerceAtLeast(0))
-    fun close() { search.inResults = false; place.view = place.from }
+    fun close() { if (lists.joining != null) actions.stopJoining() else { search.inResults = false; place.view = place.from } }
     fun move(key: Key) {
         if (!inResults) {
             if (!search.keyboard.move(key) && key == Key.DirectionRight) search.inResults = found.isNotEmpty()
@@ -390,7 +393,7 @@ private fun TitleSearchPage(profileName: String, lists: VodLists, place: VodPlac
     val keys = rememberPageKeys()
     val title = stringResource(R.string.soso_vod_search)
     SosoScreen(
-        stringResource(lists.title) + "  ›  " + title, profileName,
+        stringResource(lists.title) + "  ›  " + (lists.joining?.let { stringResource(R.string.soso_vod_join_title, it) } ?: title), profileName,
         stringResource(if (inResults) R.string.soso_search_hint_results else R.string.soso_search_hint_keyboard),
         modifier.pageKeys(keys, if (inResults) found[item].title else capName(search.keyboard.cap), ::move, { if (inResults) actions.open(found[item]) else press(search.keyboard.cap) }) { e ->
             typed(e, search.query.value)?.also(search::type) != null
@@ -410,7 +413,7 @@ private fun TitleSearchPage(profileName: String, lists: VodLists, place: VodPlac
         val frame = Modifier.offset(x = u(33), y = u(7.4)).width(u(63)).height(u(45.8))
         if (found.isEmpty()) {
             val text = when {
-                query.isBlank() -> R.string.soso_vod_search_start
+                query.isBlank() -> if (lists.joining != null) R.string.soso_vod_join_start else R.string.soso_vod_search_start
                 lists.found == null -> R.string.soso_search_looking
                 else -> R.string.soso_search_nothing
             }

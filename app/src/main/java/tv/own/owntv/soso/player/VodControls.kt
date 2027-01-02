@@ -34,7 +34,9 @@ import tv.own.owntv.player.SkipAction
 import tv.own.owntv.player.SkipSegmentController
 import tv.own.owntv.player.ZoomMode
 import tv.own.owntv.soso.subtitles.EpisodeSubtitles
+import tv.own.owntv.soso.subtitles.SpokenEpisode
 import tv.own.owntv.soso.subtitles.SubtitleSearch
+import tv.own.owntv.soso.subtitles.texts
 import tv.own.owntv.soso.ui.BarPill
 import tv.own.owntv.soso.ui.Line
 import tv.own.owntv.soso.ui.SosoColors
@@ -102,9 +104,13 @@ fun VodControls(engine: PlaybackEngine, onExit: () -> Unit, modifier: Modifier =
     val ofSeries = meta.episodeNumber != null
     LaunchedEffect(engine) { subtitles.follow(engine) }
     val search by subtitles.search.collectAsStateWithLifecycle()
+    val episode by subtitles.playing.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val tracks = if (up != Up.TRACKS) emptyList() else
-        trackLines(engine, ::close) { none -> if (ofSeries) subtitles.refuse(none) } + subtitleLines(engine, search.takeIf { ofSeries }) { scope.launch { subtitles.another(engine) } }
+        trackLines(engine, ::close) { none -> if (ofSeries) subtitles.refuse(none) } + subtitleLines(
+            engine, search.takeIf { ofSeries }, episode.takeIf { ofSeries },
+            seek = { language -> scope.launch { subtitles.seek(engine, language) } },
+        ) { scope.launch { subtitles.another(engine) } }
     // A file that is added makes the menu longer: the remote stays on the same line.
     var lineName by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(tracks.size) { tracks.indexOfFirst { it.name == lineName }.takeIf { it >= 0 }?.let { at = it } }
@@ -238,19 +244,29 @@ private const val SHIFT_MS = 500
 
 /** What can be done with the subtitles on screen, or why there are none. */
 @Composable
-private fun subtitleLines(engine: PlaybackEngine, search: SubtitleSearch?, another: () -> Unit): List<MenuLine> {
+private fun subtitleLines(engine: PlaybackEngine, search: SubtitleSearch?, episode: SpokenEpisode?, seek: (String) -> Unit, another: () -> Unit): List<MenuLine> {
     val late by engine.subDelayMs.collectAsStateWithLifecycle()
     val header = stringResource(R.string.soso_subtitles_adjust)
     return buildList {
-        if (engine.subtitleTimingAvailable() && engine.textTracks().any { it.selected }) {
+        if (engine.subtitleTimingAvailable() && engine.texts().any { it.selected }) {
             add(
                 MenuLine(stringResource(R.string.soso_subtitles_shift), null, header, "‹  " + stringResource(R.string.soso_seconds, String.format(Locale.getDefault(), "%+.1f", late / 1000f).takeIf { late != 0 } ?: "0") + "  ›", side = { engine.adjustSubtitleDelay(it * SHIFT_MS) }) { engine.resetSubtitleDelay() },
             )
         }
-        when (search) {
-            is SubtitleSearch.Found -> if (search.of > 1) add(MenuLine(stringResource(R.string.soso_subtitles_another), null, header.takeIf { isEmpty() }, stringResource(R.string.soso_subtitles_count, search.at, search.of), run = another))
-            null, SubtitleSearch.Nothing -> Unit
-            else -> wordsOf(search)?.let { add(MenuLine(it, null, stringResource(R.string.soso_subtitles_online_title)) {}) }
+        if (search is SubtitleSearch.Found && search.of > 1) {
+            add(MenuLine(stringResource(R.string.soso_subtitles_another), null, header.takeIf { isEmpty() }, stringResource(R.string.soso_subtitles_count, search.at, search.of), run = another))
+        }
+        if (search == null) return@buildList
+        val online = stringResource(R.string.soso_subtitles_online_title)
+        // Always said, so that an empty menu never leaves one wondering.
+        val inPicture = episode?.takeIf { it.subtitled }?.languages?.firstOrNull()?.let { languageName(it) }
+        inPicture?.let { add(MenuLine(stringResource(R.string.soso_subtitles_in_picture, it), null, stringResource(R.string.soso_player_subtitles)) {}) }
+        var first = true
+        if (search !is SubtitleSearch.Found) wordsOf(search)?.let { add(MenuLine(it, null, online) {}); first = false }
+        val there = engine.texts().filter { EpisodeSubtitles.isOnline(it) }.mapNotNull { EpisodeSubtitles.languageOf(it) }
+        if (search != SubtitleSearch.Looking) EpisodeSubtitles.LANGUAGES.filter { it !in there && it !in episode?.languages.orEmpty() }.forEach { language ->
+            add(MenuLine(stringResource(R.string.soso_subtitles_seek, languageName(language).orEmpty()), null, online.takeIf { first }) { seek(language) })
+            first = false
         }
     }
 }
@@ -258,6 +274,9 @@ private fun subtitleLines(engine: PlaybackEngine, search: SubtitleSearch?, anoth
 @Composable
 private fun wordsOf(search: SubtitleSearch): String? = when (search) {
     SubtitleSearch.Nothing -> null
+    SubtitleSearch.Waiting -> stringResource(R.string.soso_subtitles_waiting)
+    SubtitleSearch.Heard -> stringResource(R.string.soso_subtitles_heard)
+    SubtitleSearch.CutAnew -> stringResource(R.string.soso_subtitles_dubbed)
     SubtitleSearch.Looking -> stringResource(R.string.soso_subtitles_looking)
     is SubtitleSearch.Found -> stringResource(R.string.soso_subtitles_found, languageName(search.language).orEmpty())
     is SubtitleSearch.NotFound -> stringResource(R.string.soso_subtitles_not_found, search.languages.mapNotNull { languageName(it) }.joinToString(", "))

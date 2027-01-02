@@ -27,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -40,6 +41,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -59,6 +61,7 @@ import tv.own.owntv.soso.ui.SosoIconView
 import tv.own.owntv.soso.ui.SosoScreen
 import tv.own.owntv.soso.ui.requestFocusRetrying
 import tv.own.owntv.soso.ui.sosoText
+import tv.own.owntv.soso.ui.tap
 import tv.own.owntv.soso.ui.u
 
 /** A button of the page. [id] stays the same when [name] changes, so that the focus stays too. */
@@ -120,7 +123,10 @@ fun VodPage(content: PageContent, profileName: String, place: VodPlace, onBack: 
 
     // Coming back to the episodes waits for them: they are read again after the player.
     var toEpisodes by remember { mutableStateOf(place.inEpisodes) }
-    LaunchedEffect(episodes.isNotEmpty()) {
+    val asking = content.choice != null
+    LaunchedEffect(episodes.isNotEmpty(), asking) {
+        // The question takes the keys, and the focus waits behind it.
+        if (asking) return@LaunchedEffect
         if (toEpisodes && episodes.isNotEmpty()) {
             toEpisodes = false
             row.scrollToItem(start)
@@ -140,17 +146,16 @@ fun VodPage(content: PageContent, profileName: String, place: VodPlace, onBack: 
         if (row.layoutInfo.visibleItemsInfo.none { it.index == start }) row.scrollToItem(start)
         requestFocusRetrying(episodeFocus)
     }
-    var asked by remember { mutableStateOf(false) }
-    LaunchedEffect(content.choice != null) {
-        if (content.choice != null) asked = true else if (asked) { asked = false; requestFocusRetrying(buttonFocus) }
-    }
+    val choosing = remember { ChoiceKeys() }
+    val choice = content.choice
+    LaunchedEffect(asking) { if (choice != null) choosing.start(choice) }
     BackHandler { if (place.inEpisodes || inSeasons) buttonFocus.requestFocus() else onBack() }
 
     SosoScreen(
         title = content.section,
         profile = profileName,
         hint = stringResource(if (place.inEpisodes) R.string.soso_vod_hint_episodes else if (inSeasons) R.string.soso_vod_hint_seasons else if (series) R.string.soso_vod_hint_series else R.string.soso_vod_hint_film),
-        modifier = modifier,
+        modifier = modifier.onPreviewKeyEvent { e -> choice != null && choosing.take(e, choice) },
         hintAtStart = true,
         behind = { Behind(content) },
     ) {
@@ -158,10 +163,10 @@ fun VodPage(content: PageContent, profileName: String, place: VodPlace, onBack: 
             Text(content.title, color = Color.White, style = sosoText(if (content.title.length > 24) 3.4 else 4.4, 700, 1.1), maxLines = 2, overflow = TextOverflow.Ellipsis)
             Line(content.facts, 1.6, Modifier.padding(top = u(if (series) 0.7 else 1.1)), color = SosoColors.Soft)
             content.summary?.let {
-                Text(it, Modifier.padding(top = u(if (series) 0.7 else 1.1)), color = Color.White, style = sosoText(1.55, 300, 1.45), maxLines = if (!series) 6 else if (content.title.length > 24) 1 else 2, overflow = TextOverflow.Ellipsis)
+                Text(it, Modifier.padding(top = u(if (series) 0.7 else 1.1)), color = Color.White, style = sosoText(1.55, 300, 1.45), maxLines = if (!series) 6 else if (content.title.length > 24 || content.status.size > 3) 1 else 2, overflow = TextOverflow.Ellipsis)
             }
         }
-        if (content.status.isNotEmpty()) Status(content.status, content.credit, Modifier.offset(x = u(4), y = u(21.4)))
+        if (content.status.isNotEmpty()) Status(content.status, content.credit, Modifier.offset(x = u(4), y = u(STATUS_END - statusHeight(content.status.size))))
         Row(
             Modifier.offset(x = u(4), y = u(if (series) 29.6 else 41.0)).onFocusChanged { if (it.hasFocus) place.inEpisodes = false }
                 .onPreviewKeyEvent { e ->
@@ -227,16 +232,23 @@ fun VodPage(content: PageContent, profileName: String, place: VodPlace, onBack: 
         } else if (content.episodesMessage != null) {
             Line(content.episodesMessage, 1.6, Modifier.offset(x = u(4), y = u(40)), color = SosoColors.Soft)
         }
-        content.choice?.let { Choice(it) }
+        content.choice?.let { Choice(it, choosing.at) { i -> choosing.pick(it, i) } }
     }
 }
+
+/** The buttons come just below what is known, however many lines there are of it. */
+private const val STATUS_END = 28.9
+private const val STATUS_LINE = 1.85
+private const val STATUS_EDGE = 0.6
+
+private fun statusHeight(lines: Int) = lines * STATUS_LINE + 2 * STATUS_EDGE
 
 /** What is on the source, what was shown, and what comes next. */
 @Composable
 private fun Status(lines: List<StatusLine>, credit: String?, modifier: Modifier) {
-    Column(modifier.width(u(50)).clip(RoundedCornerShape(u(0.9))).background(SosoColors.Panel.copy(alpha = 0.85f)).padding(horizontal = u(1.4), vertical = u(0.7))) {
+    Column(modifier.width(u(50)).clip(RoundedCornerShape(u(0.9))).background(SosoColors.Panel.copy(alpha = 0.85f)).padding(horizontal = u(1.4), vertical = u(STATUS_EDGE))) {
         lines.forEachIndexed { i, line ->
-            Row(Modifier.fillMaxWidth().height(u(2)), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().height(u(STATUS_LINE)), verticalAlignment = Alignment.CenterVertically) {
                 Line(line.name, 1.35, weight = 600, color = if (line.bright) SosoColors.Gold else Color.White)
                 Line(" : " + line.text, 1.35, Modifier.weight(1f), color = SosoColors.Soft)
                 if (i == lines.lastIndex && credit != null) Line(credit, 1.0, color = SosoColors.Faint)
@@ -261,11 +273,42 @@ private fun Season(tab: SeasonTab, chosen: Boolean, modifier: Modifier, press: (
     }
 }
 
+/**
+ * Where the remote is in a question. The keys are taken on their way to the page below: with the focus moved
+ * into the question, an episode list read meanwhile took it back, and the page moved behind.
+ */
+private class ChoiceKeys {
+    var at by mutableIntStateOf(0)
+        private set
+    private var pressed = false
+
+    fun start(choice: PageChoice) { at = choice.current.coerceIn(0, choice.options.lastIndex.coerceAtLeast(0)); pressed = false }
+
+    fun pick(choice: PageChoice, i: Int) { choice.options.getOrNull(i)?.second?.invoke(); choice.close() }
+
+    fun take(e: KeyEvent, choice: PageChoice): Boolean {
+        val ok = e.key == Key.DirectionCenter || e.key == Key.Enter || e.key == Key.NumPadEnter
+        if (!ok && e.key !in ARROWS) return false
+        if (e.type == KeyEventType.KeyDown) {
+            when {
+                ok -> pressed = true
+                e.key == Key.DirectionUp -> at = (at - 1).coerceAtLeast(0)
+                e.key == Key.DirectionDown -> at = (at + 1).coerceAtMost(choice.options.lastIndex)
+            }
+        } else if (ok && pressed) {
+            // The release of the press that opened the question is not an answer.
+            pressed = false
+            pick(choice, at)
+        }
+        return true
+    }
+
+    private companion object { val ARROWS = setOf(Key.DirectionUp, Key.DirectionDown, Key.DirectionLeft, Key.DirectionRight) }
+}
+
 /** A short list over the page. */
 @Composable
-private fun Choice(choice: PageChoice) {
-    val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { requestFocusRetrying(focus) }
+private fun Choice(choice: PageChoice, at: Int, onTap: (Int) -> Unit) {
     BackHandler { choice.close() }
     Box(Modifier.fillMaxSize().background(SosoColors.Ground.copy(alpha = 0.8f)), contentAlignment = Alignment.Center) {
         Column(
@@ -273,15 +316,8 @@ private fun Choice(choice: PageChoice) {
             verticalArrangement = Arrangement.spacedBy(u(0.9)),
         ) {
             Line(choice.title, 2.0, Modifier.padding(bottom = u(0.6)), weight = 600)
-            choice.options.forEachIndexed { i, (name, pick) ->
-                Pill(
-                    if (i == choice.current) "✓  $name" else name, { pick(); choice.close() },
-                    Modifier.fillMaxWidth().then(if (i == choice.current.coerceAtLeast(0)) Modifier.focusRequester(focus) else Modifier)
-                        .onPreviewKeyEvent { e ->
-                            e.key == Key.DirectionLeft || e.key == Key.DirectionRight ||
-                                (i == 0 && e.key == Key.DirectionUp) || (i == choice.options.lastIndex && e.key == Key.DirectionDown)
-                        },
-                )
+            choice.options.forEachIndexed { i, (name, _) ->
+                PillLook(if (i == choice.current) "✓  $name" else name, i == at, Modifier.fillMaxWidth(), Modifier.tap { onTap(i) })
             }
         }
     }
@@ -310,13 +346,15 @@ private fun Behind(content: PageContent) {
 @Composable
 private fun Pill(name: String, onClick: () -> Unit, modifier: Modifier) {
     var focused by remember { mutableStateOf(false) }
+    PillLook(name, focused, modifier.onFocusChanged { focused = it.isFocused }, Modifier.clickable(remember { MutableInteractionSource() }, null, onClick = onClick))
+}
+
+@Composable
+private fun PillLook(name: String, chosen: Boolean, modifier: Modifier, press: Modifier) {
     Box(
-        modifier.height(u(4.4)).onFocusChanged { focused = it.isFocused }.clip(CircleShape)
-            .background(if (focused) SosoColors.Gold else SosoColors.Chip.copy(alpha = 0.92f))
-            .clickable(remember { MutableInteractionSource() }, null, onClick = onClick)
-            .padding(horizontal = u(1.9)),
+        modifier.height(u(4.4)).clip(CircleShape).background(if (chosen) SosoColors.Gold else SosoColors.Chip.copy(alpha = 0.92f)).then(press).padding(horizontal = u(1.9)),
         contentAlignment = Alignment.Center,
-    ) { Line(name, 1.6, weight = 600, color = if (focused) SosoColors.Ground else Color.White) }
+    ) { Line(name, 1.6, weight = 600, color = if (chosen) SosoColors.Ground else Color.White) }
 }
 
 @Composable

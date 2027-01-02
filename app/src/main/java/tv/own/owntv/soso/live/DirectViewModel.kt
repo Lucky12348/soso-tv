@@ -199,8 +199,9 @@ class DirectViewModel(
     /**
      * Opens the list that holds [channel], on its line: the one already open if it is there, or else the
      * favorites it was added to, or the bouquet it belongs to. Returns the channels of that list.
+     * Without [move], Direct stays where it was left.
      */
-    suspend fun reveal(channel: Long): List<LiveGroup> {
+    suspend fun reveal(channel: Long, move: Boolean = true): List<LiveGroup> {
         val lib = library.first()
         fun holds(list: List<LiveGroup>) = list.indexOfFirst { g -> g.versions.any { it.item.id == channel } }
         suspend fun listed(page: DirectPage) = (page as? DirectPage.Channels)?.let { groups(lib, it.from, soso.merge.value, soso.quality.value) }.orEmpty()
@@ -209,7 +210,7 @@ class DirectViewModel(
             val open = listed(here.last())
             val at = holds(open)
             if (at >= 0) {
-                lines[here.last()] = at
+                if (move) lines[here.last()] = at
                 return@withContext open
             }
             val wanted = channelDao.getById(channel)
@@ -217,8 +218,10 @@ class DirectViewModel(
             val list = listed(path.last())
             val line = holds(list)
             if (line < 0) return@withContext emptyList()
-            lines[path.last()] = line
-            _stack.value = path
+            if (move) {
+                lines[path.last()] = line
+                _stack.value = path
+            }
             list
         }
     }
