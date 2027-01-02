@@ -39,6 +39,7 @@ import tv.own.owntv.BuildConfig
 import tv.own.owntv.R
 import tv.own.owntv.core.sports.model.Sport
 import tv.own.owntv.soso.app.Freezes
+import tv.own.owntv.soso.app.Notices
 import tv.own.owntv.soso.live.DirectFigures
 import tv.own.owntv.soso.live.DirectViewModel
 import tv.own.owntv.soso.live.artOf
@@ -425,6 +426,7 @@ private fun appLines(opens: Boolean, keepsPlaying: Boolean?, autoUpdate: Boolean
         press = actions.language,
     ),
     freezeLine(),
+    noticeLine(),
 )
 
 /** The last time the screen stopped answering, with what it was doing. */
@@ -439,6 +441,17 @@ private fun freezeLine(): SettingLine {
     ).joinToString("\n\n")
     val day = last?.let { shortDay(Instant.ofEpochMilli(it.at).atZone(ZoneId.systemDefault()).toLocalDate()) + ", " + clockText(it.at) }
     return SettingLine(stringResource(R.string.soso_settings_freeze), RowArt.Drawing(SosoIcon.NEWS), stringResource(R.string.soso_settings_freeze_title), text, tag = day ?: stringResource(R.string.soso_player_subtitles_none)) {}
+}
+
+/** The last notification of the app, with what it said. */
+@Composable
+private fun noticeLine(): SettingLine {
+    val context = LocalContext.current
+    val last = remember { Notices.last(context) }
+    val text = if (last == null) stringResource(R.string.soso_settings_notice_none) else
+        listOf(last.title, last.text, last.channel).filter { it.isNotBlank() }.joinToString("\n") + "\n\n" + stringResource(R.string.soso_settings_notice_text)
+    val day = last?.let { shortDay(Instant.ofEpochMilli(it.at).atZone(ZoneId.systemDefault()).toLocalDate()) + ", " + clockText(it.at) }
+    return SettingLine(stringResource(R.string.soso_settings_notice), RowArt.Drawing(SosoIcon.NEWS), stringResource(R.string.soso_settings_notice_title), text, tag = day ?: stringResource(R.string.soso_settings_notice_zero)) {}
 }
 
 @Composable

@@ -645,4 +645,9 @@
     <string name="soso_subtitles_in_picture">%1$s, already in the picture</string>
     <string name="soso_subtitles_seek">Look online: %1$s</string>
     <string name="soso_subtitles_status_dubbed">not for this dubbed version</string>
+    <string name="soso_settings_notice">Last notification</string>
+    <string name="soso_settings_notice_zero">None</string>
+    <string name="soso_settings_notice_title">When a soso tv notification shows up</string>
+    <string name="soso_settings_notice_none">The app sent no notification. If you saw one, it comes from the television or the box.</string>
+    <string name="soso_settings_notice_text">A photo of this page is enough to find where it comes from. Nothing is sent.</string>
 </resources>

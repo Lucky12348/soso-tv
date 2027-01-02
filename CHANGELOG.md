@@ -7,7 +7,7 @@
 - Séries : Réunir avec… relie deux fiches de la même série, par exemple son titre turc et son titre arabe. On passe de l'une à l'autre avec Autres versions.
 - Lecteur : le menu Audio et sous-titres d'un épisode dit toujours où en est la recherche, et permet de chercher en français, en arabe ou en anglais.
 - Matchs : après une chaîne ouverte depuis un match, Direct s'ouvre là où tu l'avais laissé.
-- Le guide ne peut plus être lu avec une notification, même par une tâche restée d'une ancienne version.
+- Le guide ne peut plus être lu avec une notification, même par une tâche restée d'une ancienne version. Réglages, L'appli, Dernière notification dit d'où vient celle que tu as vue.
 
 ## 0.7.0
 

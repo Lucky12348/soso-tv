@@ -29,6 +29,11 @@ def end(problem=None):
     if problem:
         print(adb("logcat", "-b", "crash", "-d").decode(errors="replace"))
         failed.append(problem)
+    # The app is to show no notification of its own.
+    told = adb("logcat", "-d", "-s", "SosoNotice").decode(errors="replace")
+    print("notifications :", told, flush=True)
+    if "Notice(" in told:
+        failed.append("notification affichée")
     if failed:
         sys.exit("Failed: " + ", ".join(failed))
     sys.exit()

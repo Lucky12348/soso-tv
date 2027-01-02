@@ -19,6 +19,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import androidx.room.useWriterConnection
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
@@ -39,6 +40,7 @@ import tv.own.owntv.player.PlaybackEngines
 import tv.own.owntv.soso.app.AppViewModel
 import tv.own.owntv.soso.app.DataMoving
 import tv.own.owntv.soso.app.DataTrouble
+import tv.own.owntv.soso.app.Notices
 import tv.own.owntv.soso.app.SosoApp
 import tv.own.owntv.soso.source.GuideKeeper
 import tv.own.owntv.soso.source.Subscriptions
@@ -71,10 +73,12 @@ class MainActivity : ComponentActivity() {
             autoUpdate.onShown()
             guideKeeper.onShown()
             subscriptions.onShown()
+            Notices.onShown(this, lifecycleScope)
         } else {
             engines.onAppBackgrounded()
             autoUpdate.onHidden()
             guideKeeper.onHidden()
+            Notices.onHidden()
         }
     }
 
