@@ -6,7 +6,7 @@ import org.koin.core.context.GlobalContext
 
 /**
  * Opens [intent] as an [AppHandOff] when leaving now would open the picture-in-picture window. Every
- * activity start OwnTV makes passes through here: the application's and the activity's
+ * activity start soso tv makes passes through here: the application's and the activity's
  * `startActivity`, and the few `ActivityResultLauncher`s.
  *
  * The launch is then also marked FLAG_ACTIVITY_NO_USER_ACTION, Android's own "the user is not leaving":

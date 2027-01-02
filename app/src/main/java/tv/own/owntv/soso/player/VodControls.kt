@@ -34,6 +34,12 @@ private enum class Up { NOTHING, BAR, TRACKS }
 
 private const val BAR_MS = 6_000L
 
+/** This close to the end, a film that stands still is over. */
+private const val OVER_MS = 2_000L
+
+/** The next episode, or the next season, needs a moment to begin. */
+private const val LEAVE_MS = 5_000L
+
 /**
  * Everything drawn over a film or an episode, and every key pressed while it plays. Left and right move in
  * it, OK stops it and starts it again, down shows the buttons. Back hides the bar, then leaves.
@@ -73,6 +79,9 @@ fun VodControls(engine: PlaybackEngine, onExit: () -> Unit, modifier: Modifier =
     val failed = error != null
     val toNext = upNext.advanceAtMs - position
     val offersNext = !failed && duration > 0 && nav.hasNext && nextTitle != null && !stops && !refused && position >= upNext.cardAtMs && toNext >= 0
+    // Played to its end, and nothing follows: back to the page of the title, rather than a picture that stands still.
+    val over = !failed && !running && duration > 0 && position >= duration - OVER_MS && up != Up.TRACKS
+    LaunchedEffect(over) { if (over) { delay(LEAVE_MS); onExit() } }
     val offersSkip = part != null && !failed && !offersNext
 
     val tracks = if (up == Up.TRACKS) trackLines(engine, ::close) else emptyList()

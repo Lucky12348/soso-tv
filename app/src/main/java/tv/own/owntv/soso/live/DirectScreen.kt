@@ -113,7 +113,6 @@ fun DirectScreen(
     val playing by liveVm.nowPlaying.collectAsStateWithLifecycle()
     val nowNext by liveVm.nowNext.collectAsStateWithLifecycle()
     val channel by liveVm.previewChannel.collectAsStateWithLifecycle()
-    val previewSetting by liveVm.livePreviewEnabled.collectAsStateWithLifecycle()
     val armed by liveVm.previewArmed.collectAsStateWithLifecycle()
     val blocked by liveVm.previewBlockedSingleSession.collectAsStateWithLifecycle()
 
@@ -123,9 +122,8 @@ fun DirectScreen(
     val group = shownGroup?.takeIf { g -> current == null || g.versions.any { it.item.id == current.id } }
         ?: state.channels.firstOrNull { g -> g.versions.any { it.item.id == current?.id } }
 
-    val showVideo = previewSetting
-    LaunchedEffect(current?.id, showVideo, armed) {
-        if (current == null || !showVideo || !armed) return@LaunchedEffect
+    LaunchedEffect(current?.id, armed) {
+        if (current == null || !armed) return@LaunchedEffect
         // Going down a list opens no stream for the channels passed.
         delay(700)
         liveVm.playPreview(current)
@@ -167,12 +165,12 @@ fun DirectScreen(
         modifier = modifier,
     ) {
         val engineState by liveVm.previewEngine.state.collectAsStateWithLifecycle()
-        if (showVideo && (engineState == LivePreviewEngine.State.LOADING || engineState == LivePreviewEngine.State.PLAYING)) {
+        if (engineState == LivePreviewEngine.State.LOADING || engineState == LivePreviewEngine.State.PLAYING) {
             ExoPreviewSurface(liveVm.previewEngine, Modifier.fillMaxSize())
         }
         val message = when {
             blocked -> R.string.soso_direct_single_stream
-            showVideo && engineState == LivePreviewEngine.State.ERROR -> R.string.soso_direct_unavailable
+            engineState == LivePreviewEngine.State.ERROR -> R.string.soso_direct_unavailable
             else -> null
         }
         message?.let {
@@ -316,7 +314,9 @@ private fun DirectList(
 
     if (page is DirectPage.Channels) {
         val latest by rememberUpdatedState(state.channels)
-        LaunchedEffect(page) {
+        // Each minute too: what was on ends while the list stays open.
+        val minute = rememberNow()
+        LaunchedEffect(page, minute) {
             snapshotFlow { listState.layoutInfo.visibleItemsInfo.map { it.index } }.collectLatest { visible ->
                 delay(150)
                 actions.listed(visible.mapNotNull { latest.getOrNull(it)?.versions?.first()?.item })

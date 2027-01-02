@@ -87,7 +87,8 @@ fun LiveControls(
         delay(when (shown) { Shown.NAME -> NAME_MS; Shown.BAR -> BAR_MS; else -> return@LaunchedEffect })
         shown = Shown.NOTHING
     }
-    LaunchedEffect(shown == Shown.LIST, listed.channels, line) {
+    val minute = rememberNow()
+    LaunchedEffect(shown == Shown.LIST, listed.channels, line, minute) {
         if (shown != Shown.LIST) return@LaunchedEffect
         delay(150)
         liveVm.ensureNowPlaying(listed.channels.subList((line - 8).coerceIn(0, listed.channels.size), (line + 9).coerceAtMost(listed.channels.size)).map { it.versions.first().item })
@@ -115,7 +116,7 @@ fun LiveControls(
 
     val guide = if (behind != null) inArchive else atEdge
     val now = guide?.now
-    val clock = watching ?: rememberNow()
+    val clock = watching ?: minute
     val current = group?.versions?.firstOrNull { it.item.id == playing?.id }
 
     // Several categories can hold the same version: it is offered once.
@@ -134,7 +135,7 @@ fun LiveControls(
             add(BarPill(stringResource(R.string.soso_player_live), SosoIcon.PLAY) { liveVm.goToLive() })
             add(BarPill(stringResource(R.string.soso_player_back_30), SosoIcon.BACK) { liveVm.rewindLive() })
             add(BarPill(stringResource(R.string.soso_player_forward_30)) { liveVm.forwardLive() })
-        } else if (rewinds) {
+        } else if (rewinds && now != null) {
             add(BarPill(stringResource(R.string.soso_player_restart), SosoIcon.BACK) {
                 scope.launch { liveVm.currentProgrammeStart()?.let { liveVm.jumpBackTo(it.offsetSec(System.currentTimeMillis())) } }
             })

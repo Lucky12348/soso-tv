@@ -16,7 +16,7 @@ import kotlin.math.roundToInt
 
 /**
  * What the shell needs from picture-in-picture: [inWindow] is true while the activity is in the small
- * window, where the shell shows only the video (no HUD, mini-player chrome, subtitles or prompts).
+ * window, where the shell shows only the video (no bar, subtitles or questions).
  * [source] goes on the player's box, so the window opens from where the video is.
  */
 data class ShellPictureInPictureState(val inWindow: Boolean, val source: Modifier)
@@ -43,7 +43,6 @@ fun rememberShellPictureInPicture(
         optionOn = optionOn,
         supported = pip.supported,
         playerShown = playerShown,
-        multiview = false,
         audioOnly = audioOnlyMedia || audioMode,
         playing = playing || buffering,
     )

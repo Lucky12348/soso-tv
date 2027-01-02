@@ -6,7 +6,6 @@ import androidx.core.content.edit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import org.koin.core.context.GlobalContext
 
 /**
  * Picture-in-picture when leaving the app: the option, what the player offers right now, and whether
@@ -54,7 +53,7 @@ class PictureInPicture(context: Context) {
         publish()
     }
 
-    /** True while OwnTV opens a screen of another app: leaving for it must not open the window. */
+    /** True while soso tv opens a screen of another app: leaving for it must not open the window. */
     fun holdWindow(hold: Boolean) {
         held = hold
         publish()
@@ -90,11 +89,8 @@ class PictureInPicture(context: Context) {
         apply(next.first, next.second)
     }
 
-    companion object {
-        private const val PREFS = "owntv_pip"
-        private const val KEY_ON_LEAVE = "on_leave"
-
-        /** For lists built outside composition (the Video player catalogue); false before Koin starts. */
-        fun supported(): Boolean = GlobalContext.getOrNull()?.getOrNull<PictureInPicture>()?.supported == true
+    private companion object {
+        const val PREFS = "owntv_pip"
+        const val KEY_ON_LEAVE = "on_leave"
     }
 }

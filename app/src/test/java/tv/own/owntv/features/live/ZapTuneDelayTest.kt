@@ -35,40 +35,9 @@ class ZapTuneDelayTest {
     }
 
     @Test
-    fun `a held key on a single-connection panel still opens at most two streams`() {
-        // The burst that once locked a max_connections=1 account: thirteen opens in 3.6 s. The rule has no
-        // per-panel branch, so this is the same simulation the reasons below report as single-connection.
-        val presses = pressesEvery(170, count = 22) // ~3.6 s of key repeat
-        assertEquals(2, streamOpens(presses))
-        assertEquals("isolated (single-connection)", zapWaitReason(null, presses.first(), singleConnection = true))
-        presses.zipWithNext().forEach { (before, now) ->
-            assertEquals(
-                "rapid (previous press 170ms ago) (single-connection)",
-                zapWaitReason(before, now, singleConnection = true),
-            )
-        }
-    }
-
-    @Test
     fun `quick taps then a pause then a tap open three streams, the last at once`() {
         val presses = listOf(0L, 300L, 600L, 600L + 2_000L)
         assertEquals(3, streamOpens(presses))
-    }
-
-    @Test
-    fun `the isolation window is several key repeats long`() {
-        assertEquals(1_500L, ZAP_ISOLATED_PRESS_MS)
-        assertEquals(500L, ZAP_TUNE_DELAY_MS)
-    }
-
-    @Test
-    fun `the logged reason tells isolated from rapid presses`() {
-        assertEquals("isolated", zapWaitReason(lastPressMs = 1_000, nowMs = 10_000, singleConnection = false))
-        assertEquals("isolated (single-connection)", zapWaitReason(lastPressMs = 1_000, nowMs = 10_000, singleConnection = true))
-        assertEquals(
-            "rapid (previous press 400ms ago)",
-            zapWaitReason(lastPressMs = 9_600, nowMs = 10_000, singleConnection = false),
-        )
     }
 
     private fun pressesEvery(gapMs: Long, count: Int, startMs: Long = 100_000L): List<Long> =

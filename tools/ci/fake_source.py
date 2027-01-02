@@ -167,7 +167,8 @@ class Source(BaseHTTPRequestHandler):
         if url.path.startswith(("/live/", "/timeshift/", "/streaming/")) and not url.path.endswith(".m3u8"):
             return self.live()
         if url.path.startswith(("/movie/", "/series/")):
-            return self.file(os.path.join(STREAMS, "film.mp4"), "video/mp4")
+            short = url.path.startswith("/movie/") and not url.path.endswith("/2.mp4")
+            return self.file(os.path.join(STREAMS, "court.mp4" if short else "film.mp4"), "video/mp4")
         self.send_response(404)
         self.send_header("Content-Length", "0")
         self.end_headers()

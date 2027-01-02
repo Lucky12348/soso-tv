@@ -7,6 +7,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
 import tv.own.owntv.core.epg.EpgSource
 import tv.own.owntv.core.epg.EpgSourceStore
@@ -26,6 +29,11 @@ class GuideKeeper(
     private val scope: CoroutineScope,
 ) {
     private val prefs = context.getSharedPreferences("soso_tv_guide", Context.MODE_PRIVATE)
+    private val _read = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /** A guide has just been read. */
+    val read: SharedFlow<Unit> = _read.asSharedFlow()
+
     private var visible = false
     private var keeping: Job? = null
 
@@ -71,6 +79,7 @@ class GuideKeeper(
             val programmes = guide.refreshUrl(entry.id, entry.url, entry.userAgent)
             guides.setSynced(entry.id, System.currentTimeMillis(), null)
             forget(entry.id)
+            _read.tryEmit(Unit)
             Log.i(TAG, "guide read, $programmes programmes")
         } catch (e: CancellationException) {
             throw e

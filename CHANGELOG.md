@@ -1,5 +1,16 @@
 # Versions
 
+## 0.6.1
+
+- Films et séries : à la fin d'un film ou du dernier épisode, l'appli revient à la fiche au lieu de rester sur une image fixe.
+- Films : le bouton Version passe bien à la version suivante.
+- Direct : le programme en cours se met à jour tout seul, et revient dès que le guide est chargé.
+- Direct : la chaîne que tu viens d'ouvrir est toujours retenue pour la prochaine fois.
+- Matchs : les chaînes d'un match sont cherchées de nouveau quand le guide change.
+- Sous-titres : le réglage de la taille fonctionne.
+- Profils : après cinq codes faux, l'attente ne s'annule plus en quittant la page.
+- Recherche et démarrage plus légers, et beaucoup de code inutile retiré.
+
 ## 0.6.0
 
 - Direct : Tous les bouquets a une seule entrée Arabe, avec le Maroc, Arabic Premium, MBC / Shahid, le Moyen-Orient, le Liban et les autres pays. MBC / Shahid réunit les chaînes que la source disperse, une ligne par chaîne.

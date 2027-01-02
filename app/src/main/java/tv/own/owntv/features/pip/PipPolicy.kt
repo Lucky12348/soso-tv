@@ -2,16 +2,14 @@ package tv.own.owntv.features.pip
 
 import kotlin.math.roundToInt
 
-/** Everything that decides whether leaving OwnTV right now moves the video into a picture-in-picture window. */
+/** Everything that decides whether leaving soso tv right now moves the video into a picture-in-picture window. */
 data class PipConditions(
-    /** Settings › Video player › Picture-in-picture when leaving the app. */
+    /** Settings › The app and its updates › Small window. */
     val optionOn: Boolean,
     /** The TV offers picture-in-picture at all. */
     val supported: Boolean,
-    /** Video is on screen full screen or in the mini-player. */
+    /** Video is on screen full screen. */
     val playerShown: Boolean,
-    /** Multiview is open: several streams, no single picture to keep. */
-    val multiview: Boolean,
     /** Sound with no picture: the item has no video track, or Audio Mode switched the video off. */
     val audioOnly: Boolean,
     /** Playing or buffering; a paused video is left to stop as usual. */
@@ -37,7 +35,7 @@ object PipPolicy {
     private const val SCALE = 1000
 
     fun eligible(c: PipConditions): Boolean =
-        c.optionOn && c.supported && c.playerShown && !c.multiview && !c.audioOnly && c.playing
+        c.optionOn && c.supported && c.playerShown && !c.audioOnly && c.playing
 
     /** [videoAspect] is width / height as the engines report it; null or nonsense falls back to 16:9. */
     fun aspect(videoAspect: Float?): PipAspect {

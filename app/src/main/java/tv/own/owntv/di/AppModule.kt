@@ -1,5 +1,8 @@
 package tv.own.owntv.di
 
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import org.koin.core.module.dsl.singleOf
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
@@ -31,10 +34,6 @@ import tv.own.owntv.soso.update.AutoUpdate
 import tv.own.owntv.soso.vod.BroadcastDates
 import tv.own.owntv.soso.vod.VodViewModel
 
-/**
- * ViewModels are bound with constructor references or named arguments: a list of `get()` that only has to
- * count right would silently swap two dependencies of the same type.
- */
 val appModule = module {
     single { SosoSettings(get()) }
     singleOf(::GuideKeeper)
@@ -55,17 +54,13 @@ val appModule = module {
     viewModelOf(::SourceViewModel)
     viewModelOf(::PhoneViewModel)
     viewModelOf(::ProfilesViewModel)
-    // Who gave their code, for as long as the activity lives and not one restart longer.
     viewModelOf(::ProfileGateSessionViewModel)
     singleOf(::LiveEpgReader)
     singleOf(::GuideReader)
     singleOf(::HomeFeedReader)
-    // Picture-in-picture when leaving the app: one instance shared by the activity and the shell.
     singleOf(::PictureInPicture)
     // Work that must outlive the screen that started it.
-    single<kotlinx.coroutines.CoroutineScope> {
-        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default)
-    }
+    single<CoroutineScope> { CoroutineScope(SupervisorJob() + Dispatchers.Default) }
     viewModelOf(::LiveViewModel)
     viewModelOf(::MovieViewModel)
     viewModelOf(::SeriesViewModel)

@@ -26,10 +26,8 @@ import org.koin.androidx.compose.koinViewModel
 import tv.own.owntv.R
 import tv.own.owntv.core.content.EpisodeOrder
 import tv.own.owntv.core.database.entity.EpisodeEntity
-import tv.own.owntv.core.database.entity.MetadataCacheEntity
 import tv.own.owntv.core.database.entity.MovieEntity
 import tv.own.owntv.core.database.entity.SeriesEntity
-import tv.own.owntv.core.metadata.MetadataImages
 import tv.own.owntv.features.movies.MovieViewModel
 import tv.own.owntv.features.series.SeriesViewModel
 import tv.own.owntv.soso.matches.longDay
@@ -122,21 +120,18 @@ fun FilmsScreen(
     LaunchedEffect(picked.id) {
         // The clean title is the one the player shows, and the one the details are looked for by.
         read = vm.movie(picked.id)?.let { it.copy(name = group.title, year = it.year ?: group.year) }
-        read?.let(movieVm::onMovieFocused)
+        read?.let(movieVm::onOpened)
     }
     val selected by movieVm.selectedMovie.collectAsStateWithLifecycle()
-    val details by movieVm.selectedMovieMeta.collectAsStateWithLifecycle()
-    val externalPlayer by movieVm.externalPlayerOn.collectAsStateWithLifecycle()
     // The provider's own details arrive in a second copy of the film.
     val film = selected?.takeIf { it.id == picked.id } ?: read
-    val meta = details?.takeIf { it.movieId == picked.id }?.cache
     val saved = watched[picked.id]
     val resumeAt = saved?.takeIf { it.positionMs >= WORTH_RESUMING_MS && !movieVm.isMovieCompleted(it) }?.positionMs ?: 0
 
     fun play(from: Long) {
         val it = film ?: return
         movieVm.play(it, from)
-        if (!externalPlayer) onFullscreen()
+        onFullscreen()
     }
 
     val isMine = group.versions.any { it.id in favorites }
@@ -154,15 +149,15 @@ fun FilmsScreen(
                 }
             },
         )
-        versionButton(group, picked, versions, vm::chooseVersion)?.let(::add)
+        versionButton(group, picked, versions, resume, vm::chooseVersion)?.let(::add)
     }
     VodPage(
         PageContent(
             section = stringResource(R.string.soso_home_movies),
             title = group.title,
-            facts = facts(group, meta, film?.year, film?.durationSecs?.takeIf { it > 0 }?.let { clockLength(it * 1000L) }),
-            summary = meta?.overview?.ifBlank { null } ?: film?.plot?.ifBlank { null },
-            backdrop = MetadataImages.backdrop(meta?.backdropPath, "w1280") ?: film?.backdropUrl?.ifBlank { null },
+            facts = facts(group, film?.year, film?.durationSecs?.takeIf { it > 0 }?.let { clockLength(it * 1000L) }),
+            summary = film?.plot?.ifBlank { null },
+            backdrop = film?.backdropUrl?.ifBlank { null },
             poster = group.poster,
             scene = R.drawable.soso_scene_desert,
             buttons = buttons,
@@ -213,7 +208,6 @@ fun SeriesListScreen(
     LaunchedEffect(picked.id) {
         show = vm.show(picked.id)?.let { it.copy(name = group.title, year = it.year ?: group.year) }
         show?.let { s ->
-            seriesVm.onSeriesFocused(s)
             seriesVm.openSeries(s)
         }
     }
@@ -224,8 +218,6 @@ fun SeriesListScreen(
     val seen by seriesVm.completedEpisodeIds.collectAsStateWithLifecycle()
     val episodeProgress by seriesVm.episodeProgress.collectAsStateWithLifecycle()
     val nextUp by seriesVm.nextUpEpisodeId.collectAsStateWithLifecycle()
-    val stills by seriesVm.seasonEpisodeMeta.collectAsStateWithLifecycle()
-    val details by seriesVm.selectedSeriesMeta.collectAsStateWithLifecycle()
     var others by remember(page) { mutableStateOf(emptyList<VodGroup>()) }
     var dates by remember(page) { mutableStateOf<Broadcast?>(null) }
     LaunchedEffect(page) {
@@ -234,7 +226,6 @@ fun SeriesListScreen(
         dates?.let { others = (others + side.relatives(page.group, it.names)).distinctBy { o -> o.key } }
     }
     var choosing by remember(page) { mutableStateOf(false) }
-    val externalPlayer by seriesVm.externalPlayerOn.collectAsStateWithLifecycle()
 
     // Until the series is open, the episodes at hand are those of the one before.
     val episodes = if (current?.id == picked.id) allEpisodes.filter { it.seriesId == picked.id } else emptyList()
@@ -246,19 +237,18 @@ fun SeriesListScreen(
     LaunchedEffect(current?.id == picked.id && !loading, nextUp) {
         if (current?.id == picked.id && !loading) episodes.firstOrNull { it.id == nextUp }?.let { seriesVm.selectSeason(it.seasonNumber) }
     }
-    val meta = details?.takeIf { it.seriesId == picked.id }?.cache
 
     val fresh = remember(episodes, dates, outlook.sameNumbers) {
         val lately = LocalDate.now().let { it.minusDays(NEW_DAYS)..it }
         val numbers = if (!outlook.sameNumbers) emptySet() else dates?.airings.orEmpty().filter { it.day != null && it.day in lately }.map { it.season to it.number }.toSet()
         episodes.filter { (it.seasonNumber to it.episodeNumber) in numbers }.map { it.id }.toSet()
     }
-    val backdrop = MetadataImages.backdrop(meta?.backdropPath, "w1280") ?: show?.backdropUrl?.ifBlank { null }
+    val backdrop = show?.backdropUrl?.ifBlank { null }
 
     fun play(episode: EpisodeEntity) {
         val from = episodeProgress[episode.id]?.positionMs?.takeIf { it >= WORTH_RESUMING_MS && episode.id !in seen } ?: 0
         seriesVm.playEpisode(episode, from)
-        if (!externalPlayer) onFullscreen()
+        onFullscreen()
     }
 
     val next = episodes.firstOrNull { it.id == nextUp } ?: shownEpisodes.firstOrNull()
@@ -285,15 +275,14 @@ fun SeriesListScreen(
         PageContent(
             section = stringResource(R.string.soso_home_series),
             title = group.title,
-            facts = facts(group, meta, show?.year, seasons.count { it > 0 }.takeIf { it > 0 }?.let { seasonCount(it) }),
-            summary = meta?.overview?.ifBlank { null } ?: show?.plot?.ifBlank { null },
+            facts = facts(group, show?.year, seasons.count { it > 0 }.takeIf { it > 0 }?.let { seasonCount(it) }),
+            summary = show?.plot?.ifBlank { null },
             backdrop = backdrop,
             poster = group.poster,
             scene = R.drawable.soso_scene_lanternes,
             buttons = buttons,
             episodes = shownEpisodes.map { e ->
-                val still = stills[e.id]
-                val title = still?.title?.ifBlank { null } ?: episodeTitle(e.name)
+                val title = episodeTitle(e.name)
                 val number = stringResource(R.string.soso_vod_episode, e.episodeNumber)
                 val p = episodeProgress[e.id]
                 EpisodeCard(
@@ -306,7 +295,7 @@ fun SeriesListScreen(
                         title == null -> seasonName(e.seasonNumber)
                         else -> number
                     },
-                    picture = MetadataImages.backdrop(still?.posterPath ?: still?.backdropPath) ?: e.imageUrl?.ifBlank { null } ?: backdrop,
+                    picture = e.imageUrl?.ifBlank { null } ?: backdrop,
                     progress = p?.takeIf { it.durationMs > 0 }?.let { it.positionMs.toFloat() / it.durationMs },
                     seen = e.id in seen,
                     fresh = e.id in fresh && e.id !in seen,
@@ -353,17 +342,12 @@ fun SeriesListScreen(
 }
 
 @Composable
-private fun facts(group: VodGroup, meta: MetadataCacheEntity?, year: Int?, length: String?): String =
-    listOfNotNull(genres(meta).ifEmpty { null }, (group.year ?: year ?: meta?.year)?.toString(), length, languageOf(group)).joinToString("  ·  ")
-
-private fun genres(meta: MetadataCacheEntity?): String = runCatching {
-    val list = org.json.JSONArray(meta?.genresJson.orEmpty())
-    (0 until minOf(2, list.length())).map { list.getString(it) }.filter { it.isNotBlank() }.joinToString(", ")
-}.getOrDefault("")
+private fun facts(group: VodGroup, year: Int?, length: String?): String =
+    listOfNotNull((group.year ?: year)?.toString(), length, languageOf(group)).joinToString("  ·  ")
 
 /** Turns to the next version at each press. Null when there is nothing to choose. */
 @Composable
-private fun versionButton(group: VodGroup, picked: VodVersion, versions: Map<String, Long>, onChoose: (String, Long?) -> Unit): PageButton? {
+private fun versionButton(group: VodGroup, picked: VodVersion, versions: Map<String, Long>, resume: List<Watched>, onChoose: (String, Long?) -> Unit): PageButton? {
     // The same version can sit in several categories: it is offered once.
     val several = group.versions.distinctBy { it.name.languages }.size > 1
     val offered = group.versions.map { versionName(it, several) to it }.distinctBy { it.first }
@@ -374,7 +358,11 @@ private fun versionButton(group: VodGroup, picked: VodVersion, versions: Map<Str
     return PageButton(
         Buttons.VERSION,
         stringResource(R.string.soso_vod_version, if (automatic) stringResource(R.string.soso_direct_auto_quality, name) else name),
-    ) { onChoose(group.key, offered[(at + 1) % offered.size].second.takeIf { it != group.versions.first() }?.id) }
+    ) {
+        // Left to the app when it would take that one by itself: the best version, or the one that was started.
+        val next = offered[(at + 1) % offered.size].second
+        onChoose(group.key, next.id.takeIf { group.pick(versions - group.key, resume).id != it })
+    }
 }
 
 /** "Turc", "Arabe, doublé", "Arabe, sous-titré", with the picture when it is better than usual. */

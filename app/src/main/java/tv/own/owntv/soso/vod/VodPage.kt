@@ -154,11 +154,11 @@ fun VodPage(content: PageContent, profileName: String, place: VodPlace, onBack: 
         hintAtStart = true,
         behind = { Behind(content) },
     ) {
-        Column(Modifier.offset(x = u(4), y = u(if (series) 7.6 else 14.0)).width(u(50))) {
+        Column(Modifier.offset(x = u(4), y = u(if (series) 6.8 else 14.0)).width(u(50))) {
             Text(content.title, color = Color.White, style = sosoText(if (content.title.length > 24) 3.4 else 4.4, 700, 1.1), maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Line(content.facts, 1.6, Modifier.padding(top = u(1.1)), color = SosoColors.Soft)
+            Line(content.facts, 1.6, Modifier.padding(top = u(if (series) 0.7 else 1.1)), color = SosoColors.Soft)
             content.summary?.let {
-                Text(it, Modifier.padding(top = u(1.1)), color = Color.White, style = sosoText(1.55, 300, 1.45), maxLines = if (!series) 6 else if (content.title.length > 24) 1 else 2, overflow = TextOverflow.Ellipsis)
+                Text(it, Modifier.padding(top = u(if (series) 0.7 else 1.1)), color = Color.White, style = sosoText(1.55, 300, 1.45), maxLines = if (!series) 6 else if (content.title.length > 24) 1 else 2, overflow = TextOverflow.Ellipsis)
             }
         }
         if (content.status.isNotEmpty()) Status(content.status, content.credit, Modifier.offset(x = u(4), y = u(21.4)))

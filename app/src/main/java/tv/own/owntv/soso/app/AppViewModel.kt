@@ -104,6 +104,8 @@ class AppViewModel(
     init {
         // What is known of a title comes from the source: nothing is asked elsewhere.
         viewModelScope.launch { if (settings.metadataMode.first() != MetadataMode.PROVIDER) settings.setMetadataMode(MetadataMode.PROVIDER) }
+        // The library only follows the size chosen for the subtitles once it is told to.
+        viewModelScope.launch { if (!settings.subtitleStyleEnabled.first()) settings.setSubtitleStyleEnabled(true) }
         viewModelScope.launch { if (soso.firstSound()) settings.setLivePreviewAudio(true) }
         viewModelScope.launch {
             runCatching { epgMigration.run() }

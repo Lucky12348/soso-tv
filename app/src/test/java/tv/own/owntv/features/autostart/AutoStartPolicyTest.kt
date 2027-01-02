@@ -128,13 +128,4 @@ class AutoStartPolicyTest {
     fun withPermission_neverAsks() {
         assertFalse(AutoStartPolicy.shouldAskForOverlay(off, both, canStartFromBackground = true))
     }
-
-    // --- needsOverlayNotice ---
-
-    @Test
-    fun notice_onlyForAnEnabledSwitchThatCannotWork() {
-        assertTrue(AutoStartPolicy.needsOverlayNotice(enabled = true, canStartFromBackground = false))
-        assertFalse(AutoStartPolicy.needsOverlayNotice(enabled = false, canStartFromBackground = false))
-        assertFalse(AutoStartPolicy.needsOverlayNotice(enabled = true, canStartFromBackground = true))
-    }
 }

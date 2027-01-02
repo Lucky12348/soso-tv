@@ -1,5 +1,6 @@
 package tv.own.owntv.soso.matches
 
+import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import java.time.Instant
@@ -162,15 +163,18 @@ class MatchesViewModel(
 
     /** The channels found for each match already looked at. */
     val channels: StateFlow<Map<String, List<MatchChannel>>> = _channels.asStateFlow()
+    private val foundAt = HashMap<String, Long>()
     private var finding: Job? = null
 
     fun find(match: Match) {
         finding?.cancel()
-        if (match.key in _channels.value) return
+        // Asked again after a while: the guide may have been read since.
+        if (match.key in _channels.value && SystemClock.elapsedRealtime() - (foundAt[match.key] ?: 0) < FRESH_MS) return
         finding = viewModelScope.launch {
             // Not for each match one goes past.
             delay(300)
             val found = finder.of(match)
+            foundAt[match.key] = SystemClock.elapsedRealtime()
             _channels.update { it + (match.key to found) }
         }
     }
@@ -198,6 +202,7 @@ class MatchesViewModel(
     private companion object {
         const val MONTHS_AHEAD = 8L
         const val LENGTH_MS = 120 * 60_000L
+        const val FRESH_MS = 5 * 60_000L
     }
 }
 

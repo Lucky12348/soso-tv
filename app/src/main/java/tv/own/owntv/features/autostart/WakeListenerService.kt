@@ -13,7 +13,8 @@ import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
-import tv.own.owntv.R
+import tv.own.owntv.R as AppR
+import tv.own.owntv.core.R
 
 /**
  * Settings › App › Auto start on wake-up. Android has no manifest broadcast for "the screen came on",
@@ -77,7 +78,7 @@ class WakeListenerService : Service() {
     private fun notification(): android.app.Notification {
         // The Application is wrapped in the chosen app language; this service's own context is not.
         val localized = applicationContext
-        val title = localized.getString(R.string.auto_start_notification_channel)
+        val title = localized.getString(AppR.string.soso_wake_title)
         // A refused channel must not keep the service from going foreground; the channel's defaults apply.
         runCatching {
             getSystemService(NotificationManager::class.java)?.createNotificationChannel(
@@ -87,7 +88,7 @@ class WakeListenerService : Service() {
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.owntv_notification)
             .setContentTitle(title)
-            .setContentText(localized.getString(R.string.auto_start_notification_text))
+            .setContentText(localized.getString(AppR.string.soso_wake_text))
             .setOngoing(true)
             .setSilent(true)
             .setPriority(NotificationCompat.PRIORITY_MIN)

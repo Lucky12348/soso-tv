@@ -1,5 +1,6 @@
 package tv.own.owntv.soso.account
 
+import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -41,6 +42,23 @@ import tv.own.owntv.soso.ui.u
 
 const val PIN_LENGTH = 4
 
+/** The wrong codes in a row. Kept outside the page: leaving it and coming back must not give new tries. */
+private object PinTries {
+    private const val ALLOWED = 5
+    private const val WAIT_MS = 30_000L
+    private var wrong = 0
+    private var closedAt = 0L
+
+    val waitMs: Long get() = if (wrong < ALLOWED) 0 else (closedAt + WAIT_MS - SystemClock.elapsedRealtime()).coerceAtLeast(0)
+
+    fun failed() {
+        if (wrong >= ALLOWED) wrong = 0
+        if (++wrong == ALLOWED) closedAt = SystemClock.elapsedRealtime()
+    }
+
+    fun succeeded() { wrong = 0 }
+}
+
 /**
  * A code of four digits, with the arrows or the digits of the remote. [onEntered] tells whether it was right:
  * a wrong one empties the page.
@@ -52,15 +70,11 @@ fun PinScreen(title: String, text: String, onEntered: (String) -> Boolean, onBac
     var wrong by remember { mutableStateOf(false) }
     var row by remember { mutableIntStateOf(1) }
     var column by remember { mutableIntStateOf(1) }
-    // Ten wrong codes in a row would otherwise take a few seconds to try.
-    var failures by remember { mutableIntStateOf(0) }
-    var locked by remember { mutableStateOf(false) }
-    LaunchedEffect(failures) {
-        if (failures < 5) return@LaunchedEffect
-        locked = true
-        delay(30_000)
+    var locked by remember { mutableStateOf(PinTries.waitMs > 0) }
+    LaunchedEffect(locked) {
+        if (!locked) return@LaunchedEffect
+        delay(PinTries.waitMs)
         locked = false
-        failures = 0
     }
 
     fun press(key: Char) {
@@ -71,7 +85,9 @@ fun PinScreen(title: String, text: String, onEntered: (String) -> Boolean, onBac
             key.isDigit() -> {
                 typed += key
                 if (typed.length == PIN_LENGTH) {
-                    if (!onEntered(typed)) { wrong = true; failures++ }
+                    wrong = !onEntered(typed)
+                    if (wrong) PinTries.failed() else PinTries.succeeded()
+                    locked = PinTries.waitMs > 0
                     typed = ""
                 }
             }

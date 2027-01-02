@@ -4,6 +4,15 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.Resources
 import androidx.core.content.edit
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.unit.LayoutDirection
+import tv.own.owntv.core.i18n.AppLocale
 import kotlin.system.exitProcess
 
 /** The language of the pages: that of the television when they are written in it, English otherwise, or the one chosen in the settings. */
@@ -32,4 +41,22 @@ enum class AppLanguage(val tag: String?) {
             exitProcess(0)
         }
     }
+}
+
+/**
+ * [content] in the language of the app, whatever that of the television: a page would otherwise follow the
+ * television for its texts, and for its direction when that one is written from right to left.
+ */
+@Composable
+fun InAppLanguage(content: @Composable () -> Unit) {
+    val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val inLanguage = remember(context, configuration) { AppLocale.wrapForCompose(context, AppLanguage.tag(context)) }
+    CompositionLocalProvider(
+        LocalContext provides inLanguage,
+        LocalResources provides inLanguage.resources,
+        LocalConfiguration provides inLanguage.resources.configuration,
+        LocalLayoutDirection provides LayoutDirection.Ltr,
+        content = content,
+    )
 }

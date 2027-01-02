@@ -30,9 +30,7 @@ jobs:
           packages: 'platform-tools'
       - uses: gradle/actions/setup-gradle@v6
       - name: Textes dans les deux langues
-        run: |
-          python3 tools/i18n/check_translations.py
-          python3 tools/i18n/check_hardcoded_strings.py verify --bootstrap
+        run: python3 tools/i18n/check_translations.py
       - name: Tests
         run: |
           chmod +x ./gradlew

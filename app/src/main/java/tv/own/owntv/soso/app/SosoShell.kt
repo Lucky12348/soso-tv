@@ -36,7 +36,6 @@ import tv.own.owntv.core.launcher.LauncherLaunch
 import tv.own.owntv.core.live.WatchSession
 import tv.own.owntv.core.settings.SettingsRepository
 import tv.own.owntv.core.subtitles.SubtitleController
-import tv.own.owntv.core.update.UpdateManager
 import tv.own.owntv.features.live.LiveViewModel
 import tv.own.owntv.features.movies.MovieViewModel
 import tv.own.owntv.features.pip.rememberShellPictureInPicture
@@ -149,7 +148,7 @@ fun SosoShell(
         scope.launch {
             vodVm.openMovie(id)
             app.titleFrom = null
-            if (!movieVm.playByIdAsync(id, from) { show(OnPlayer.FILM) }) app.message = R.string.soso_player_title_failed
+            if (movieVm.playById(id, from)) show(OnPlayer.FILM) else app.message = R.string.soso_player_title_failed
             app.screen = Screen.FILMS
         }
     }
@@ -159,7 +158,7 @@ fun SosoShell(
             vodVm.openSeries(series)
             vodVm.series.place.inEpisodes = true
             app.titleFrom = null
-            if (!seriesVm.playFromHomeAsync(series, id, from) { show(OnPlayer.EPISODE) }) app.message = R.string.soso_player_title_failed
+            if (seriesVm.playById(series, id, from)) show(OnPlayer.EPISODE) else app.message = R.string.soso_player_title_failed
             app.screen = Screen.SERIES
         }
     }
@@ -333,7 +332,6 @@ private fun Background(
         session.livePrevious = { liveVm.previousChannel() }
         onDispose { session.livePrevious = null }
     }
-    LaunchedEffect(shown) { liveVm.onPlayerMode(mini = false, open = shown != OnPlayer.NOTHING) }
 
     val sleep = koinInject<SleepTimer>()
     DisposableEffect(app, sleep) {

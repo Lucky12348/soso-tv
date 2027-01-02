@@ -31,8 +31,6 @@ import tv.own.owntv.soso.SosoSettings
 fun PlayerPicture(onExo: Boolean, preview: LivePreviewEngine, player: OwnTVPlayer, alone: Boolean, modifier: Modifier = Modifier, settings: SettingsRepository = koinInject(), soso: SosoSettings = koinInject()) {
     val films by settings.autoFrameRateFilms.collectAsStateWithLifecycle(false)
     val live by settings.autoFrameRateLive.collectAsStateWithLifecycle(false)
-    val resolution by settings.afrMatchResolution.collectAsStateWithLifecycle(false)
-    val pause by settings.afrPauseSecs.collectAsStateWithLifecycle(0)
     val sharp = rememberSharp(onExo, preview, player, soso)
     Box(modifier.fillMaxSize().background(Color.Black)) {
         if (onExo) {
@@ -40,10 +38,9 @@ fun PlayerPicture(onExo: Boolean, preview: LivePreviewEngine, player: OwnTVPlaye
         } else {
             MpvVideoSurface(
                 player, Modifier.fillMaxSize(),
-                autoFrameRateFilms = films && !alone, autoFrameRateLive = live && !alone,
-                afrMatchResolution = resolution, afrHoldSecs = pause, sharp = sharp,
+                autoFrameRateFilms = films && !alone, autoFrameRateLive = live && !alone, sharp = sharp,
             )
-            if (!alone) SubtitleOverlay(player, Modifier.fillMaxSize(), sizeScale = 1f)
+            if (!alone) SubtitleOverlay(player, Modifier.fillMaxSize())
         }
     }
 }

@@ -590,4 +590,6 @@
     <string name="soso_settings_language_fr">Français</string>
     <string name="soso_settings_language_en">English</string>
     <string name="soso_matches_perhaps">%1$s, to check</string>
+    <string name="soso_wake_title">Open on wake-up</string>
+    <string name="soso_wake_text">soso tv opens when the TV wakes up</string>
 </resources>

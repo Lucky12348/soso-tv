@@ -228,24 +228,32 @@ class DirectViewModel(
         val patterns = Finder.patterns(asked.text)
         if (patterns.isEmpty() || asked.lib.sources.isEmpty()) return@mapLatest emptyList()
         // The whole of them would not fit in memory: the database gives those that can answer, without their order.
-        val some = ids("nameKey GLOB ?".let { one -> patterns.joinToString(" AND ") { one } }, patterns, asked.lib.sources).ifEmpty {
-            if (asked.text.trim().length > 3) ids("REPLACE(REPLACE(nameKey, '-', ''), ' ', '') GLOB ?", listOf(Finder.joinedPattern(asked.text)), asked.lib.sources) else emptyList()
+        val some = named(patterns.joinToString(" AND ") { "nameKey GLOB ?" }, patterns, asked.lib.sources).ifEmpty {
+            if (asked.text.trim().length > 3) named("REPLACE(REPLACE(nameKey, '-', ''), ' ', '') GLOB ?", listOf(Finder.joinedPattern(asked.text)), asked.lib.sources) else emptyList()
         }
         val inside = asked.lib.tree.categoryIds.toSet()
-        val channels = some.mapNotNull { channelDao.getById(it) }.filter { it.categoryId in inside && asked.lib.shown(it) }
-        val groups = ChannelSorter.group(channels, asked.merge) { it.name }.map { it.upTo(asked.quality) }
-        Finder(groups.sortedByDescending { g -> g.versions.any { v -> v.name.languages.any(HOME::contains) } }) { it.title }.find(asked.text)
+        // Only the channels that will be seen are read whole: this runs at every letter.
+        val seen = closest(ChannelSorter.group(some.filter { it.category in inside }, asked.merge) { it.name }, asked.text)
+            .take(MOST_SEEN).flatMapTo(HashSet()) { g -> g.versions.map { it.item.id } }
+        val channels = some.filter { it.id in seen }.mapNotNull { channelDao.getById(it.id) }.filter(asked.lib::shown)
+        closest(ChannelSorter.group(channels, asked.merge) { it.name }.map { it.upTo(asked.quality) }, asked.text)
     }.flowOn(Dispatchers.Default)
 
     private class Looked(val lib: Library, val text: String, val merge: Boolean, val quality: TopQuality)
 
-    private suspend fun ids(where: String, bound: List<String>, sources: List<Long>): List<Long> {
+    /** What is enough of a channel to tell if it answers. */
+    private class Named(val id: Long, val category: Long?, val name: String)
+
+    private fun <T> closest(groups: List<ChannelGroup<T>>, text: String): List<ChannelGroup<T>> =
+        Finder(groups.sortedByDescending { g -> g.versions.any { v -> v.name.languages.any(HOME::contains) } }) { it.title }.find(text)
+
+    private suspend fun named(where: String, bound: List<String>, sources: List<Long>): List<Named> {
         val near = HOME_CODES.joinToString(" OR ") { "name LIKE '$it%'" }
-        val sql = "SELECT id FROM channels WHERE sourceId IN (${sources.joinToString(",")}) AND $where ORDER BY ($near) DESC, sourceId, sortOrder LIMIT $MOST_FOUND"
+        val sql = "SELECT id, categoryId, name FROM channels WHERE sourceId IN (${sources.joinToString(",")}) AND $where ORDER BY ($near) DESC, sourceId, sortOrder LIMIT $MOST_FOUND"
         return db.useReaderConnection { connection ->
             connection.usePrepared(sql) { row ->
                 bound.forEachIndexed { i, text -> row.bindText(i + 1, text) }
-                buildList { while (row.step()) add(row.getLong(0)) }
+                buildList { while (row.step()) add(Named(row.getLong(0), if (row.isNull(1)) null else row.getLong(1), row.getText(2))) }
             }
         }
     }
@@ -275,6 +283,7 @@ class DirectViewModel(
         /** More than any provider puts in one category. */
         const val MAX_CHANNELS = 5_000
         const val MOST_FOUND = 300
+        const val MOST_SEEN = 40
         val FAVORITES = DirectPage.Channels(Bouquet.Favorites)
         val HOME = setOf("fr", "ar")
         val HOME_CODES = listOf("FR", "AR")

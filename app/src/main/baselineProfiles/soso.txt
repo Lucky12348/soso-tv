@@ -1,0 +1,9 @@
+# Compiled ahead at installation, so that the first pages do not wait. Compose, Coil and Room bring their own rules.
+Ltv/own/owntv/**;
+HSPLtv/own/owntv/**->**(**)**
+Lorg/koin/**;
+HSPLorg/koin/**->**(**)**
+Lkotlinx/coroutines/**;
+HSPLkotlinx/coroutines/**->**(**)**
+Lokhttp3/**;
+HSPLokhttp3/**->**(**)**

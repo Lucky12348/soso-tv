@@ -21,4 +21,11 @@ class ImageCacheSizingTest {
     fun `low-RAM keeps 10 percent with no floor`() {
         assertEquals((128L * mb * 0.10).toLong(), imageMemoryCacheBytes(128L * mb, lowRam = true))
     }
+
+    @Test
+    fun `the disk keeps 5 percent of the free space, within bounds`() {
+        assertEquals(100L * mb, imageDiskCacheBytes(2_000L * mb))
+        assertEquals(250L * mb, imageDiskCacheBytes(50_000L * mb))
+        assertEquals(32L * mb, imageDiskCacheBytes(0))
+    }
 }

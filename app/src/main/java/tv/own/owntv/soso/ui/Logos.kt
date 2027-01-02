@@ -43,14 +43,14 @@ import tv.own.owntv.soso.sort.plain
 internal object KnownLogos {
     private const val ROOT = "https://raw.githubusercontent.com/tv-logo/tv-logos/main/countries/"
     private val NOT_KEY = Regex("[^A-Z0-9]")
-    private var paths: Map<String, String>? = null
+    @Volatile private var paths: Map<String, String>? = null
 
-    fun of(context: Context, title: String): String? {
-        val known = paths ?: context.resources.openRawResource(R.raw.soso_logos).bufferedReader().useLines { lines ->
-            lines.filter { ' ' in it }.associate { it.substringBefore(' ').uppercase(Locale.ROOT) to it.substringAfter(' ') }
-        }.also { paths = it }
-        return known[keyOf(title)]?.let { ROOT + it }
-    }
+    fun of(context: Context, title: String): String? = load(context)[keyOf(title)]?.let { ROOT + it }
+
+    /** Read once, before the first page needs it. */
+    fun load(context: Context): Map<String, String> = paths ?: context.resources.openRawResource(R.raw.soso_logos).bufferedReader().useLines { lines ->
+        lines.filter { ' ' in it }.associate { it.substringBefore(' ').uppercase(Locale.ROOT) to it.substringAfter(' ') }
+    }.also { paths = it }
 
     fun keyOf(title: String): String = title.plain().replace("+", "PLUS").replace(NOT_KEY, "")
 }

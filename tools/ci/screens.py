@@ -306,6 +306,15 @@ def films_and_series():
     shot("film-options")
     press("BACK")
 
+    # This film lasts 25 seconds: at its end the app goes back to its page by itself.
+    press("RIGHT", "CENTER")
+    time.sleep(4)
+    press("CENTER")
+    time.sleep(40)
+    wait_for("Ajouter à ma liste", "retour à la fiche à la fin d'un film", 20)
+    shot("film-fini")
+    press("BACK")
+
     home("RIGHT", "RIGHT", "CENTER")
     expect("Séries", "séries")
     shot("series")

@@ -2,30 +2,23 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- INTERNET, ACCESS_NETWORK_STATE, FOREGROUND_SERVICE, FOREGROUND_SERVICE_DATA_SYNC and
-         POST_NOTIFICATIONS are declared by :core, together with WorkManager's foreground-service
-         host: core is what does the networking and runs the sync/download worker. They merge in
-         from there — see core/src/main/AndroidManifest.xml. -->
+    <!-- The network, notification and start-up permissions come with OwnTV's library. -->
 
-    <!-- In-app updates: hand the downloaded release APK to the system installer. -->
+    <!-- The app installs its own updates. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- From Android 12 the app puts its own updates in place without asking (AutoUpdate.kt). -->
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
 
-    <!-- MODIFY_AUDIO_SETTINGS is declared by :player-core, which owns VolumeBoost. -->
-
-    <!-- Android TV provider writes for Watch Next cards. -->
+    <!-- The "continue watching" cards of the television's home page. -->
     <uses-permission android:name="com.android.providers.tv.permission.WRITE_EPG_DATA" />
 
-    <!-- Settings › App › Auto start. From Android 10 an app may open itself from the background only
-         with "Display over other apps"; soso tv asks for it when an auto-start option is turned on and
-         draws nothing over other apps. RECEIVE_BOOT_COMPLETED merges in from :core. The wake listener
-         is a specialUse foreground service: no other type describes waiting for the screen to come on. -->
+    <!-- Opening when the television turns on or wakes up. From Android 10 this needs "Display over other apps",
+         asked for when the setting is turned on; nothing is drawn over other apps. Waiting for the screen to
+         come on is a foreground service of no particular type. -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 
-    <!-- TV-first app, but allow non-TV installs too: touchscreen optional, and leanback is NOT required
-         (required=true blocked plain phones / non-TV armv7a boxes that don't report the leanback feature). -->
+    <!-- Made for televisions, but boxes that do not say they are one can install it too. -->
     <uses-feature
         android:name="android.hardware.touchscreen"
         android:required="false" />
@@ -33,18 +26,8 @@
         android:name="android.software.leanback"
         android:required="false" />
 
-    <!-- Voice search hands the listening to the system's speech recogniser, so no microphone permission
-         is needed. From Android 11 the app can only see that recogniser if it names the action here;
-         without it Search would hide the microphone even where one exists. -->
+    <!-- The voice recognition of the system, which Android 11 hides unless it is named here. -->
     <queries>
-        <intent>
-            <action android:name="android.intent.action.VIEW" />
-            <data android:scheme="content" android:mimeType="video/*" />
-        </intent>
-        <intent>
-            <action android:name="android.intent.action.VIEW" />
-            <data android:scheme="content" android:mimeType="audio/*" />
-        </intent>
         <intent>
             <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
         </intent>
@@ -63,18 +46,7 @@
         android:theme="@style/Theme.Soso"
         android:usesCleartextTraffic="true">
 
-        <!-- Exposes the downloaded update APK to the system installer. -->
-        <provider
-            android:name="androidx.core.content.FileProvider"
-            android:authorities="${applicationId}.fileprovider"
-            android:exported="false"
-            android:grantUriPermissions="true">
-            <meta-data
-                android:name="android.support.FILE_PROVIDER_PATHS"
-                android:resource="@xml/file_paths" />
-        </provider>
-
-        <!-- Disable WorkManager default auto-init; OwnTVApp provides Configuration. -->
+        <!-- OwnTVApp sets WorkManager up itself. -->
         <provider
             android:name="androidx.startup.InitializationProvider"
             android:authorities="${applicationId}.androidx-startup"
@@ -86,12 +58,8 @@
                 tools:node="remove" />
         </provider>
 
-        <!-- LEANBACK_LAUNCHER shows it on TV launchers; LAUNCHER on phone/tablet/box home screens.
-             configChanges: a remote waking up (keyboard/navigation), an HDR or frame-rate mode switch
-             (uiMode/colorMode/screen*) or a density change must not rebuild the Activity mid-film.
-             locale|layoutDirection are left out on purpose: a script-family language switch still needs
-             its one recreate (LocalizedContent). The picture-in-picture window resizes the activity,
-             which screenSize|smallestScreenSize|screenLayout keep alive. -->
+        <!-- configChanges: a remote that wakes up, a switch to HDR or to another frame rate, or the small window
+             must not restart the page in the middle of a film. -->
         <activity
             android:name=".MainActivity"
             android:banner="@drawable/soso_banner"
@@ -118,9 +86,8 @@
             </intent-filter>
         </activity>
 
-        <!-- Auto start (AutoStart.kt). Both run in the bare :autostart process, where OwnTVApp starts
-             nothing, so the wake listener does not keep the whole app in memory. The receiver is
-             exported because these are system broadcasts; the service is not. -->
+        <!-- Both run in a process of their own, where OwnTVApp starts nothing: waiting costs little memory.
+             The receiver is exported for the system, which is the one to call it. -->
         <receiver
             android:name=".features.autostart.AutoStartReceiver"
             android:process=":autostart"

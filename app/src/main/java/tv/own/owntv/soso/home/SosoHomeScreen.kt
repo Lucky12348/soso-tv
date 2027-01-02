@@ -150,20 +150,19 @@ fun SosoHomeScreen(
     val films by movieVm.favoriteIds.collectAsStateWithLifecycle()
     val series by seriesVm.favoriteIds.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { vm.refresh() }
-    LaunchedEffect(state.channels) { liveVm.ensureNowPlaying(state.channels.take(MOST_CARDS)) }
     val now = rememberNow()
+    LaunchedEffect(state.channels, now) { liveVm.ensureNowPlaying(state.channels.take(MOST_CARDS)) }
     val videos = remember(state, films, series) {
         state.videos.mapNotNull { item ->
-            val picture = state.pictures[item.homeKey]
             val part = if (item.durationMs > 0) (item.positionMs.toFloat() / item.durationMs).coerceIn(0f, 1f) else null
             when (item) {
                 is HeroItem.MovieHero -> ResumeCard(
                     item.homeKey, VodSorter.parse(item.movie.name).title, ResumeKind.Movie((item.durationMs - item.positionMs).takeIf { item.durationMs > 0 }),
-                    picture ?: item.movie.posterUrl, null, part, item.lastEngagementAt, { vm.forget(item) }, Mine(item.movie.id in films) { movieVm.toggleFavorite(item.movie) },
+                    item.movie.backdropUrl?.ifBlank { null } ?: item.movie.posterUrl, null, part, item.lastEngagementAt, { vm.forget(item) }, Mine(item.movie.id in films) { movieVm.toggleFavorite(item.movie) },
                 ) { actions.movie(item.movie.id, item.seekToMs) }
                 is HeroItem.SeriesHero -> ResumeCard(
                     item.homeKey, VodSorter.parse(item.series.name).title, ResumeKind.Episode(item.episode.seasonNumber, item.episode.episodeNumber),
-                    picture ?: item.series.posterUrl, null, part, item.lastEngagementAt, { vm.forget(item) }, Mine(item.series.id in series) { seriesVm.toggleFavorite(item.series) },
+                    item.series.backdropUrl?.ifBlank { null } ?: item.series.posterUrl, null, part, item.lastEngagementAt, { vm.forget(item) }, Mine(item.series.id in series) { seriesVm.toggleFavorite(item.series) },
                 ) { actions.episode(item.series.id, item.episode.id, item.seekToMs) }
                 is HeroItem.LiveHero -> null
             }
