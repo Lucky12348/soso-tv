@@ -9,6 +9,7 @@
 - Matchs : les chaînes d'un match sont cherchées de nouveau quand le guide change.
 - Sous-titres : le réglage de la taille fonctionne.
 - Profils : après cinq codes faux, l'attente ne s'annule plus en quittant la page.
+- Listes : pendant une recherche, la première ligne de résultats ne se retrouve plus à moitié cachée.
 - Recherche et démarrage plus légers, et beaucoup de code inutile retiré.
 
 ## 0.6.0

@@ -70,6 +70,7 @@ import tv.own.owntv.soso.ui.SosoColors
 import tv.own.owntv.soso.ui.SosoIcon
 import tv.own.owntv.soso.ui.SosoIconView
 import tv.own.owntv.soso.ui.SosoScreen
+import tv.own.owntv.soso.ui.StartAt
 import tv.own.owntv.soso.ui.WaitingCard
 import tv.own.owntv.soso.ui.WideCard
 import tv.own.owntv.soso.ui.capName
@@ -449,14 +450,14 @@ private fun Lines(
     modifier: Modifier, onPick: (Int, Int) -> Unit,
 ) {
     val state = rememberLazyListState(at)
-    LaunchedEffect(at) { state.animateScrollToItem(at) }
+    state.StartAt(at, lines.map { it.key })
     LazyColumn(modifier, state, userScrollEnabled = false, contentPadding = PaddingValues(bottom = u(18)), verticalArrangement = Arrangement.spacedBy(u(1.1))) {
         itemsIndexed(lines, key = { _, l -> l.key }) { i, l ->
             val column = columnOf(l)
             Column {
                 Line(l.name, 1.6, Modifier.padding(start = u(4.5), bottom = u(0.3)), 600, if (inside && i == at) SosoColors.Gold else SosoColors.Soft)
                 val across = rememberLazyListState(column)
-                LaunchedEffect(column) { across.animateScrollToItem((column - 1).coerceAtLeast(0)) }
+                across.StartAt((column - 1).coerceAtLeast(0), remember(l.groups) { l.groups.map { it.key } })
                 LazyRow(state = across, userScrollEnabled = false, contentPadding = PaddingValues(horizontal = u(4)), horizontalArrangement = Arrangement.spacedBy(u(0.6))) {
                     itemsIndexed(l.groups, key = { _, g -> g.key }) { c, group ->
                         val chosen = inside && i == at && c == column

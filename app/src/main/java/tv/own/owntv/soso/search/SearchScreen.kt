@@ -24,7 +24,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -60,6 +59,7 @@ import tv.own.owntv.soso.ui.SosoColors
 import tv.own.owntv.soso.ui.SosoIcon
 import tv.own.owntv.soso.ui.SosoIconView
 import tv.own.owntv.soso.ui.SosoScreen
+import tv.own.owntv.soso.ui.StartAt
 import tv.own.owntv.soso.ui.capName
 import tv.own.owntv.soso.ui.pageKeys
 import tv.own.owntv.soso.ui.rememberPageKeys
@@ -266,14 +266,14 @@ fun SearchContent(
 @Composable
 private fun FoundLines(lines: List<Pair<String, List<Found>>>, at: Int, active: Boolean, columnOf: (Pair<String, List<Found>>) -> Int, modifier: Modifier, onPick: (Int, Int) -> Unit) {
     val state = rememberLazyListState(at)
-    LaunchedEffect(at) { state.animateScrollToItem(at) }
+    state.StartAt(at, lines.map { it.first })
     LazyColumn(modifier, state, userScrollEnabled = false, contentPadding = PaddingValues(bottom = u(18)), verticalArrangement = Arrangement.spacedBy(u(1.1))) {
         itemsIndexed(lines, key = { _, l -> l.first }) { i, l ->
             val column = columnOf(l)
             Column {
                 Line(l.first, 1.6, Modifier.padding(start = u(1), bottom = u(0.3)), 600, if (active && i == at) SosoColors.Gold else SosoColors.Soft)
                 val across = rememberLazyListState(column)
-                LaunchedEffect(column) { across.animateScrollToItem((column - 1).coerceAtLeast(0)) }
+                across.StartAt((column - 1).coerceAtLeast(0), remember(l.second) { l.second.map { it.key } })
                 LazyRow(state = across, userScrollEnabled = false, contentPadding = PaddingValues(start = u(0.5), end = u(4)), horizontalArrangement = Arrangement.spacedBy(u(0.6))) {
                     itemsIndexed(l.second, key = { _, f -> f.key }) { c, thing ->
                         val chosen = active && i == at && c == column

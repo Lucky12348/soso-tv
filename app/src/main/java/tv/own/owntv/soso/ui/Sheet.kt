@@ -10,6 +10,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -28,6 +33,16 @@ fun SheetLine(chosen: Boolean, modifier: Modifier = Modifier, height: Double = 5
         verticalAlignment = Alignment.CenterVertically,
         content = content,
     )
+}
+
+/** A list that gets new lines above the first one shown slides down with it: [line] comes back to the start at once. */
+@Composable
+fun LazyListState.StartAt(line: Int, keys: List<Any>) {
+    var known by remember { mutableStateOf(keys) }
+    LaunchedEffect(line, keys) {
+        if (keys == known) animateScrollToItem(line) else scrollToItem(line)
+        known = keys
+    }
 }
 
 /** Keeps the chosen line in sight, with a few lines around it. */

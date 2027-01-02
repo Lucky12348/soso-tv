@@ -71,6 +71,7 @@ import tv.own.owntv.soso.ui.SosoColors
 import tv.own.owntv.soso.ui.SosoIcon
 import tv.own.owntv.soso.ui.SosoIconView
 import tv.own.owntv.soso.ui.SosoScreen
+import tv.own.owntv.soso.ui.StartAt
 import tv.own.owntv.soso.ui.chosenFrame
 import tv.own.owntv.soso.ui.clockLength
 import tv.own.owntv.soso.ui.pageKeys
@@ -313,7 +314,7 @@ fun HomeContent(
                 }
                 val at = columnOf(r)
                 val across = rememberLazyListState()
-                LaunchedEffect(at) { across.animateScrollToItem((at - CARDS_ACROSS + 2).coerceAtLeast(0)) }
+                across.StartAt((at - CARDS_ACROSS + 2).coerceAtLeast(0), remember(line.cards) { line.cards.map { it.key } })
                 LazyRow(Modifier.height(u(12)), across, userScrollEnabled = false, contentPadding = PaddingValues(horizontal = u(4)), horizontalArrangement = Arrangement.spacedBy(u(0.5))) {
                     itemsIndexed(line.cards, key = { _, c -> c.key }) { c, card -> Card(card, active && c == at) }
                 }
