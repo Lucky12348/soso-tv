@@ -22,8 +22,8 @@ import tv.own.owntv.soso.sort.titleKey
 /** An episode as it was, or will be, first shown. [at] is null while only the day is known, both while none is. */
 data class Airing(val season: Int, val number: Int, val day: LocalDate?, val at: Long?)
 
-/** The names a series is known by, and its number on IMDb. Empty when it is not found. */
-data class KnownAs(val names: List<String> = emptyList(), val imdb: String? = null)
+/** The names a series is known by, its number on IMDb and the year it began. Empty when it is not found. */
+data class KnownAs(val names: List<String> = emptyList(), val imdb: String? = null, val year: Int? = null)
 
 /** When a series is on, wherever it comes from. [names] are all the names it is known by. */
 data class Broadcast(val names: List<String>, val ended: Boolean, val airings: List<Airing>)
@@ -74,7 +74,7 @@ class BroadcastDates(context: Context, private val client: OkHttpClient) {
                 TvMaze.named(answers).take(MOST_TITLES).firstNotNullOfOrNull { (id, called) ->
                     val all = (listOf(called) + akas(id)).distinctBy { it.titleKey() }
                     val same = all.any { known -> known.titleKey().let { if (begun) it.startsWith(title) else it == title } }
-                    if (same) KnownAs(all, TvMaze.imdb(answers, id)) else null
+                    if (same) KnownAs(all, TvMaze.imdb(answers, id), TvMaze.year(answers, id)) else null
                 }.let { it ?: KnownAs() }.also { asked[key] = it }
             } catch (e: IOException) {
                 Log.i(TAG, "no other names: ${e.message}")
@@ -147,6 +147,8 @@ internal object TvMaze {
 
     /** The series found, the closest first. */
     fun named(answers: JSONArray): List<Pair<Long, String>> = shows(answers).mapNotNull { show -> text(show, "name")?.let { show.optLong("id") to it } }
+
+    fun year(answers: JSONArray, id: Long): Int? = shows(answers).firstOrNull { it.optLong("id") == id }?.let(::yearOf)
 
     fun imdb(answers: JSONArray, id: Long): String? = shows(answers).firstOrNull { it.optLong("id") == id }?.optJSONObject("externals")?.let { text(it, "imdb") }?.takeIf { it.startsWith("tt") }
 

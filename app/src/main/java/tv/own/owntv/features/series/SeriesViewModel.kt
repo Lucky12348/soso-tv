@@ -353,7 +353,7 @@ class SeriesViewModel(
     /** The page gives the series its clean name: the one of the source, which says the language, is read again. */
     private suspend fun spoken(show: SeriesEntity, episode: EpisodeEntity): SpokenEpisode {
         val name = VodSorter.parse(seriesDao.getSeriesById(show.id)?.name ?: show.name, series = true)
-        return SpokenEpisode(name.title, episode.seasonNumber, episode.episodeNumber, name.languages, name.subtitled)
+        return SpokenEpisode(name.title, episode.seasonNumber, episode.episodeNumber, name.languages, name.subtitled, name.year ?: show.year)
     }
 
     private suspend fun currentProfileId(): Long? {

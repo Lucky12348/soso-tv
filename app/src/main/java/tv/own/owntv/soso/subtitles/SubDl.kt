@@ -15,10 +15,10 @@ import tv.own.owntv.soso.SosoSettings
 import tv.own.owntv.soso.sort.titleKey
 
 /** A file of subtitles that can be had. [packed] when it comes with others in a zip. */
-data class OnlineFile(val id: String, val language: String, val url: String, val packed: Boolean)
+data class OnlineFile(val id: String, val language: String, val url: String, val packed: Boolean, val ending: String = "srt")
 
-/** An episode, as it is asked for. [names] are those of its series, [imdb] its number there. */
-data class Wanted(val names: List<String>, val imdb: String?, val season: Int, val episode: Int, val languages: List<String>)
+/** An episode, as it is asked for. [names] are those of its series, [imdb] its number there, [year] when it began. */
+data class Wanted(val names: List<String>, val imdb: String?, val season: Int, val episode: Int, val languages: List<String>, val year: Int? = null)
 
 /** The key is refused, or has been used too much today. */
 class KeyRefused : IOException("key refused")
@@ -34,7 +34,7 @@ class SubDl(private val client: OkHttpClient, private val soso: SosoSettings) {
             wanted.names.take(2).firstNotNullOfOrNull { name ->
                 val answer = ask(wanted, "film_name" to name)
                 // The subtitles are those of the first title: another one may be the right one.
-                val (first, id) = SubDlAnswers.title(answer, known) ?: return@firstNotNullOfOrNull null
+                val (first, id) = SubDlAnswers.title(answer, known, wanted.year) ?: return@firstNotNullOfOrNull null
                 SubDlAnswers.files(if (first) answer else ask(wanted, "sd_id" to id), wanted).ifEmpty { null }
             }.orEmpty()
         }
@@ -48,7 +48,7 @@ class SubDl(private val client: OkHttpClient, private val soso: SosoSettings) {
         }
         // Said to be a zip or not, its first letters tell.
         if (bytes.size > 2 && bytes[0] == 'P'.code.toByte() && bytes[1] == 'K'.code.toByte()) unpack(bytes, season, episode)
-        else (endingOf(file.url) ?: "srt") to bytes
+        else file.ending to bytes
     }
 
     /** Whether [key] is accepted. Throws when SubDL cannot be reached. */
@@ -130,10 +130,19 @@ internal object SubDlAnswers {
 
     private fun JSONArray?.objects(): List<JSONObject> = if (this == null) emptyList() else (0 until length()).mapNotNull { optJSONObject(it) }
 
-    /** The title called by one of the [names], and whether it is the first. */
-    fun title(answer: JSONObject, names: Set<String>): Pair<Boolean, String>? = answer.optJSONArray("results").objects()
-        .withIndex().firstOrNull { (_, it) -> it.optString("name").titleKey() in names || it.optString("original_name").titleKey() in names }
-        ?.let { (i, it) -> (i == 0) to it.optString("sd_id") }?.takeIf { it.first || it.second.isNotEmpty() }
+    /**
+     * The title called by one of the [names], and whether it is the first. SubDL finds a series by any of its names
+     * but answers with the English one, "Far Away" for Uzak Şehir: the year then says whether it is the right one.
+     */
+    fun title(answer: JSONObject, names: Set<String>, year: Int?): Pair<Boolean, String>? {
+        val all = answer.optJSONArray("results").objects()
+        val called = all.indexOfFirst { it.optString("name").titleKey() in names || it.optString("original_name").titleKey() in names }
+        val at = if (called >= 0) called else all.indexOfFirst { one ->
+            val began = one.optInt("year").takeIf { it > 0 }
+            if (year == null || began == null) all.size == 1 else year - began in -1..1
+        }
+        return all.getOrNull(at)?.let { (at == 0) to it.optString("sd_id") }?.takeIf { it.first || it.second.isNotEmpty() }
+    }
 
     fun files(answer: JSONObject, wanted: Wanted): List<OnlineFile> {
         class Found(val file: OnlineFile, val deaf: Boolean)
@@ -143,7 +152,7 @@ internal object SubDlAnswers {
             val loose = one.optJSONArray("unpack_files").objects().filter { file ->
                 val season = file.optInt("season")
                 (season == 0 || season == wanted.season) && file.optInt("episode") == wanted.episode && (file.optString("format").lowercase() in ENDINGS || endingOf(file.optString("name")) != null)
-            }.mapNotNull { file -> address(file)?.let { Found(OnlineFile(idOf(it), languageOf(file) ?: language, it, packed = false), deaf || file.optBoolean("hi")) } }
+            }.mapNotNull { file -> address(file)?.let { Found(OnlineFile(idOf(it), languageOf(file) ?: language, it, packed = false, ending = file.optString("format").lowercase().takeIf { f -> f in ENDINGS } ?: endingOf(file.optString("name")) ?: "srt"), deaf || file.optBoolean("hi")) } }
             loose.ifEmpty {
                 val season = one.optInt("season")
                 val first = one.optInt("episode_from").takeIf { it > 0 } ?: one.optInt("episode")

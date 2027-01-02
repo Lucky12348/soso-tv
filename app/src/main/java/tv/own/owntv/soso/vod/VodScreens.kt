@@ -274,7 +274,7 @@ fun SeriesListScreen(
     LaunchedEffect(picked.id, next?.id, order, chosenSubtitles, hasKey) {
         val first = next ?: return@LaunchedEffect
         if (order == null) return@LaunchedEffect
-        val episode = SpokenEpisode(picked.name.title, first.seasonNumber, first.episodeNumber, picked.name.languages, picked.name.subtitled)
+        val episode = SpokenEpisode(picked.name.title, first.seasonNumber, first.episodeNumber, picked.name.languages, picked.name.subtitled, picked.name.year ?: show?.year)
         val wanted = subtitles.wantedFor(episode)
         online = when {
             wanted.isEmpty() -> OnlineState.Needless

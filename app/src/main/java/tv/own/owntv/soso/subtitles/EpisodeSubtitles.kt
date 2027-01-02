@@ -29,7 +29,7 @@ import tv.own.owntv.soso.sort.titleKey
 import tv.own.owntv.soso.vod.BroadcastDates
 
 /** An episode of the series called [title]. [languages] are those of its sound, or of the subtitles in its picture when [subtitled]. */
-data class SpokenEpisode(val title: String, val season: Int, val episode: Int, val languages: Set<String>, val subtitled: Boolean)
+data class SpokenEpisode(val title: String, val season: Int, val episode: Int, val languages: Set<String>, val subtitled: Boolean, val year: Int? = null)
 
 /** How the search for subtitles went. */
 sealed interface SubtitleSearch {
@@ -77,7 +77,7 @@ class EpisodeSubtitles(
     /** What is online for [episode], without anything being played. Throws as the network does. */
     suspend fun look(episode: SpokenEpisode, languages: List<String>): List<OnlineFile> {
         val facts = broadcasts.knownAs(episode.title)
-        val wanted = Wanted((facts.names + episode.title).distinctBy { it.titleKey() }, facts.imdb, episode.season, episode.episode, languages)
+        val wanted = Wanted((facts.names + episode.title).distinctBy { it.titleKey() }, facts.imdb, episode.season, episode.episode, languages, facts.year ?: episode.year)
         known[wanted]?.let { return it }
         return online.find(wanted).also { known[wanted] = it }
     }

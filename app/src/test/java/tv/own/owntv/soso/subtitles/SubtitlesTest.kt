@@ -32,8 +32,27 @@ class SubtitlesTest {
     @Test
     fun `a title that is not the one asked for is left alone`() {
         val answer = JSONObject("""{"status":true,"results":[{"sd_id":"sd1","name":"Autre chose"},{"sd_id":"sd2","name":"La route du sel"}]}""")
-        assertEquals(false to "sd2", SubDlAnswers.title(answer, setOf("La Route du Sel".titleKey())))
-        assertNull(SubDlAnswers.title(answer, setOf("l'orbite")))
+        assertEquals(false to "sd2", SubDlAnswers.title(answer, setOf("La Route du Sel".titleKey()), null))
+        assertNull(SubDlAnswers.title(answer, setOf("l'orbite"), null))
+    }
+
+    @Test
+    fun `the english name of the same year is the one asked for`() {
+        val answer = JSONObject("""{"status":true,"results":[{"sd_id":12678921,"name":"Far Away","year":2024}]}""")
+        val names = setOf("Uzak Şehir".titleKey())
+        assertEquals(true to "12678921", SubDlAnswers.title(answer, names, 2024))
+        assertEquals(true to "12678921", SubDlAnswers.title(answer, names, null))
+        assertNull(SubDlAnswers.title(answer, names, 2011))
+    }
+
+    @Test
+    fun `a real answer is read`() {
+        val answer = JSONObject(
+            """{"status":true,"subtitles":[{"lang":"Arabic","url":"/subtitle/3826487-8752339.zip?api_key=k","season":1,"episode":1,"language":"AR","hi":false,"episode_from":1,"episode_end":28,"full_season":false,
+            "unpack_files":[{"file_n_id":"HX","name":"Uzak.ehir.-.1.BLM.ar.srt","season":1,"episode":1,"language":"AR","hi":false,"format":"srt","url":"/subtitle/b3/HX?api_key=k"}]}]}""",
+        )
+        assertEquals(listOf("/subtitle/b3/HX?api_key=k"), SubDlAnswers.files(answer, wanted.copy(episode = 1)).map { it.url })
+        assertEquals(emptyList<OnlineFile>(), SubDlAnswers.files(answer, wanted.copy(episode = 2)))
     }
 
     @Test
