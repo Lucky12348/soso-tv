@@ -2,33 +2,47 @@ package tv.own.owntv.soso.player
 
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.util.Locale
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import tv.own.owntv.R
 import tv.own.owntv.player.PlaybackEngine
 import tv.own.owntv.player.SkipAction
 import tv.own.owntv.player.SkipSegmentController
 import tv.own.owntv.player.ZoomMode
+import tv.own.owntv.soso.subtitles.EpisodeSubtitles
+import tv.own.owntv.soso.subtitles.SubtitleSearch
 import tv.own.owntv.soso.ui.BarPill
+import tv.own.owntv.soso.ui.Line
+import tv.own.owntv.soso.ui.SosoColors
 import tv.own.owntv.soso.ui.SosoIcon
+import tv.own.owntv.soso.ui.SosoUnits
 import tv.own.owntv.soso.ui.pageKeys
 import tv.own.owntv.soso.ui.rememberPageKeys
+import tv.own.owntv.soso.ui.u
 
 private enum class Up { NOTHING, BAR, TRACKS }
 
@@ -45,7 +59,7 @@ private const val LEAVE_MS = 5_000L
  * it, OK stops it and starts it again, down shows the buttons. Back hides the bar, then leaves.
  */
 @Composable
-fun VodControls(engine: PlaybackEngine, onExit: () -> Unit, modifier: Modifier = Modifier, skip: SkipSegmentController = koinInject()) {
+fun VodControls(engine: PlaybackEngine, onExit: () -> Unit, modifier: Modifier = Modifier, skip: SkipSegmentController = koinInject(), subtitles: EpisodeSubtitles = koinInject()) {
     val meta by engine.currentMeta.collectAsStateWithLifecycle()
     val running by engine.isPlaying.collectAsStateWithLifecycle()
     val waiting by engine.buffering.collectAsStateWithLifecycle()
@@ -85,7 +99,12 @@ fun VodControls(engine: PlaybackEngine, onExit: () -> Unit, modifier: Modifier =
     LaunchedEffect(over, position) { if (over) { delay(LEAVE_MS); onExit() } }
     val offersSkip = part != null && !failed && !offersNext
 
-    val tracks = if (up == Up.TRACKS) trackLines(engine, ::close) else emptyList()
+    val ofSeries = meta.episodeNumber != null
+    LaunchedEffect(engine) { subtitles.follow(engine) }
+    val search by subtitles.search.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    val tracks = if (up != Up.TRACKS) emptyList() else
+        trackLines(engine, ::close) { none -> if (ofSeries) subtitles.refuse(none) } + subtitleLines(engine, search.takeIf { ofSeries }) { scope.launch { subtitles.another(engine) } }
     val pills = buildList {
         add(if (running) BarPill(stringResource(R.string.soso_player_pause), SosoIcon.PAUSE) { engine.togglePlayPause() } else BarPill(stringResource(R.string.soso_player_play), SosoIcon.PLAY) { engine.togglePlayPause() })
         add(BarPill(stringResource(R.string.soso_vod_restart), SosoIcon.BACK) { engine.seekBy(-position) })
@@ -128,7 +147,8 @@ fun VodControls(engine: PlaybackEngine, onExit: () -> Unit, modifier: Modifier =
                     up == Up.TRACKS -> when (key) {
                         Key.DirectionUp -> at = (at - 1).coerceAtLeast(0)
                         Key.DirectionDown -> at = (at + 1).coerceAtMost((tracks.size - 1).coerceAtLeast(0))
-                        Key.DirectionLeft -> close()
+                        Key.DirectionLeft -> tracks.getOrNull(at)?.side?.invoke(-1) ?: close()
+                        Key.DirectionRight -> tracks.getOrNull(at)?.side?.invoke(1)
                         else -> Unit
                     }
                     failed -> at = (at + side).coerceIn(0, repairs.lastIndex)
@@ -185,6 +205,7 @@ fun VodControls(engine: PlaybackEngine, onExit: () -> Unit, modifier: Modifier =
                 nextTitle.takeIf { offersNext }, corner, at,
             )
         }
+        if (up != Up.TRACKS && !failed) SubtitleNews(search)
         if (up == Up.TRACKS) PlayerMenu(stringResource(R.string.soso_player_tracks), tracks, at)
     }
 }
@@ -206,4 +227,56 @@ private fun SkipAction.label(): Int = when (this) {
     SkipAction.SKIP_CREDITS -> R.string.soso_player_skip_credits
     SkipAction.SKIP_PREVIEW -> R.string.soso_player_skip_preview
     SkipAction.NEXT_EPISODE -> R.string.soso_player_next_episode
+}
+
+/** How far one press moves the subtitles. */
+private const val SHIFT_MS = 500
+
+/** What can be done with the subtitles on screen, or why there are none. */
+@Composable
+private fun subtitleLines(engine: PlaybackEngine, search: SubtitleSearch?, another: () -> Unit): List<MenuLine> {
+    val late by engine.subDelayMs.collectAsStateWithLifecycle()
+    val header = stringResource(R.string.soso_subtitles_adjust)
+    return buildList {
+        if (engine.subtitleTimingAvailable() && engine.textTracks().any { it.selected }) {
+            add(
+                MenuLine(stringResource(R.string.soso_subtitles_shift), null, header, "‹  " + stringResource(R.string.soso_seconds, String.format(Locale.getDefault(), "%+.1f", late / 1000f).takeIf { late != 0 } ?: "0") + "  ›", side = { engine.adjustSubtitleDelay(it * SHIFT_MS) }) { engine.resetSubtitleDelay() },
+            )
+        }
+        when (search) {
+            is SubtitleSearch.Found -> if (search.of > 1) add(MenuLine(stringResource(R.string.soso_subtitles_another), null, header.takeIf { isEmpty() }, stringResource(R.string.soso_subtitles_count, search.at, search.of), run = another))
+            null, SubtitleSearch.Nothing -> Unit
+            else -> wordsOf(search)?.let { add(MenuLine(it, null, stringResource(R.string.soso_subtitles_online_title)) {}) }
+        }
+    }
+}
+
+@Composable
+private fun wordsOf(search: SubtitleSearch): String? = when (search) {
+    SubtitleSearch.Nothing -> null
+    SubtitleSearch.Looking -> stringResource(R.string.soso_subtitles_looking)
+    is SubtitleSearch.Found -> stringResource(R.string.soso_subtitles_found, languageName(search.language).orEmpty())
+    is SubtitleSearch.NotFound -> stringResource(R.string.soso_subtitles_not_found, search.languages.mapNotNull { languageName(it) }.joinToString(", "))
+    SubtitleSearch.NoKey -> stringResource(R.string.soso_subtitles_no_key)
+    SubtitleSearch.Refused -> stringResource(R.string.soso_subtitles_refused)
+    SubtitleSearch.Unreachable -> stringResource(R.string.soso_subtitles_unreachable)
+}
+
+private const val NEWS_MS = 5_000L
+
+/** Says for a moment how the search ended. */
+@Composable
+private fun SubtitleNews(search: SubtitleSearch) {
+    var shown by remember { mutableStateOf(false) }
+    LaunchedEffect(search) {
+        // Without a key nothing was asked for: the menu says it, and not each episode.
+        shown = search is SubtitleSearch.Found || search is SubtitleSearch.NotFound || search == SubtitleSearch.Refused
+        if (shown) { delay(NEWS_MS); shown = false }
+    }
+    if (!shown) return
+    SosoUnits {
+        Box(Modifier.offset(x = u(4), y = u(4)).clip(RoundedCornerShape(u(0.9))).background(SosoColors.Panel.copy(alpha = 0.92f)).padding(horizontal = u(1.6), vertical = u(1))) {
+            Line(wordsOf(search).orEmpty(), 1.5, weight = 500)
+        }
+    }
 }

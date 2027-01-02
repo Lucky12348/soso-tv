@@ -67,7 +67,12 @@ data class VodItem(
 data class VodVersion(val id: Long, val name: VodName)
 
 /** One film or series, whatever the number of times the source lists it. The best version comes first. */
-class VodGroup(val key: String, val title: String, val poster: String?, val versions: List<VodVersion>, val shelves: Set<VodShelf>, val recent: Long, val season: Int, val origin: Origin = Origin.Elsewhere) {
+class VodGroup(val key: String, val title: String, val poster: String?, val versions: List<VodVersion>, val shelves: Set<VodShelf>, val recent: Long, val season: Int, val origin: Origin = Origin.Elsewhere,
+    /** The listings that hold other seasons of the same series, in their order. */
+    val parts: List<VodVersion> = emptyList(),
+) {
+    /** Every listing of the source behind this title. */
+    val all: List<VodVersion> get() = versions + parts
     val year: Int? get() = versions.first().name.year
     val languages: Set<String> get() = versions.first().name.languages
 }
@@ -95,7 +100,7 @@ enum class Genre(vararg val shelves: VodShelf) {
 data class VodCategory(val id: Long, val name: String)
 
 /** What each category of films or series holds. */
-class VodPlan(categories: List<VodCategory>, val kids: Boolean) {
+class VodPlan(categories: List<VodCategory>, val kids: Boolean, private val series: Boolean = false) {
 
     class Place(val origin: Origin?, val shelf: VodShelf, val season: Int, val name: String = "")
 
@@ -128,23 +133,30 @@ class VodPlan(categories: List<VodCategory>, val kids: Boolean) {
 
         fun add(item: VodItem) {
             val place = places[item.categoryId] ?: return
-            val name = VodSorter.inCategory(VodSorter.parse(item.name), place.name)
+            val name = VodSorter.inCategory(VodSorter.parse(item.name, series), place.name)
             val origin = place.origin ?: Origin.of(name)
             if (only != null && origin != only) return
             read += Read(item, if (name.languages.isEmpty()) name.copy(languages = languagesOf(origin)) else name, place, origin)
         }
 
         fun groups(): List<VodGroup> = read.groupBy { it.origin.id + "/" + it.name.languages.sorted().joinToString("+") + "/" + it.name.key }.map { (key, same) ->
-            val best = same.sortedWith(VodSorter.best { it.name })
+            val sorted = same.sortedWith(VodSorter.best { it.name })
+            // A series whose seasons are listed one by one: the listing without a number leads, or else the first season.
+            val lead = if (sorted.any { it.name.part == null }) null else sorted.minOf { it.name.part!! }
+            val best = sorted.filter { it.name.part == lead }
+            val voice = best.first().name
+            val others = sorted.filter { it.name.part != lead }.sortedBy { it.name.dubbed != voice.dubbed || it.name.subtitled != voice.subtitled }
+                .distinctBy { it.name.part }.sortedBy { it.name.part }
             VodGroup(
                 key = key,
-                title = best.first().name.title,
-                poster = best.firstNotNullOfOrNull { it.item.poster?.takeIf(String::isNotBlank) },
+                title = if (others.isEmpty()) voice.full else voice.title,
+                poster = (best + others).firstNotNullOfOrNull { it.item.poster?.takeIf(String::isNotBlank) },
                 versions = best.map { VodVersion(it.item.id, it.name) },
                 shelves = same.mapTo(LinkedHashSet()) { it.place.shelf },
                 recent = same.maxOf { it.item.addedAt },
                 season = same.maxOf { it.place.season },
                 origin = best.first().origin,
+                parts = others.map { VodVersion(it.item.id, it.name) },
             )
         }
 
@@ -184,7 +196,7 @@ class VodLibrary(val groups: List<VodGroup>) {
     /** The genres with something in them. */
     val genres: List<Genre> by lazy { Genre.entries.filter { list(it).isNotEmpty() } }
 
-    private val byId: Map<Long, VodGroup> by lazy { HashMap<Long, VodGroup>().also { map -> groups.forEach { g -> g.versions.forEach { map[it.id] = g } } } }
+    private val byId: Map<Long, VodGroup> by lazy { HashMap<Long, VodGroup>().also { map -> groups.forEach { g -> g.all.forEach { map[it.id] = g } } } }
 
     /** The title that holds the film or series [id]. */
     fun groupOf(id: Long): VodGroup? = byId[id]

@@ -46,6 +46,7 @@ import tv.own.owntv.player.LiveDiagnosticsLog
 import tv.own.owntv.player.LiveStreamQuirks
 import tv.own.owntv.player.PlaybackEngines
 import tv.own.owntv.player.PlaybackStartup
+import tv.own.owntv.soso.app.Freezes
 import tv.own.owntv.soso.ui.KnownLogos
 
 /** What is set up once, before the first page. Nothing here may read the lists: they are large and the start would wait. */
@@ -81,6 +82,7 @@ class OwnTVApp : Application(), SingletonImageLoader.Factory, androidx.work.Conf
         FfmpegAudioSetting.load(this)
         CrashRecorder.diagnostics = { LiveDiagnosticsLog.snapshot() }
         CrashRecorder.install(this)
+        Freezes.watch(this)
         // How many screens a source allows is learnt with its lists, and it is the player that has to respect it.
         LiveSessionLimit.report = LiveStreamQuirks::rememberSessionLimit
         val koin = startKoin {

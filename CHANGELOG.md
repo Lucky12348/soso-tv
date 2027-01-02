@@ -1,5 +1,17 @@
 # Versions
 
+## 0.7.0
+
+- Séries : les sous-titres s'affichent tout seuls, en français d'abord, puis en arabe. Quand l'épisode n'en a pas, l'appli les cherche sur SubDL. Il faut une clé gratuite, à ajouter dans Réglages, Image et son, ou avec le téléphone. Seuls le nom de la série et le numéro de l'épisode sont envoyés.
+- Séries : sans sous-titres dans ta langue, la même série sous-titrée en arabe par ta source s'ouvre à la place, si elle existe.
+- Lecteur : décaler les sous-titres et essayer un autre fichier, dans Audio et sous-titres.
+- Séries : une série que la source découpe en plusieurs fiches n'en a plus qu'une, avec toutes ses saisons.
+- Séries : la recherche trouve une série sous son autre nom, par exemple un titre arabe tapé en lettres latines. Le nom tapé est alors envoyé à TVmaze.
+- Direct : dans la liste, droite et gauche avancent et reculent de 8 chaînes. Garde OK appuyé pour la qualité, les favoris ou masquer.
+- Direct : la ligne choisie reste à l'écran quand on défile vite, et les touches appuyées pendant l'ouverture d'une chaîne n'en lancent plus une autre.
+- Films et séries : Retour ne reste plus bloqué après une recherche lancée depuis les pays ou les genres.
+- Réglages : L'appli, Dernier blocage dit ce que faisait l'appli quand l'écran n'a plus répondu.
+
 ## 0.6.1
 
 - Films et séries : à la fin d'un film ou du dernier épisode, l'appli revient à la fiche au lieu de rester sur une image fixe.

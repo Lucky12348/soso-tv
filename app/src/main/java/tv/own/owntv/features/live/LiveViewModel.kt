@@ -314,6 +314,8 @@ class LiveViewModel(
      */
     fun watch(channel: ChannelEntity, channels: List<ChannelEntity>) {
         zapAmong = channels
+        // A key pressed while this one opens waits for the remote to rest, like the second of two changes.
+        lastZapPressMs = SystemClock.elapsedRealtime()
         ensurePlaying(channel, picked = true)
     }
 
@@ -345,6 +347,8 @@ class LiveViewModel(
         pendingZapTuneJob?.cancel()
         pendingZapTuneJob = null
         if (wait <= 0L) return startTune(channel)
+        // The one still opening would come back in the place of this one, and keep a slow box busy for nothing.
+        live.cancelTune()
         pendingZapTuneJob = viewModelScope.launch {
             delay(wait)
             pendingZapTuneJob = null // or startTune would cancel the very job it runs in

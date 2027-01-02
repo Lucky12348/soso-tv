@@ -127,6 +127,7 @@ class PhoneViewModel(
             .put("running", sending?.running == true)
             .put("failed", sending?.failed == true)
             .put("merge", soso.merge.value)
+            .put("subtitles", soso.subtitleKey.value.isNotEmpty())
             .put("shelves", JSONArray(shelves.map { (shelf, name) -> choice(shelf.name, name, shelf in soso.shelves.value) }))
             .put("countries", JSONArray(countries.map { (country, name) -> choice(country.name, name, country in pinned) }))
             .put("qualities", JSONArray(QUALITIES.map { (top, name) -> choice(top.name, context.getString(name), top == soso.quality.value) }))
@@ -149,6 +150,7 @@ class PhoneViewModel(
             "merge" -> if (soso.merge.value != on) soso.toggleMerge()
             "quality" -> soso.setQuality(TopQuality.entries.firstOrNull { it.name == id } ?: return false)
             "source" -> return save(fields)
+            "subtitles" -> soso.setSubtitleKey(fields["key"].orEmpty().trim().takeIf { KEY.matches(it) } ?: return false)
             else -> return false
         }
         return true
@@ -172,6 +174,7 @@ class PhoneViewModel(
     }
 
     private companion object {
+        val KEY = Regex("""[\w.-]{8,200}""")
         val QUALITIES = linkedMapOf(TopQuality.AUTO to R.string.soso_direct_action_auto, TopQuality.FHD to R.string.soso_quality_fhd, TopQuality.HD to R.string.soso_quality_hd)
     }
 }

@@ -30,6 +30,8 @@ import tv.own.owntv.soso.source.SourceConnect
 import tv.own.owntv.soso.source.SourceViewModel
 import tv.own.owntv.soso.source.Subscriptions
 import tv.own.owntv.soso.source.Upkeep
+import tv.own.owntv.soso.subtitles.EpisodeSubtitles
+import tv.own.owntv.soso.subtitles.SubDl
 import tv.own.owntv.soso.update.AutoUpdate
 import tv.own.owntv.soso.vod.BroadcastDates
 import tv.own.owntv.soso.vod.VodViewModel
@@ -49,6 +51,8 @@ val appModule = module {
     viewModelOf(::HomeViewModel)
     viewModelOf(::DirectViewModel)
     singleOf(::BroadcastDates)
+    singleOf(::SubDl)
+    singleOf(::EpisodeSubtitles)
     viewModelOf(::VodViewModel)
     viewModelOf(::SosoSettingsViewModel)
     viewModelOf(::SourceViewModel)

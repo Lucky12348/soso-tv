@@ -56,7 +56,7 @@
 
     <string name="soso_direct_loading">Je range tes chaînes…</string>
     <string name="soso_direct_no_source">Aucune chaîne pour l\'instant. Ajoute ta source dans Réglages.</string>
-    <string name="soso_direct_no_favorite">Aucun favori pour l\'instant. Choisis une chaîne, appuie à droite, puis sur Favori.</string>
+    <string name="soso_direct_no_favorite">Aucun favori pour l\'instant. Choisis une chaîne, garde OK appuyé, puis Ajouter aux favoris.</string>
     <string name="soso_direct_no_channel">Plus aucune chaîne ici.</string>
     <string name="soso_direct_next">Ensuite à %1$s : %2$s</string>
     <string name="soso_direct_no_guide">Pas de programme pour cette chaîne</string>
@@ -67,7 +67,7 @@
     <string name="soso_direct_action_hide">Masquer</string>
     <string name="soso_direct_auto_quality">Auto · %1$s</string>
     <string name="soso_direct_hint_categories">OK pour ouvrir  ·  Retour en arrière</string>
-    <string name="soso_direct_hint_channels">OK plein écran  ·  Droite pour les options</string>
+    <string name="soso_direct_hint_channels">OK plein écran  ·  Gauche et droite : 8 chaînes  ·  OK maintenu : qualité et favoris</string>
     <string name="soso_direct_hint_actions">OK pour choisir  ·  Retour aux chaînes</string>
 
     <string name="soso_quality_uhd">4K</string>
@@ -327,7 +327,7 @@
     <string name="soso_settings_audio_title">Ta langue d\'abord</string>
     <string name="soso_settings_audio_text">Quand un film ou une chaîne a plusieurs langues, celle-ci est choisie d\'office. Tu peux toujours en changer pendant la lecture.</string>
     <string name="soso_settings_subtitles_title">Les sous-titres choisis d\'office</string>
-    <string name="soso_settings_subtitles_text">Ils s\'affichent quand le film ou la chaîne en propose dans cette langue.</string>
+    <string name="soso_settings_subtitles_text">Pour une série, l\'appli prend la première langue trouvée, dans l\'épisode ou en ligne. Un film ou une chaîne les affiche quand il en propose.</string>
     <string name="soso_settings_size">Taille des sous-titres</string>
     <string name="soso_settings_size_title">Lisibles depuis le canapé</string>
     <string name="soso_settings_size_text">Le changement se voit dès la prochaine lecture.</string>
@@ -603,4 +603,47 @@
     <string name="soso_matches_perhaps">%1$s, à vérifier</string>
     <string name="soso_wake_title">Ouverture au réveil</string>
     <string name="soso_wake_text">soso tv s\'ouvre quand la télé se réveille</string>
+    <string name="soso_direct_page">Page %1$d sur %2$d</string>
+    <string name="soso_direct_options">Chaîne</string>
+    <string name="soso_direct_to_favorites">Ajouter aux favoris</string>
+    <string name="soso_direct_unfavorite">Retirer des favoris</string>
+    <string name="soso_seconds">%1$s s</string>
+    <string name="soso_subtitles_online">trouvé en ligne</string>
+    <string name="soso_subtitles_online_title">En ligne</string>
+    <string name="soso_subtitles_adjust">Réglage</string>
+    <string name="soso_subtitles_shift">Décaler les sous-titres</string>
+    <string name="soso_subtitles_another">Essayer un autre fichier</string>
+    <string name="soso_subtitles_count">%1$d sur %2$d</string>
+    <string name="soso_subtitles_looking">Recherche de sous-titres…</string>
+    <string name="soso_subtitles_found">Sous-titres trouvés en ligne : %1$s</string>
+    <string name="soso_subtitles_not_found">Pas de sous-titres pour cet épisode : %1$s</string>
+    <string name="soso_subtitles_no_key">Ajoute ta clé dans Réglages, Image et son</string>
+    <string name="soso_subtitles_refused">SubDL refuse la clé, ou la limite du jour est atteinte</string>
+    <string name="soso_subtitles_unreachable">SubDL ne répond pas</string>
+    <string name="soso_subtitles_then">%1$s puis %2$s</string>
+    <string name="soso_subtitles_usual">Comme d\'habitude : %1$s</string>
+    <string name="soso_subtitles_of_series">Sous-titres de cette série</string>
+    <string name="soso_subtitles_status_online">%1$s, trouvés en ligne</string>
+    <string name="soso_subtitles_status_picture">%1$s, dans l\'image</string>
+    <string name="soso_subtitles_status_none">rien en ligne pour cet épisode</string>
+    <string name="soso_subtitles_status_key">ajoute ta clé dans Réglages, Image et son</string>
+    <string name="soso_settings_online">Sous-titres en ligne</string>
+    <string name="soso_settings_online_title">Des sous-titres pour tes séries</string>
+    <string name="soso_settings_online_text">Quand un épisode n\'a pas de sous-titres dans ta langue, l\'appli les cherche sur SubDL et les affiche toute seule. Il faut une clé gratuite.</string>
+    <string name="soso_settings_online_add">Ajouter une clé</string>
+    <string name="soso_subtitles_key">Clé SubDL</string>
+    <string name="soso_subtitles_key_example">Colle ou tape ta clé</string>
+    <string name="soso_subtitles_key_kept">Enregistrée</string>
+    <string name="soso_subtitles_key_check">Vérifier et enregistrer</string>
+    <string name="soso_subtitles_key_remove">Retirer la clé</string>
+    <string name="soso_subtitles_key_how">1. Crée un compte gratuit sur subdl.com.\n2. Dans ton compte, ouvre la page API et copie ta clé.\n3. Envoie-la avec ton téléphone, c\'est le plus simple, ou tape-la ici.\n\nSeuls le nom de la série et le numéro de l\'épisode sont envoyés.</string>
+    <string name="soso_subtitles_checking">Vérification…</string>
+    <string name="soso_subtitles_key_good">Ta clé fonctionne, elle est enregistrée.</string>
+    <string name="soso_subtitles_key_bad">SubDL refuse cette clé. Vérifie ce que tu as tapé.</string>
+    <string name="soso_settings_freeze">Dernier blocage</string>
+    <string name="soso_settings_freeze_title">Quand l\'écran ne répond plus</string>
+    <string name="soso_settings_freeze_none">Aucun blocage de plus de 4 secondes n\'a été remarqué.</string>
+    <string name="soso_settings_freeze_lasted">L\'appli n\'a pas répondu pendant %1$d s. Elle faisait ceci :</string>
+    <string name="soso_settings_freeze_closed">L\'appli a été fermée après au moins %1$d s sans réponse. Elle faisait ceci :</string>
+    <string name="soso_settings_freeze_text">Une photo de cette page suffit pour trouver la cause. Rien n\'est envoyé.</string>
 </resources>

@@ -181,7 +181,11 @@ fun VodList(profileName: String, lists: VodLists, place: VodPlace, actions: VodL
     fun press(button: Int) {
         place.button = button
         when (button) {
-            Bar.SEARCH -> { place.from = view; place.view = VodView.Search }
+            Bar.SEARCH -> {
+                // From the countries or the genres, Back leads where they would: they would otherwise lead to themselves.
+                if (view != VodView.Countries && view != VodView.Genres) place.from = view
+                place.view = VodView.Search
+            }
             Bar.COUNTRY -> if (view == VodView.Countries) show(place.from, false) else if (state.origins.isNotEmpty()) show(VodView.Countries, true)
             Bar.GENRE -> if (view == VodView.Genres) show(place.from, false) else if (library != null) show(VodView.Genres, true)
             Bar.MINE -> if (view == VodView.Mine) show(VodView.Rows, false) else show(VodView.Mine, lists.mine.isNotEmpty())
@@ -239,7 +243,7 @@ fun VodList(profileName: String, lists: VodLists, place: VodPlace, actions: VodL
     fun hold() {
         if (menu.open || !inside) return
         val group = (if (lines.isNotEmpty()) lines[line].groups.getOrNull(columnOf(lines[line])) else posters.getOrNull(cell)) ?: return
-        val begun = group.versions.any { it.id in progress }
+        val begun = group.all.any { it.id in progress }
         menu.show(
             group.title,
             listOfNotNull(
@@ -462,7 +466,7 @@ private fun Lines(
                     itemsIndexed(l.groups, key = { _, g -> g.key }) { c, group ->
                         val chosen = inside && i == at && c == column
                         if (l.wide) {
-                            val part = group.versions.firstNotNullOfOrNull { progress[it.id] }
+                            val part = group.all.firstNotNullOfOrNull { progress[it.id] }
                             WideCard(group.title, factsOf(group, true), group.poster, chosen, progress = part) { onPick(i, c) }
                         } else {
                             Poster(group, chosen, progress, false) { onPick(i, c) }
@@ -481,7 +485,7 @@ private fun Lines(
 
 @Composable
 private fun Poster(group: VodGroup, chosen: Boolean, progress: Map<Long, Float>, tellLanguage: Boolean, onTap: () -> Unit) =
-    PosterCard(group.title, factsOf(group, tellLanguage), group.poster, chosen, progress = group.versions.firstNotNullOfOrNull { progress[it.id] }, onTap = onTap)
+    PosterCard(group.title, factsOf(group, tellLanguage), group.poster, chosen, progress = group.all.firstNotNullOfOrNull { progress[it.id] }, onTap = onTap)
 
 /** The year, and where the title comes from when titles of several countries are mixed. */
 @Composable

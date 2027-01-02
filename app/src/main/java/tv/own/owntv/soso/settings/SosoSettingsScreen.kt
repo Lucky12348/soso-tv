@@ -26,21 +26,26 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Text
+import java.time.Instant
+import java.time.ZoneId
 import org.koin.androidx.compose.koinViewModel
 import tv.own.owntv.AppLanguage
 import tv.own.owntv.BuildConfig
 import tv.own.owntv.R
 import tv.own.owntv.core.sports.model.Sport
+import tv.own.owntv.soso.app.Freezes
 import tv.own.owntv.soso.live.DirectFigures
 import tv.own.owntv.soso.live.DirectViewModel
 import tv.own.owntv.soso.live.artOf
 import tv.own.owntv.soso.live.nameOf
 import tv.own.owntv.soso.live.titleOf
 import tv.own.owntv.soso.matches.Competition
+import tv.own.owntv.soso.matches.shortDay
 import tv.own.owntv.soso.player.languageName
 import tv.own.owntv.soso.player.shape
 import tv.own.owntv.soso.sort.Bouquet
@@ -53,6 +58,7 @@ import tv.own.owntv.soso.sort.TopQuality
 import tv.own.owntv.soso.source.endText
 import tv.own.owntv.soso.source.leftText
 import tv.own.owntv.soso.source.screensText
+import tv.own.owntv.soso.subtitles.orderName
 import tv.own.owntv.soso.ui.Line
 import tv.own.owntv.soso.ui.RowArt
 import tv.own.owntv.soso.ui.RowArtView
@@ -61,6 +67,7 @@ import tv.own.owntv.soso.ui.SosoColors
 import tv.own.owntv.soso.ui.SosoIcon
 import tv.own.owntv.soso.ui.SosoScreen
 import tv.own.owntv.soso.ui.SwitchView
+import tv.own.owntv.soso.ui.clockText
 import tv.own.owntv.soso.ui.follow
 import tv.own.owntv.soso.ui.grouped
 import tv.own.owntv.soso.ui.pageKeys
@@ -379,7 +386,8 @@ private fun pictureLines(choices: Choices, actions: SettingsActions): List<Setti
             press = actions.quality,
         ),
         line(R.string.soso_player_sound, SosoIcon.SOUND, R.string.soso_settings_audio_title, R.string.soso_settings_audio_text, tag = languageName(picture.audio) ?: left, press = actions.audio),
-        line(R.string.soso_player_subtitles, SosoIcon.NEWS, R.string.soso_settings_subtitles_title, R.string.soso_settings_subtitles_text, tag = languageName(picture.subtitles) ?: left, press = actions.subtitles),
+        line(R.string.soso_player_subtitles, SosoIcon.NEWS, R.string.soso_settings_subtitles_title, R.string.soso_settings_subtitles_text, tag = if (picture.subtitles.isEmpty()) left else orderName(picture.subtitles), press = actions.subtitles),
+        line(R.string.soso_settings_online, SosoIcon.GLOBE, R.string.soso_settings_online_title, R.string.soso_settings_online_text, tag = stringResource(if (picture.subtitleKey) R.string.soso_settings_on else R.string.soso_settings_online_add) + "  " + MORE) { actions.go(SettingsPage.SUBTITLES) },
         line(
             R.string.soso_settings_size, SosoIcon.NEWS, R.string.soso_settings_size_title, R.string.soso_settings_size_text,
             tag = stringResource(
@@ -416,7 +424,22 @@ private fun appLines(opens: Boolean, keepsPlaying: Boolean?, autoUpdate: Boolean
         ),
         press = actions.language,
     ),
+    freezeLine(),
 )
+
+/** The last time the screen stopped answering, with what it was doing. */
+@Composable
+private fun freezeLine(): SettingLine {
+    val context = LocalContext.current
+    val last = remember { Freezes.last(context) }
+    val text = if (last == null) stringResource(R.string.soso_settings_freeze_none) else listOf(
+        stringResource(if (last.ended) R.string.soso_settings_freeze_lasted else R.string.soso_settings_freeze_closed, last.seconds.toInt()),
+        last.cause.joinToString("\n"),
+        stringResource(R.string.soso_settings_freeze_text),
+    ).joinToString("\n\n")
+    val day = last?.let { shortDay(Instant.ofEpochMilli(it.at).atZone(ZoneId.systemDefault()).toLocalDate()) + ", " + clockText(it.at) }
+    return SettingLine(stringResource(R.string.soso_settings_freeze), RowArt.Drawing(SosoIcon.NEWS), stringResource(R.string.soso_settings_freeze_title), text, tag = day ?: stringResource(R.string.soso_player_subtitles_none)) {}
+}
 
 @Composable
 private fun Lines(lines: List<SettingLine>, at: Int, list: Any, onPick: (Int) -> Unit) {

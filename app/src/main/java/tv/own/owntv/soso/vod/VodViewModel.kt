@@ -29,9 +29,9 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import tv.own.owntv.core.content.AdultCategoryClassifier
@@ -145,6 +145,7 @@ class VodViewModel(
     private val customize: CustomizationStore,
     private val settings: SettingsRepository,
     private val soso: SosoSettings,
+    private val broadcasts: BroadcastDates,
 ) : ViewModel() {
 
     /** Films and series are listed the same way: one of these for each. */
@@ -221,16 +222,32 @@ class VodViewModel(
             val sorter = base.plan.Sorter(null)
             others.chunked(500).forEach { some -> read(base, "WHERE id IN (${some.joinToString(",")})") { sorter.add(it) } }
             val found = HashMap<Long, VodGroup>()
-            sorter.groups().forEach { g -> g.versions.forEach { found[it.id] = g } }
+            sorter.groups().forEach { g -> g.all.forEach { found[it.id] = g } }
             wanted.mapNotNull { library?.groupOf(it) ?: found[it] }.distinct()
         }.flowOn(Dispatchers.Default)
 
         fun open(group: VodGroup) = show(Opened(state.value.library?.groupOf(group.versions.first().id) ?: group))
 
-        /** Every country answers, the one on screen first. */
-        fun search(query: Flow<String>): Flow<List<VodGroup>> = combine(base, query, choices.origin) { base, text, wanted -> Triple(base, text, wanted) }.mapLatest { (base, text, wanted) ->
+        /**
+         * Every country answers, the one on screen first. A series that few titles answer to is also looked for
+         * under its other names: "Bab Al Hara" is باب الحارة for a source.
+         */
+        fun search(query: Flow<String>): Flow<List<VodGroup>> = combine(base, query, choices.origin) { base, text, wanted -> Triple(base, text, wanted) }.transformLatest { (base, text, wanted) ->
+            val found = named(base, text, wanted)
+            emit(found)
+            if (type != MediaType.SERIES || found.size >= FEW_TITLES || text.titleKey().length < LONG_ENOUGH || base.plan.places.isEmpty()) return@transformLatest
+            // The name is only sent once it is typed.
+            delay(NAME_TYPED_MS)
+            val seen = found.flatMapTo(HashSet()) { g -> g.all.map { it.id } }
+            val others = broadcasts.otherNames(text).filter { it.titleKey() != text.titleKey() }.take(MOST_NAMES)
+                .flatMap { name -> named(base, name, wanted).filter { it.title.titleKey().startsWith(name.titleKey()) } }
+                .filter { g -> g.all.none { it.id in seen } }.distinctBy { it.key }
+            if (others.isNotEmpty()) emit(found + others)
+        }.flowOn(Dispatchers.Default)
+
+        private suspend fun named(base: Base, text: String, wanted: Origin?): List<VodGroup> {
             val patterns = Finder.patterns(text)
-            if (patterns.isEmpty() || base.plan.places.isEmpty()) return@mapLatest emptyList()
+            if (patterns.isEmpty() || base.plan.places.isEmpty()) return emptyList()
             val here = base.origins.firstOrNull { it.first == wanted }?.first ?: base.origins.firstOrNull()?.first
             val near = here?.let { base.plan.categoriesOf(it) }.orEmpty()
             val order = "ORDER BY COALESCE(categoryId, $NO_CATEGORY) IN (${near.joinToString(",")}) DESC, addedAt DESC LIMIT $MOST_FOUND"
@@ -242,8 +259,8 @@ class VodViewModel(
             if (seen.size < FEW && text.trim().length > 3) {
                 read(base, "WHERE $all AND REPLACE(REPLACE(nameKey, '-', ''), ' ', '') GLOB ? $order", listOf(Finder.joinedPattern(text))) { if (seen.add(it.id)) sorter.add(it) }
             }
-            Finder(sorter.groups().sortedByDescending { it.origin == here }) { it.title }.find(text)
-        }.flowOn(Dispatchers.Default)
+            return Finder(sorter.groups().sortedByDescending { it.origin == here }) { it.title }.find(text)
+        }
 
         /**
          * The same title under other names, as a source lists a Turkish series again in Arabic: those with the
@@ -251,7 +268,7 @@ class VodViewModel(
          */
         suspend fun relatives(group: VodGroup, names: List<String> = emptyList()): List<VodGroup> = withContext(Dispatchers.Default) {
             val base = base.first()
-            val own = group.versions.map { it.id }.toSet()
+            val own = group.all.map { it.id }.toSet()
             val sorter = base.plan.Sorter(null)
             val seen = HashSet(own)
             val pictures = listOfNotNull(group.poster?.ifBlank { null }, show(group.versions.first().id)?.backdropUrl?.ifBlank { null }).distinct()
@@ -269,14 +286,29 @@ class VodViewModel(
                     if (VodSorter.parse(item.name).title.titleKey() in keys && seen.add(item.id)) sorter.add(item)
                 }
             }
-            sorter.groups().filter { other -> group.year.let { a -> other.year.let { b -> a == null || b == null || a - b in -2..2 } } }
+            sorter.groups().filter { it.named != group.named }.filter { other -> group.year.let { a -> other.year.let { b -> a == null || b == null || a - b in -2..2 } } }
         }
+
+        /** The listings that hold the other seasons of [group], from any country: a list read for one country has only its own. */
+        suspend fun partsOf(group: VodGroup): List<VodVersion> = withContext(Dispatchers.Default) {
+            val base = base.first()
+            val lead = group.versions.first().name
+            val patterns = Finder.patterns(lead.title)
+            if (patterns.isEmpty() || base.plan.places.isEmpty()) return@withContext group.parts
+            val sorter = base.plan.Sorter(null)
+            read(base, "WHERE ${inside(base, base.plan.places.keys)} AND ${patterns.joinToString(" AND ") { "nameKey GLOB ?" }} LIMIT $MOST_FOUND", patterns) { sorter.add(it) }
+            val found = sorter.groups().filter { it.named == group.named }.flatMap { it.all }
+            (group.parts + found).filter { it.name.part != null && it.name.part != lead.part }.distinctBy { it.name.part }.sortedBy { it.name.part }
+        }
+
+        /** The same title in the same language, whatever its year and its country. */
+        private val VodGroup.named: Pair<String, Set<String>> get() = versions.first().name.let { it.title.titleKey() to it.languages }
 
         /** Takes [group] out of what was started. */
         fun forget(group: VodGroup) {
             viewModelScope.launch {
                 val profile = settings.activeProfileId.first()
-                group.versions.forEach { version ->
+                group.all.forEach { version ->
                     if (type == MediaType.MOVIE) {
                         progressDao.clear(profile, MediaType.MOVIE, version.id)
                         historyDao.remove(profile, MediaType.MOVIE, version.id)
@@ -307,6 +339,11 @@ class VodViewModel(
 
     val quality: StateFlow<TopQuality> = soso.quality
 
+    val subtitleKey get() = soso.subtitleKey
+
+    /** The series opened by hand from another of their versions: the app leaves them open. */
+    val askedFor = HashSet<String>()
+
     fun chooseVersion(key: String, id: Long?) = soso.chooseVersion(key, id)
 
     /** The episode of [series] that was on last. */
@@ -326,8 +363,8 @@ class VodViewModel(
     fun openSeries(show: SeriesEntity) = series.openOutside(show.id, show.name, show.posterUrl)
 
     private fun single(id: Long, name: String, poster: String?): VodGroup {
-        val read = VodSorter.parse(name)
-        return VodGroup(read.key, read.title, poster, listOf(VodVersion(id, read)), emptySet(), 0, 0)
+        val read = VodSorter.parse(name, series = true)
+        return VodGroup(read.key, read.full, poster, listOf(VodVersion(id, read)), emptySet(), 0, 0)
     }
 
     /** What the source has on one side, before any title is read. */
@@ -337,7 +374,7 @@ class VodViewModel(
         val table = if (type == MediaType.MOVIE) "movies" else "series"
         val ids = if (type == MediaType.MOVIE) active.movieSourceIds else active.seriesSourceIds
         val kids = profileDao.getById(active.profileId)?.isKids == true
-        if (ids.isEmpty()) return@flatMapLatest flowOf(Base(table, emptyList(), VodPlan(emptyList(), kids), emptyMap(), emptyList(), emptySet()))
+        if (ids.isEmpty()) return@flatMapLatest flowOf(Base(table, emptyList(), VodPlan(emptyList(), kids, type == MediaType.SERIES), emptyMap(), emptyList(), emptySet()))
         val counts = if (type == MediaType.MOVIE) movieDao.observeCountsByCategory(ids) else seriesDao.observeCountsByCategory(ids)
         val chosen = combine(categoryDao.observe(ids, type), customize.observeVisible(active.profileId, type)) { list, custom ->
             val hidden = AdultCategoryClassifier.hiddenCategoryIds(list, custom.hiddenCategories, kids)
@@ -345,7 +382,7 @@ class VodViewModel(
         }.distinctUntilChanged()
         // While a playlist is being read the counts change all the time.
         combine(chosen, counts.distinctUntilChanged()) { c, n -> c to n }.paced().map { (c, n) ->
-            val plan = VodPlan(c.first, kids)
+            val plan = VodPlan(c.first, kids, type == MediaType.SERIES)
             val sizes = n.associateTo(HashMap()) { it.categoryId to it.itemCount }
             val told = HashMap<Origin, Int>()
             if (plan.untold.isNotEmpty()) {
@@ -409,6 +446,10 @@ class VodViewModel(
         const val NO_CATEGORY = -1L
         const val MOST_FOUND = 400
         const val FEW = 20
+        /** Titles found under which the other names of a series are asked for. */
+        const val FEW_TITLES = 4
+        const val LONG_ENOUGH = 5
+        const val NAME_TYPED_MS = 900L
         const val MOST_ALIKE = 12
         const val MOST_NAMES = 12
     }

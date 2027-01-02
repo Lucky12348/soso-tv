@@ -62,6 +62,8 @@ import tv.own.owntv.player.PlaylistItem
 import tv.own.owntv.player.SkipSegmentController
 import tv.own.owntv.soso.sort.VodSorter
 import tv.own.owntv.soso.sort.episodeTitle
+import tv.own.owntv.soso.subtitles.EpisodeSubtitles
+import tv.own.owntv.soso.subtitles.SpokenEpisode
 
 /** Plays the episodes one after another, and remembers where each one was left. */
 class SeriesViewModel(
@@ -81,6 +83,7 @@ class SeriesViewModel(
     private val streamUrlResolver: StreamUrlResolver,
     private val subtitleController: SubtitleController,
     private val skip: SkipSegmentController,
+    private val subtitles: EpisodeSubtitles,
 ) : ViewModel() {
 
     private val profile: StateFlow<Long> = activeProfileSources(settings, sourceDao).map { it.profileId }.distinctUntilChanged()
@@ -91,6 +94,9 @@ class SeriesViewModel(
 
     private val _openedSeries = MutableStateFlow<SeriesEntity?>(null)
     val openedSeries: StateFlow<SeriesEntity?> = _openedSeries.asStateFlow()
+
+    /** The season the listing open is, and the listings that hold the others. */
+    private val open = MutableStateFlow<Pair<Int?, List<SeriesPart>>>(null to emptyList())
 
     private val _playingSeries = MutableStateFlow<SeriesEntity?>(null)
     val playingSeries: StateFlow<SeriesEntity?> = _playingSeries.asStateFlow()
@@ -134,6 +140,7 @@ class SeriesViewModel(
                     ep, q.profileId, enginePinKey(q.show.sourceId, "EPISODE", ep.remoteId),
                 )
                 subtitleController.setEpisode(q.profileId, q.show, ep, null)
+                subtitles.plays(spoken(q.show, ep))
             }
         }
     }
@@ -187,16 +194,19 @@ class SeriesViewModel(
         .map { it.toSet() }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
 
-    val episodes: StateFlow<List<EpisodeEntity>> = _openedSeries
-        .flatMapLatest { s -> if (s == null) flowOf(emptyList()) else seriesDao.episodesBySeries(s.id) }
+    val episodes: StateFlow<List<EpisodeEntity>> = combine(_openedSeries, open, ::Pair)
+        .flatMapLatest { (s, more) ->
+            if (s == null) flowOf(emptyList())
+            else combine((listOf(SeriesPart(s, more.first)) + more.second).map { part -> seriesDao.episodesBySeries(part.show.id).map { numbered(it, part.number) } }) { joined(it.toList()) }
+        }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     /** The episodes begun or finished in the series open, by id. */
     val episodeProgress: StateFlow<Map<Long, PlaybackProgressEntity>> =
-        combine(profile, _openedSeries) { id, s -> id to s }
-            .flatMapLatest { (id, s) ->
+        combine(profile, _openedSeries, open, ::Triple)
+            .flatMapLatest { (id, s, more) ->
                 if (id < 0 || s == null) flowOf(emptyList())
-                else progressDao.observeSeriesEpisodeProgress(id, s.id)
+                else combine((listOf(s.id) + more.second.map { it.show.id }).map { progressDao.observeSeriesEpisodeProgress(id, it) }) { it.toList().flatten() }
             }
             .map { list -> list.associateBy { it.itemId } }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
@@ -231,16 +241,20 @@ class SeriesViewModel(
     private var opening: Job? = null
 
     /** Opens the page of [s], on the season one was watching. Another one opened meanwhile takes its place. */
-    fun openSeries(s: SeriesEntity) {
+    /** [number] is the season that the name of [s] says, and [parts] the listings of the others. */
+    fun openSeries(s: SeriesEntity, number: Int? = null, parts: List<SeriesPart> = emptyList()) {
+        open.value = number to parts
         _openedSeries.value = s
         _selectedSeason.value = 1
         opening?.cancel()
         opening = viewModelScope.launch {
             _episodesLoading.value = true
-            val answer = seriesRepository.loadEpisodes(s)
-            if (answer is EpisodeLoad.Failed) Log.w(TAG, "episodes of ${s.id} not read: ${answer.reason}")
+            for (show in listOf(s) + parts.map { it.show }) {
+                val answer = seriesRepository.loadEpisodes(show)
+                if (answer is EpisodeLoad.Failed) Log.w(TAG, "episodes of ${show.id} not read: ${answer.reason}")
+            }
             val last = progressDao.lastWatchedEpisodeId(profile.value, s.id)
-            seriesDao.episodesBySeries(s.id).first().firstOrNull { it.id == last }?.let { _selectedSeason.value = it.seasonNumber }
+            seriesDao.episodesBySeries(s.id).first().firstOrNull { it.id == last }?.let { _selectedSeason.value = number ?: it.seasonNumber }
             _episodesLoading.value = false
         }
     }
@@ -252,9 +266,13 @@ class SeriesViewModel(
         val pid = currentProfileId() ?: return false
         if (!allowed(pid, show)) return false
         seriesRepository.loadEpisodes(show)
-        val queue = seriesDao.episodesBySeries(show.id).first().sortedWith(EpisodeOrder.episodes)
+        open.value = null to emptyList()
+        _openedSeries.value = show
+        val stored = seriesDao.episodesBySeries(show.id).first()
+        val queue = numbered(stored, VodSorter.parse(show.name, series = true).part).sortedWith(EpisodeOrder.episodes)
         // Read again just now: the episode may have been numbered anew.
-        playQueue(show, queue, queue.firstOrNull { it.id == episode.id } ?: queue.firstOrNull { it.seasonNumber == episode.seasonNumber && it.episodeNumber == episode.episodeNumber } ?: return false, startPositionMs)
+        playQueue(show, queue, queue.firstOrNull { it.id == episode.id }
+            ?: stored.firstOrNull { it.seasonNumber == episode.seasonNumber && it.episodeNumber == episode.episodeNumber }?.let { same -> queue.first { it.id == same.id } } ?: return false, startPositionMs)
         return true
     }
 
@@ -266,7 +284,8 @@ class SeriesViewModel(
     }
 
     fun playEpisode(episode: EpisodeEntity, startPositionMs: Long = 0) {
-        val show = _openedSeries.value ?: return
+        val opened = _openedSeries.value ?: return
+        val show = open.value.second.firstOrNull { it.show.id == episode.seriesId }?.show ?: opened
         val seasonEpisodes = episodes.value
             .filter { it.seasonNumber == episode.seasonNumber }
             .sortedBy { it.episodeNumber }
@@ -275,7 +294,6 @@ class SeriesViewModel(
 
     private fun playQueue(show: SeriesEntity, queue: List<EpisodeEntity>, episode: EpisodeEntity, startPositionMs: Long = 0) {
         val jellyfin = isJellyfinCatalogItem(episode.streamUrl)
-        _openedSeries.value = show
         _playingSeries.value = show
         viewModelScope.launch {
             val pid = currentProfileId()
@@ -297,7 +315,7 @@ class SeriesViewModel(
                         url = ep.streamUrl,
                         meta = MediaMeta(
                             title = (episodeTitle(ep.name) ?: ep.name).takeIf { it.isNotBlank() },
-                            subtitle = VodSorter.parse(show.name).title,
+                            subtitle = VodSorter.parse(show.name, series = true).title,
                             seasonNumber = ep.seasonNumber,
                             episodeNumber = ep.episodeNumber,
                             contentKey = enginePinKey(show.sourceId, "EPISODE", ep.remoteId),
@@ -320,6 +338,7 @@ class SeriesViewModel(
             )
             if (pid != null) {
                 subtitleController.setEpisode(pid, show, episode, null)
+                subtitles.plays(spoken(show, episode))
                 playingQueue = PlayingQueue(show, queue, pid)
             }
             if (pid != null && settings.savesHistory(pid, MediaType.EPISODE)) {
@@ -329,6 +348,12 @@ class SeriesViewModel(
                 }
             }
         }
+    }
+
+    /** The page gives the series its clean name: the one of the source, which says the language, is read again. */
+    private suspend fun spoken(show: SeriesEntity, episode: EpisodeEntity): SpokenEpisode {
+        val name = VodSorter.parse(seriesDao.getSeriesById(show.id)?.name ?: show.name, series = true)
+        return SpokenEpisode(name.title, episode.seasonNumber, episode.episodeNumber, name.languages, name.subtitled)
     }
 
     private suspend fun currentProfileId(): Long? {

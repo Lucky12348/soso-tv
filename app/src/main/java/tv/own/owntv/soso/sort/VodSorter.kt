@@ -15,12 +15,17 @@ data class VodName(
     val languages: Set<String>,
     /** From the name's own code; null when it has none that is known, or an Arabic one. */
     val country: Country? = null,
+    /** The season that this listing is, when its name says so: 12 for "باب الحارة ج12". Then [title] is that of the series. */
+    val part: Int? = null,
+    /** [title] as the source writes it, with its season. */
+    val full: String = title,
 )
 
 /** Reads names such as `FR - Some Film - 2026 [4K] [VOSTFR]`. */
 object VodSorter {
 
-    fun parse(raw: String): VodName {
+    /** [series] also looks for the season that some sources put in the name, one listing for each. */
+    fun parse(raw: String, series: Boolean = false): VodName {
         val name = raw.trim()
         val code = PREFIX.find(name)?.groupValues?.get(1).orEmpty()
         val country = if (code in ARABIC_CODES) null else CODES[code] ?: Country.ofPrefix(code)
@@ -30,11 +35,14 @@ object VodSorter {
         val plain = body.replace(TAG, " ").replace(VOICES, " ")
         val year = YEAR.find(plain)?.groupValues?.get(1)?.toInt()
         val uhd = tags.any { "4K" in it } || LOOSE_4K.containsMatchIn(plain)
-        val title = plain.replace(YEAR, "").replace(LOOSE_4K, "").replace(SPACES, " ").trim(' ', '-')
+        val full = plain.replace(YEAR, "").replace(LOOSE_4K, "").replace(SPACES, " ").trim(' ', '-')
             .ifEmpty { name }
+        val season = if (series) seasonIn(full) else null
+        val title = season?.first ?: full
         return VodName(
             title = title,
-            key = title.plain().replace(NOT_KEY, "") + "/" + (year ?: ""),
+            // Each season has the year it was shown in: it does not tell one series from another.
+            key = title.plain().replace(NOT_KEY, "") + "/" + (year?.takeIf { season == null } ?: ""),
             year = year,
             uhd = uhd,
             subtitled = tags.any { tag -> SUBTITLES.any { it in tag } } || SUBTITLED in body,
@@ -42,7 +50,20 @@ object VodSorter {
             camera = tags.any { tag -> CAMERA.any { it in tag } },
             languages = languages,
             country = country,
+            part = season?.second,
+            full = full,
         )
+    }
+
+    /** The name of the series and its season, in "باب الحارة ج12", "X الجزء الثاني" or "X Saison 2". What follows the number is the title of the season. */
+    private fun seasonIn(title: String): Pair<String, Int>? {
+        // Written from right to left, the number of "ج3" can end up at the other end of the name.
+        TURNED.matchEntire(title)?.let { return it.groupValues[2].trim() to it.groupValues[1].toInt() }
+        val found = SEASON.find(title) ?: return null
+        val name = title.substring(0, found.range.first).trim(' ', '-', ':', ',').ifEmpty { return null }
+        val said = found.groupValues.drop(1).first { it.isNotEmpty() }
+        val number = said.toIntOrNull() ?: (ORDER.indexOf(said.removePrefix("ال").replace('أ', 'ا')) + 1)
+        return if (number in 1..60) name to number else null
     }
 
     /** What a category says of all that it holds. */
@@ -76,6 +97,12 @@ object VodSorter {
 
     /** Codes that tell neither a country nor a language. */
     private val OTHER_CODES = setOf("NF", "AS", "KD", "DOC", "TM")
+    private val ORDER = listOf("اول", "ثاني", "ثالث", "رابع", "خامس", "سادس", "سابع", "ثامن", "تاسع", "عاشر")
+    private val SEASON = Regex(
+        "(?<!\\p{L})(?:ج\\s*(\\d{1,2})|(?:الجزء|الموسم|جزء|موسم)\\s+(\\d{1,2}|${ORDER.joinToString("|") { "ال" + it.replace("ا", "[اأ]") }}))(?![\\p{L}\\d])" +
+            "|(?i:(?<!\\p{L})(?:saison|season|sezon)\\s*(\\d{1,2})(?![\\p{L}\\d]))|(?<!\\p{L})S(\\d{2})\\s*$",
+    )
+    private val TURNED = Regex("^(\\d{1,2})\\s*(\\p{L}.*?)\\s+ج$")
     private val TAG = Regex("\\[[^\\]]*]")
     private val YEAR = Regex("\\s-\\s?((?:19|20)\\d{2})\\s*$")
     private val LOOSE_4K = Regex("\\b4K\\b")

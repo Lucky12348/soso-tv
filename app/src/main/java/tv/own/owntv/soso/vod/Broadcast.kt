@@ -22,6 +22,9 @@ import tv.own.owntv.soso.sort.titleKey
 /** An episode as it was, or will be, first shown. [at] is null while only the day is known, both while none is. */
 data class Airing(val season: Int, val number: Int, val day: LocalDate?, val at: Long?)
 
+/** The names a series is known by, and its number on IMDb. Empty when it is not found. */
+data class KnownAs(val names: List<String> = emptyList(), val imdb: String? = null)
+
 /** When a series is on, wherever it comes from. [names] are all the names it is known by. */
 data class Broadcast(val names: List<String>, val ended: Boolean, val airings: List<Airing>)
 
@@ -52,6 +55,33 @@ class BroadcastDates(context: Context, private val client: OkHttpClient) {
             } catch (e: JSONException) {
                 Log.w(TAG, "no dates: not what was expected")
                 kept?.let(::read)
+            }
+        }
+    }
+
+    private val asked = HashMap<String, KnownAs>()
+
+    /** All the names of the series called [name], in any language, or none when none is called that. */
+    suspend fun otherNames(name: String): List<String> = knownAs(name, begun = true).names
+
+    /** [begun] when the end of [name] may not be typed yet. */
+    suspend fun knownAs(name: String, begun: Boolean = false): KnownAs = withContext(Dispatchers.IO) {
+        val title = name.titleKey()
+        val key = if (begun) "$title*" else title
+        one.withLock {
+            asked[key] ?: try {
+                val answers = JSONArray(get("search/shows", "q" to name) ?: "[]")
+                TvMaze.named(answers).take(MOST_TITLES).firstNotNullOfOrNull { (id, called) ->
+                    val all = (listOf(called) + akas(id)).distinctBy { it.titleKey() }
+                    val same = all.any { known -> known.titleKey().let { if (begun) it.startsWith(title) else it == title } }
+                    if (same) KnownAs(all, TvMaze.imdb(answers, id)) else null
+                }.let { it ?: KnownAs() }.also { asked[key] = it }
+            } catch (e: IOException) {
+                Log.i(TAG, "no other names: ${e.message}")
+                KnownAs()
+            } catch (e: JSONException) {
+                Log.w(TAG, "no other names: not what was expected")
+                KnownAs()
             }
         }
     }
@@ -114,6 +144,11 @@ internal object TvMaze {
 
     /** The first answer: its other names then say whether it is the one. */
     fun nearest(answers: JSONArray, year: Int?): Long? = shows(answers).firstOrNull { fits(it, year) }?.optLong("id")?.takeIf { it > 0 }
+
+    /** The series found, the closest first. */
+    fun named(answers: JSONArray): List<Pair<Long, String>> = shows(answers).mapNotNull { show -> text(show, "name")?.let { show.optLong("id") to it } }
+
+    fun imdb(answers: JSONArray, id: Long): String? = shows(answers).firstOrNull { it.optLong("id") == id }?.optJSONObject("externals")?.let { text(it, "imdb") }?.takeIf { it.startsWith("tt") }
 
     fun names(akas: JSONArray): List<String> = (0 until akas.length()).mapNotNull { i -> akas.optJSONObject(i)?.let { text(it, "name") } }.distinct()
 

@@ -111,17 +111,21 @@ def movies():
 
 
 def shows():
-    return [{"num": i, "series_id": i, "name": name, "cover": art, "plot": PLOT, "rating": "8", "category_id": category, "last_modified": str(added), "releaseDate": "2025-10-02"}
+    """The last ones are a series cut in three listings, one for each season, and one that is not in French."""
+    more = [(90_002, "AR - Dar El Qamar ج2", 4), (90_001, "AR - Dar El Qamar ج1", 4), (90_003, "AR - Dar El Qamar ج3", 4), (90_004, "TR - Deniz Yolu - 2025", 5)]
+    return [{"num": i, "series_id": i, "name": name, "cover": "", "plot": PLOT, "rating": "8", "category_id": str(category), "last_modified": "1700000000", "releaseDate": "2025-10-02"}
+            for i, name, category in more if not ENGLISH] + [{"num": i, "series_id": i, "name": name, "cover": art, "plot": PLOT, "rating": "8", "category_id": category, "last_modified": str(added), "releaseDate": "2025-10-02"}
             for i, name, art, category, added in titles(SHOWS, 2_000)]
 
 
 def show_info(i):
+    seasons = (1,) if 90_000 < i < 90_004 else (1, 2)
     return {
         "seasons": [], "info": {"name": "", "cover": picture(i), "plot": PLOT, "backdrop_path": [picture(0)]},
         "episodes": {str(s): [{
             "id": str(i * 1000 + s * 100 + e), "episode_num": e, "title": "Title - S%02dE%02d - %s" % (s, e, PARTS[e % 4]),
             "container_extension": "mp4", "season": s, "info": {"movie_image": picture(e), "duration_secs": 600},
-        } for e in range(1, 9)] for s in (1, 2)},
+        } for e in range(1, 9)] for s in seasons},
     }
 
 
@@ -136,6 +140,27 @@ def guide():
             start = now + h * 3600
             out.append(f'<programme start="{stamp(start)}" stop="{stamp(start + 3600)}" channel="{guide_id(n)}"><title>{SHOWN[(h + k) % 5]}</title><desc>{PLOT}</desc></programme>')
     return "".join(out) + "</tv>"
+
+
+KEY = "cle-de-test-123"
+
+
+def subtitles(asked):
+    """What SubDL would answer: French for the odd episodes, Arabic for the others."""
+    if asked.get("api_key") != KEY:
+        return {"status": False, "error": "invalid api_key"}
+    episode, season = int(asked.get("episode_number", 1)), int(asked.get("season_number", 1))
+    language = "FR" if episode % 2 else "AR"
+    return {"status": True, "results": [{"sd_id": "sd1", "type": "tv", "name": asked.get("film_name", "Deniz Yolu")}], "subtitles": [
+        {"release_name": f"Deniz.Yolu.{n}", "lang": language, "language": language, "url": f"/subtitle/{language}-{n}.zip", "season": season, "episode": episode, "hi": False,
+         "unpack_files": [{"file_n_id": str(n), "name": f"Deniz.Yolu.S{season:02}E{episode:02}.srt", "season": season, "episode": episode, "language": language, "format": "srt", "url": f"/subtitle/{language}/{n}"}]}
+        for n in (1, 2)]}
+
+
+def subtitle_file(language, n):
+    said = {"FR": "Tu ne devais pas revenir ici.", "AR": "لم يكن عليك أن تعود إلى هنا."}[language]
+    line = lambda i: f"{i + 1}\n00:{i * 5 // 60:02}:{i * 5 % 60:02},000 --> 00:{(i * 5 + 4) // 60:02}:{(i * 5 + 4) % 60:02},500\n{said} ({n})\n"
+    return "\n".join(line(i) for i in range(50))
 
 
 class Source(BaseHTTPRequestHandler):
@@ -157,6 +182,10 @@ class Source(BaseHTTPRequestHandler):
         asked = {k: v[0] for k, v in parse_qs(url.query).items()}
         if url.path == "/player_api.php":
             return self.answer(json.dumps(self.api(asked), ensure_ascii=False))
+        if url.path == "/api/v1/subtitles":
+            return self.answer(json.dumps(subtitles(asked)))
+        if url.path.startswith("/subtitle/"):
+            return self.answer(subtitle_file(*url.path.split("/")[2:4]), "text/plain")
         if url.path == "/xmltv.php":
             return self.answer(guide(), "application/xml")
         if url.path == "/liste.m3u":

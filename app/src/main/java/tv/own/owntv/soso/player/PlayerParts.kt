@@ -47,6 +47,7 @@ import kotlinx.coroutines.delay
 import tv.own.owntv.R
 import tv.own.owntv.player.PlaybackEngine
 import tv.own.owntv.player.TrackOption
+import tv.own.owntv.soso.subtitles.EpisodeSubtitles
 import tv.own.owntv.soso.ui.BarPill
 import tv.own.owntv.soso.ui.Line
 import tv.own.owntv.soso.ui.PillButton
@@ -59,8 +60,8 @@ import tv.own.owntv.soso.ui.rememberNow
 import tv.own.owntv.soso.ui.sosoText
 import tv.own.owntv.soso.ui.u
 
-/** A line of a menu. [header] is written above it. */
-class MenuLine(val name: String, val on: Boolean, val header: String? = null, val run: () -> Unit)
+/** A line of a menu. [on] is null for what is done rather than chosen. [header] is written above it, [tag] at its end. [side] is what left (-1) and right (1) do on it. */
+class MenuLine(val name: String, val on: Boolean?, val header: String? = null, val tag: String? = null, val side: ((Int) -> Unit)? = null, val run: () -> Unit)
 
 /** What the bar tells about what plays. [part] is how far it is, null when unknown. */
 class BarText(
@@ -146,10 +147,13 @@ fun PlayerMenu(title: String, lines: List<MenuLine>, at: Int, modifier: Modifier
                 Column {
                     line.header?.let { Line(it, 1.35, Modifier.padding(start = u(0.8), top = u(if (i == 0) 0.0 else 1.4), bottom = u(0.5)), 600, SosoColors.Gold) }
                     SheetLine(i == at, height = 4.0, onTap = line.run) {
-                        Box(Modifier.size(u(1.6)).border(u(0.18), if (line.on) SosoColors.Gold else SosoColors.Faint, CircleShape), contentAlignment = Alignment.Center) {
-                            if (line.on) Box(Modifier.size(u(0.8)).background(SosoColors.Gold, CircleShape))
+                        line.on?.let { on ->
+                            Box(Modifier.size(u(1.6)).border(u(0.18), if (on) SosoColors.Gold else SosoColors.Faint, CircleShape), contentAlignment = Alignment.Center) {
+                                if (on) Box(Modifier.size(u(0.8)).background(SosoColors.Gold, CircleShape))
+                            }
                         }
                         Line(line.name, 1.6, Modifier.weight(1f), 500)
+                        line.tag?.let { Line(it, 1.25, Modifier.padding(start = u(1)), 400, SosoColors.Soft) }
                     }
                 }
             }
@@ -209,7 +213,7 @@ fun CornerCard(title: String?, text: String?, pills: List<BarPill>, pill: Int, m
 
 /** The sounds and subtitles on offer, as the lines of a menu. */
 @Composable
-fun trackLines(engine: PlaybackEngine, onDone: () -> Unit): List<MenuLine> {
+fun trackLines(engine: PlaybackEngine, onDone: () -> Unit, onSubtitles: (none: Boolean) -> Unit = {}): List<MenuLine> {
     val audio = engine.audioTracks()
     // The engine adds a track for captions hidden in the picture, whether there are any or not.
     val texts = engine.textTracks().filterNot { it.codec.orEmpty().contains("608") }
@@ -219,15 +223,15 @@ fun trackLines(engine: PlaybackEngine, onDone: () -> Unit): List<MenuLine> {
     val soundNames = trackNames(audio, sound)
     val textNames = trackNames(texts, subtitles)
     return audio.mapIndexed { i, t -> MenuLine(soundNames[i], t.selected, sound.takeIf { i == 0 }) { engine.selectAudio(t.mpvId); onDone() } } +
-        (if (texts.isEmpty()) emptyList() else listOf(MenuLine(none, texts.none { it.selected }, subtitles) { engine.disableSubtitles(); onDone() })) +
-        texts.mapIndexed { i, t -> MenuLine(textNames[i], t.selected) { engine.selectSubtitle(t.mpvId); onDone() } }
+        (if (texts.isEmpty()) emptyList() else listOf(MenuLine(none, texts.none { it.selected }, subtitles) { engine.disableSubtitles(); onSubtitles(true); onDone() })) +
+        texts.mapIndexed { i, t -> MenuLine(textNames[i], t.selected, tag = stringResource(R.string.soso_subtitles_online).takeIf { EpisodeSubtitles.isOnline(t) }) { engine.selectSubtitle(t.mpvId); onSubtitles(false); onDone() } }
 }
 
 /** The language when it is told, followed by what the source wrote when two would read the same. */
 private fun trackNames(tracks: List<TrackOption>, kind: String): List<String> {
-    val languages = tracks.map { languageName(it.lang) }
+    val languages = tracks.map { languageName(if (EpisodeSubtitles.isOnline(it)) EpisodeSubtitles.languageOf(it) else it.lang) }
     return tracks.mapIndexed { i, t ->
-        val written = t.label.trim().ifEmpty { null }
+        val written = if (EpisodeSubtitles.isOnline(t)) null else t.label.trim().ifEmpty { null }
         val language = languages[i]
         when {
             language == null -> written ?: "$kind ${i + 1}"

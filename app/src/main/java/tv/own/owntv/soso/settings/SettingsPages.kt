@@ -17,11 +17,12 @@ import tv.own.owntv.soso.account.ProfilesScreen
 import tv.own.owntv.soso.phone.PhoneScreen
 import tv.own.owntv.soso.sort.DirectPage
 import tv.own.owntv.soso.source.SourceScreen
+import tv.own.owntv.soso.subtitles.SubtitlesScreen
 
 /** The lists of settings, one for each part of the app. */
 internal enum class SettingsPart { DIRECT, FILMS, SERIES, MATCHES, PICTURE, SOURCE, APP }
 
-enum class SettingsPage { MAIN, PHONE, SOURCE, PROFILES, UPDATE }
+enum class SettingsPage { MAIN, PHONE, SOURCE, PROFILES, UPDATE, SUBTITLES }
 
 /** Where the settings were left, kept outside them. */
 class SettingsPlace {
@@ -70,7 +71,7 @@ fun SettingsPages(place: SettingsPlace, profileName: String, onSwitchProfile: ()
     /** A child does not get to the source or the profiles without the code of a grown-up, when one has a code. */
     val guards = if (profiles.firstOrNull { it.id == active }?.isKids == true) profiles.filter { !it.isKids && it.pinHash != null } else emptyList()
     fun go(page: SettingsPage) {
-        if (guards.isNotEmpty() && page != SettingsPage.UPDATE) asked = page else place.page = page
+        if (guards.isNotEmpty() && page != SettingsPage.UPDATE && page != SettingsPage.SUBTITLES) asked = page else place.page = page
     }
 
     asked?.let { page ->
@@ -87,5 +88,6 @@ fun SettingsPages(place: SettingsPlace, profileName: String, onSwitchProfile: ()
         SettingsPage.SOURCE -> SourceScreen(profileName, onPhone = { place.page = SettingsPage.PHONE }, onHome = { toMain(); onHome() }, onBack = toMain)
         SettingsPage.PROFILES -> ProfilesScreen(profileName, onSwitchProfile, toMain)
         SettingsPage.UPDATE -> UpdateScreen(toMain)
+        SettingsPage.SUBTITLES -> SubtitlesScreen(profileName, { place.page = SettingsPage.PHONE }, toMain)
     }
 }

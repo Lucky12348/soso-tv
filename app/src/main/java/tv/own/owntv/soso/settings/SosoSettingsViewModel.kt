@@ -36,6 +36,7 @@ import tv.own.owntv.soso.sort.Shelf
 import tv.own.owntv.soso.sort.TopQuality
 import tv.own.owntv.soso.source.Subscription
 import tv.own.owntv.soso.source.Subscriptions
+import tv.own.owntv.soso.subtitles.EpisodeSubtitles
 
 /** What the settings page shows. [source] is null when the profile has none. */
 data class Choices(
@@ -58,7 +59,8 @@ data class AccountChoices(val subscription: Subscription?, val warnsEnd: Boolean
 /** How films and channels are shown and heard. A language is "" when the source decides. */
 data class PictureChoices(
     val audio: String = "",
-    val subtitles: String = "",
+    val subtitles: List<String> = emptyList(),
+    val subtitleKey: Boolean = false,
     val subtitleSize: Float = 1f,
     val zoom: ZoomMode = ZoomMode.FIT,
     val rate: Boolean = false,
@@ -76,6 +78,7 @@ class SosoSettingsViewModel(
     private val small: PictureInPicture,
     private val followed: FollowedCompetitions,
     subscriptions: Subscriptions,
+    private val episodeSubtitles: EpisodeSubtitles,
 ) : ViewModel() {
 
     private val source = activeProfileSources(settings, sourceDao).map { it.sources.firstOrNull()?.name }
@@ -86,13 +89,13 @@ class SosoSettingsViewModel(
     }
 
     private val picture = combine(
-        combine(settings.preferredAudioLang, settings.preferredSubLang, settings.subtitleScaleMpv) { audio, subtitles, size -> Triple(audio, subtitles, size) },
+        combine(settings.preferredAudioLang, combine(episodeSubtitles.order, soso.subtitleKey, ::Pair), settings.subtitleScaleMpv) { audio, subtitles, size -> Triple(audio, subtitles, size) },
         settings.defaultZoom,
         settings.autoFrameRateFilms,
         settings.autoPlayNext,
         soso.sharp,
     ) { (audio, subtitles, size), zoom, rate, next, sharp ->
-        PictureChoices(audio, subtitles, size, ZoomMode.entries.firstOrNull { it.name == zoom } ?: ZoomMode.FIT, rate, next, sharp)
+        PictureChoices(audio, subtitles.first, subtitles.second.isNotEmpty(), size, ZoomMode.entries.firstOrNull { it.name == zoom } ?: ZoomMode.FIT, rate, next, sharp)
     }
 
     /** Opens the app when the television starts or wakes up. */
@@ -141,7 +144,12 @@ class SosoSettingsViewModel(
 
     fun nextAudio() = set { setPreferredAudioLang(after(AUDIO, choices.value.picture.audio)) }
 
-    fun nextSubtitles() = set { setPreferredSubLang(after(SUBTITLES, choices.value.picture.subtitles)) }
+    fun nextSubtitles() = set {
+        val order = after(SUBTITLES, choices.value.picture.subtitles.joinToString(","))
+        soso.setSubtitles("profile.${activeProfileId.first()}", order)
+        // The films and the channels take the first one, when they have it.
+        setPreferredSubLang(order.substringBefore(','))
+    }
 
     fun nextSubtitleSize() = set {
         val size = after(SIZES, SIZES.minBy { abs(it - choices.value.picture.subtitleSize) })
@@ -188,7 +196,7 @@ class SosoSettingsViewModel(
 
     companion object {
         private val AUDIO = listOf("", "fr", "ar", "en")
-        private val SUBTITLES = listOf("", "fr", "ar", "en")
+        private val SUBTITLES = listOf("fr,ar", "ar,fr", "fr", "ar", "en", "")
         val SIZES = listOf(0.8f, 1f, 1.3f, 1.6f)
         private val ZOOMS = listOf(ZoomMode.FIT, ZoomMode.FILL, ZoomMode.STRETCH)
     }

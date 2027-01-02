@@ -48,6 +48,9 @@ summary{padding:14px 0;min-height:48px;cursor:pointer;color:#f2b92c;font-weight:
 <label>Nom à afficher (facultatif)<input name="name" type="text" maxlength="40"></label>
 <button id="send">Envoyer à la télé</button>
 <p id="import" class="note" role="status"></p></form></section>
+<section><h2>Sous-titres en ligne</h2><p>Crée un compte gratuit sur <a style="color:#f2b92c" href="https://subdl.com/panel/api" target="_blank" rel="noopener">subdl.com</a>, copie ta clé d'API et colle-la ici.</p>
+<form id="subs" autocomplete="off"><label>Clé SubDL<input name="key" type="text" autocapitalize="none" autocorrect="off" spellcheck="false" required></label>
+<button>Envoyer à la télé</button><p id="haskey" class="note" role="status"></p></form></section>
 <section><h2>Première page du Direct</h2><p>Le reste est rangé dans Tous les bouquets.</p><div id="shelves"></div>
 <details id="lands" hidden><summary>Ajouter un pays</summary><div id="countries"></div></details></section>
 <section><h2>Affichage</h2><p>La qualité maximale choisie d'office.</p>
@@ -85,6 +88,7 @@ function show(s){
   $('gate').hidden=true;$('main').hidden=false;if(lost){lost=false;problem('')}
   $('source').textContent=s.source?'Source actuelle : '+s.source+'. Remplis seulement ce qui change.':'Aucune source pour l\'instant.';
   $('types').hidden=!!s.source;if(s.source&&TYPES[s.type]&&s.type!==type)kind(s.type);
+  $('haskey').textContent=s.subtitles?'Une clé est enregistrée sur la télé.':'';
   $('import').textContent=s.import||'';$('import').classList.toggle('bad',!!s.failed);$('send').disabled=s.running;
   rows($('shelves'),s.shelves,'shelf');rows($('countries'),s.countries,'country');$('lands').hidden=!s.countries.length;rows($('merge'),[{id:'merge',name:'Fusionner les doublons',on:s.merge}],'merge');
   $('quality').replaceChildren(...s.qualities.map(q=>{const b=document.createElement('button');b.type='button';b.textContent=q.name;b.setAttribute('aria-pressed',q.on);b.onclick=()=>act('quality',{id:q.id});return b}));
@@ -94,6 +98,7 @@ async function refresh(){if(busy)return later();try{const s=await ask('/state');
 async function act(what,fields){busy++;try{const s=await ask('/do/'+what,fields);problem('');if(busy===1)show(s);return true}catch(e){failed(e);return false}finally{busy--}}
 $('enter').onsubmit=e=>{e.preventDefault();code=$('code').value.replace(/\D/g,'');refresh()};
 $('add').onsubmit=async e=>{e.preventDefault();const f=e.target;if(await act('source',{type,...Object.fromEntries(new FormData(f))})){f.reset()}else $('problem').scrollIntoView({block:'start'})};
+$('subs').onsubmit=async e=>{e.preventDefault();const f=e.target;if(await act('subtitles',Object.fromEntries(new FormData(f))))f.reset();else $('problem').scrollIntoView({block:'start'})};
 kind(type);
 if(code)refresh();else{$('gate').hidden=false;$('code').focus()}
 </script>

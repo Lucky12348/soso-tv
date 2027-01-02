@@ -5,6 +5,7 @@ import androidx.core.content.edit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import tv.own.owntv.BuildConfig
 import tv.own.owntv.soso.sort.Country
 import tv.own.owntv.soso.sort.Genre
 import tv.own.owntv.soso.sort.Origin
@@ -149,6 +150,31 @@ class SosoSettings(context: Context) {
         prefs.edit { putString("quality", now.name) }
         _quality.value = now
     }
+
+    private val subtitlePrefs = context.getSharedPreferences("soso_tv_subtitles", Context.MODE_PRIVATE)
+    private val _subtitles = MutableStateFlow(subtitlePrefs.all.mapNotNull { (k, v) -> (v as? String)?.let { k to it } }.toMap())
+
+    /** The languages wanted, by profile, and what was chosen by hand for a series. */
+    val subtitles: StateFlow<Map<String, String>> = _subtitles.asStateFlow()
+
+    /** [choice] null goes back to the usual one. */
+    fun setSubtitles(name: String, choice: String?) {
+        subtitlePrefs.edit { if (choice == null) remove(name) else putString(name, choice) }
+        _subtitles.value = if (choice == null) _subtitles.value - name else _subtitles.value + (name to choice)
+    }
+
+    private val _subtitleKey = MutableStateFlow(prefs.getString("subdl_key", null).orEmpty())
+
+    /** What SubDL knows its user by. Empty until one is typed. */
+    val subtitleKey: StateFlow<String> = _subtitleKey.asStateFlow()
+
+    fun setSubtitleKey(key: String) {
+        prefs.edit { putString("subdl_key", key) }
+        _subtitleKey.value = key
+    }
+
+    /** A made-up SubDL, for the tests on a simulated television. */
+    val subtitleHost: String? = if (BuildConfig.DEBUG) prefs.getString("subdl_host", null) else null
 
     private val versionPrefs = context.getSharedPreferences("soso_tv_versions", Context.MODE_PRIVATE)
     private val _versions = MutableStateFlow(versionPrefs.all.mapNotNull { (k, v) -> (v as? Long)?.let { k to it } }.toMap())

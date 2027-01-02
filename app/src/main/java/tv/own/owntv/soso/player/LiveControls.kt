@@ -140,7 +140,7 @@ fun LiveControls(
                 scope.launch { liveVm.currentProgrammeStart()?.let { liveVm.jumpBackTo(it.offsetSec(System.currentTimeMillis())) } }
             })
         }
-        if (offered.size > 1) add(BarPill(stringResource(R.string.soso_player_quality), SosoIcon.SCREEN) { show(Shown.QUALITY, qualities.indexOfFirst { it.on }.coerceAtLeast(0)) })
+        if (offered.size > 1) add(BarPill(stringResource(R.string.soso_player_quality), SosoIcon.SCREEN) { show(Shown.QUALITY, qualities.indexOfFirst { it.on == true }.coerceAtLeast(0)) })
         add(BarPill(stringResource(R.string.soso_player_tracks), SosoIcon.SOUND) { show(Shown.TRACKS) })
         val favorite = group?.versions.orEmpty().filter { it.item.id in favorites }
         add(BarPill(stringResource(R.string.soso_direct_action_favorite), SosoIcon.STAR, on = favorite.isNotEmpty()) {

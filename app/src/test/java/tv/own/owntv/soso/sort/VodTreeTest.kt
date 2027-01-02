@@ -86,6 +86,45 @@ class VodTreeTest {
     fun `a child sees only films for children`() {
         assertEquals(listOf("Petit Ours"), library(kids = true).groups.map { it.title })
     }
+
+    @Test
+    fun `the season is read in the name of a series`() {
+        fun read(name: String) = VodSorter.parse(name, series = true).let { it.title to it.part }
+        assertEquals("باب الحارة" to null, read("AR - باب الحارة"))
+        assertEquals("باب الحارة" to 11, read("AR - باب الحارة ج11: حارة الصالحية"))
+        assertEquals("باب الحارة" to 12, read("AR - باب الحارة ج12"))
+        assertEquals("باب الحارة" to 2, read("AR - باب الحارة الجزء الثاني"))
+        assertEquals("باب الحارة" to 4, read("AR - باب الحارة الموسم 4"))
+        assertEquals("وديمة وحليمة" to 3, read("AR - 3 وديمة وحليمة ج"))
+        assertEquals("وديمة وحليمة" to 5, read("AR - 5وديمة وحليمة ج"))
+        assertEquals("Le Bureau" to 2, read("FR - Le Bureau Saison 2"))
+        assertEquals("Le Bureau" to 3, read("FR - Le Bureau S03"))
+        // A word that only begins like the mark, a number that is part of the title, and a film.
+        assertEquals("حب ج" to null, read("AR - حب ج"))
+        assertEquals("مسلسل جدو 3" to null, read("AR - مسلسل جدو 3"))
+        assertEquals("Apollo 13" to null, read("EN - Apollo 13"))
+        assertEquals("فيلم ج2", VodSorter.parse("AR - فيلم ج2").title)
+    }
+
+    @Test
+    fun `seasons listed one by one make one series`() {
+        val plan = VodPlan(listOf(VodCategory(1, "SRS | ARABIC"), VodCategory(2, "SRS | RAMADAN 2021"), VodCategory(3, "SRS | RAMADAN MIX 23")), kids = false, series = true)
+        val library = plan.sort(
+            listOf(
+                VodItem(4, "AR - باب الحارة ج13", null, 3, 9), VodItem(2, "AR - باب الحارة ج11: حارة الصالحية", "b", 2, 8), VodItem(1, "AR - باب الحارة", "a", 1, 1),
+                VodItem(3, "AR - باب الحارة ج12", null, 2, 7), VodItem(5, "AR - وديمة وحليمة ج4", null, 2, 6), VodItem(6, "AR - 3 وديمة وحليمة ج", null, 2, 5), VodItem(7, "AR - الشارع ج2", null, 2, 4),
+            ),
+            Origin.ArabWorld,
+        )
+        val gate = library.groupOf(4)!!
+        assertEquals("باب الحارة", gate.title)
+        assertEquals("a", gate.poster)
+        assertEquals(listOf(1L) to listOf(2L, 3L, 4L), gate.versions.map { it.id } to gate.parts.map { it.id })
+        assertEquals(listOf(6L, 5L), library.groupOf(5)!!.all.map { it.id })
+        // Alone, it keeps the name the source gives it.
+        assertEquals("الشارع ج2", library.groupOf(7)!!.title)
+        assertEquals(3, library.groups.size)
+    }
 }
 
 class EpisodeTitleTest {
