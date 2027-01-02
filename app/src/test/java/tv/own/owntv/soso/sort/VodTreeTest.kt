@@ -95,4 +95,14 @@ class EpisodeTitleTest {
         assertEquals(null, episodeTitle("FR - Bab - S01 E02"))
         assertEquals("Le retour", episodeTitle(" Le retour "))
     }
+
+    @Test
+    fun `a dubbed and a subtitled version are told apart`() {
+        val plan = VodPlan(listOf(VodCategory(1, "SRS | ARABIC [TR] مدبلج"), VodCategory(2, "SRS | ARABIC [TR] مترجم")), kids = false)
+        val group = plan.sort(listOf(VodItem(1, "TAR - [مدبلج] المدينة البعيدة", null, 1, 0), VodItem(2, "TAR - المدينة البعيدة", null, 2, 0), VodItem(3, "AR - اشرف تيك مترجم", null, 2, 0)), null).groups
+        val city = group.single { it.title == "المدينة البعيدة" }
+        assertEquals(listOf(true to false, false to true), city.versions.map { it.name.dubbed to it.name.subtitled })
+        assertEquals("اشرف تيك", group.single { it !== city }.title)
+        assertEquals("Uzak Şehir".titleKey(), "UZAK SEHIR".titleKey())
+    }
 }

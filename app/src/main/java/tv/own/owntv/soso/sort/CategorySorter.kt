@@ -30,6 +30,7 @@ object CategorySorter {
         }
         val region = country?.region ?: when (head) {
             "EU" -> Region.EUROPE
+            "AR" -> Region.ARAB_WORLD
             "AF" -> Region.AFRICA
             "AM" -> Region.AMERICAS
             "AS" -> Region.ASIA

@@ -48,6 +48,7 @@ import tv.own.owntv.soso.sort.DirectRow
 import tv.own.owntv.soso.sort.DirectTree
 import tv.own.owntv.soso.sort.Finder
 import tv.own.owntv.soso.sort.LiveCategory
+import tv.own.owntv.soso.sort.Pack
 import tv.own.owntv.soso.sort.Pin
 import tv.own.owntv.soso.sort.Shelf
 import tv.own.owntv.soso.sort.TopQuality
@@ -84,7 +85,7 @@ class DirectViewModel(
 
     /** Channels are read when a page needs them: a source can have thirty thousand. */
     private class Library(val tree: DirectTree, val sizes: Map<Long, Int>, val favorites: List<ChannelEntity>, val sources: List<Long>, private val hidden: Set<String>, private val shelf: Shelves) {
-        private val counts = java.util.concurrent.ConcurrentHashMap<Pair<List<Long>, Boolean>, Int>()
+        private val counts = java.util.concurrent.ConcurrentHashMap<Pair<Bouquet, Boolean>, Int>()
 
         val sent: Int get() = sizes.values.sum()
 
@@ -92,13 +93,14 @@ class DirectViewModel(
 
         fun isRead(categories: List<Long>) = categories.all { shelf.read.containsKey(it) }
 
-        suspend fun channels(categories: List<Long>): List<ChannelEntity> = categories.flatMap { id -> shelf.of(id).filter(::shown) }
+        suspend fun channels(bouquet: Bouquet): List<ChannelEntity> =
+            tree.categoriesOf(bouquet).flatMap { id -> shelf.of(id).filter { shown(it) && tree.shows(bouquet, id, it.name) } }
 
-        fun counted(categories: List<Long>, merge: Boolean): Int? = counts[categories to merge]
+        fun counted(bouquet: Bouquet, merge: Boolean): Int? = counts[bouquet to merge]
 
         /** Reading thousands of names takes time on a television: done once for each list. */
-        suspend fun count(categories: List<Long>, merge: Boolean): Int = counted(categories, merge)
-            ?: ChannelSorter.group(channels(categories), merge) { it.name }.size.also { counts[categories to merge] = it }
+        suspend fun count(bouquet: Bouquet, merge: Boolean): Int = counted(bouquet, merge)
+            ?: ChannelSorter.group(channels(bouquet), merge) { it.name }.size.also { counts[bouquet to merge] = it }
     }
 
     /** The categories read so far, until the source changes. */
@@ -161,13 +163,12 @@ class DirectViewModel(
                 .filter { row -> row.opens == FAVORITES || row.categories.any { (lib.sizes[it] ?: 0) > 0 } }
             fun known(row: DirectRow): Int? = when {
                 row.opens == FAVORITES -> ChannelSorter.group(lib.favorites, asked.merge) { it.name }.size
-                !row.counts -> null
-                else -> lib.counted(row.categories, asked.merge)
+                else -> row.channels?.let { lib.counted(it, asked.merge) }
             }
             // The page comes at once, its numbers a moment later.
             val known = rows.map { DirectChoice(it, known(it)) }
-            if (known.any { it.count == null && it.row.counts }) emit(DirectState(page, loading = false, choices = known.filter { it.count != 0 || it.row.opens == FAVORITES }))
-            val choices = known.map { c -> if (c.count == null && c.row.counts) c.copy(count = lib.count(c.row.categories, asked.merge)) else c }
+            if (known.any { it.count == null && it.row.channels != null }) emit(DirectState(page, loading = false, choices = known.filter { it.count != 0 || it.row.opens == FAVORITES }))
+            val choices = known.map { c -> c.row.channels?.takeIf { c.count == null }?.let { c.copy(count = lib.count(it, asked.merge)) } ?: c }
                 // A list that holds only empty event slots today is no use to anyone.
                 .filter { it.count != 0 || it.row.opens == FAVORITES }
             emit(DirectState(page, loading = false, choices = choices))
@@ -179,7 +180,7 @@ class DirectViewModel(
     @Volatile private var shownPage: DirectPage? = null
 
     /** Only the lists of channels are counted, not the pages that lead to several of them. */
-    private val DirectRow.counts: Boolean get() = opens is DirectPage.Channels
+    private val DirectRow.channels: Bouquet? get() = (opens as? DirectPage.Channels)?.from
 
     fun open(page: DirectPage, fromLine: Int) {
         lines[_stack.value.last()] = fromLine
@@ -211,8 +212,8 @@ class DirectViewModel(
                 lines[here.last()] = at
                 return@withContext open
             }
-            val category = channelDao.getById(channel)?.categoryId
-            val path = category?.let { lib.tree.pathTo(it, soso.shelves.value, soso.pins.value) } ?: listOf(DirectPage.First, FAVORITES)
+            val wanted = channelDao.getById(channel)
+            val path = wanted?.categoryId?.let { lib.tree.pathTo(it, soso.shelves.value, soso.pins.value, wanted.name) } ?: listOf(DirectPage.First, FAVORITES)
             val list = listed(path.last())
             val line = holds(list)
             if (line < 0) return@withContext emptyList()
@@ -262,8 +263,9 @@ class DirectViewModel(
     }
 
     private suspend fun groups(lib: Library, bouquet: Bouquet, merge: Boolean, quality: TopQuality): List<LiveGroup> {
-        val channels = if (bouquet == Bouquet.Favorites) lib.favorites else lib.channels(lib.tree.categoriesOf(bouquet))
-        return ChannelSorter.group(channels, merge) { it.name }.map { it.upTo(quality) }
+        val channels = if (bouquet == Bouquet.Favorites) lib.favorites else lib.channels(bouquet)
+        val groups = ChannelSorter.group(channels, merge) { it.name }.map { it.upTo(quality) }
+        return if (bouquet == Bouquet.Together(Pack.MBC_SHAHID)) groups.sortedBy { DirectTree.rank(it.title) } else groups
     }
 
     /** The first value at once, then at most one every two seconds. */

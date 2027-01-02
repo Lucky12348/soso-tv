@@ -1,7 +1,7 @@
 package tv.own.owntv.soso.sort
 
-/** The first level of "all bouquets". */
-enum class Region { EUROPE, MAGHREB, MIDDLE_EAST, AFRICA, AMERICAS, ASIA, THEMES }
+/** The first level of "all bouquets". [MIDDLE_EAST] is a page of the Arab world, not a line of its own. */
+enum class Region { EUROPE, ARAB_WORLD, MIDDLE_EAST, AFRICA, AMERICAS, ASIA, THEMES }
 
 /**
  * A country as providers write it. [languages] are the languages of its channels, as ISO 639-1 codes.
@@ -55,11 +55,11 @@ enum class Country(
     NORDIC("se", Region.EUROPE, setOf("sv", "no", "da", "fi"), setOf("NORDIC")),
     TURKEY("tr", Region.EUROPE, setOf("tr"), setOf("TR", "TURKEY", "TURKISH")),
 
-    MOROCCO("ma", Region.MAGHREB, setOf("ar"), setOf("MA", "MOROCCO", "MAROC")),
-    ALGERIA("dz", Region.MAGHREB, setOf("ar"), setOf("DZ", "ALGERIA", "ALGERIE")),
-    TUNISIA("tn", Region.MAGHREB, setOf("ar"), setOf("TN", "TUNISIA", "TUNISIE"), setOf("TUN")),
-    LIBYA("ly", Region.MAGHREB, setOf("ar"), setOf("LY", "LIBYA", "LIBYE")),
-    MAURITANIA("mr", Region.MAGHREB, setOf("ar"), setOf("MR", "MAURITANIA", "MAURITANIE")),
+    MOROCCO("ma", Region.ARAB_WORLD, setOf("ar"), setOf("MA", "MOROCCO", "MAROC")),
+    ALGERIA("dz", Region.ARAB_WORLD, setOf("ar"), setOf("DZ", "ALGERIA", "ALGERIE")),
+    TUNISIA("tn", Region.ARAB_WORLD, setOf("ar"), setOf("TN", "TUNISIA", "TUNISIE"), setOf("TUN")),
+    LIBYA("ly", Region.ARAB_WORLD, setOf("ar"), setOf("LY", "LIBYA", "LIBYE")),
+    MAURITANIA("mr", Region.ARAB_WORLD, setOf("ar"), setOf("MR", "MAURITANIA", "MAURITANIE")),
 
     EGYPT("eg", Region.MIDDLE_EAST, setOf("ar"), setOf("EG", "EGYPT", "EGYPTE")),
     SAUDI_ARABIA("sa", Region.MIDDLE_EAST, setOf("ar"), setOf("SAUDI", "SAUDI ARABIA"), setOf("SA")),
@@ -69,15 +69,12 @@ enum class Country(
     BAHRAIN("bh", Region.MIDDLE_EAST, setOf("ar"), setOf("BH", "BAHRAIN")),
     OMAN("om", Region.MIDDLE_EAST, setOf("ar"), setOf("OM", "OMAN")),
     YEMEN("ye", Region.MIDDLE_EAST, setOf("ar"), setOf("YE", "YEMEN")),
-    LEBANON("lb", Region.MIDDLE_EAST, setOf("ar"), setOf("LB", "LEBANON", "LIBAN")),
+    LEBANON("lb", Region.ARAB_WORLD, setOf("ar"), setOf("LB", "LEBANON", "LIBAN")),
     SYRIA("sy", Region.MIDDLE_EAST, setOf("ar"), setOf("SY", "SYRIA", "SYRYA", "SYRIE")),
     JORDAN("jo", Region.MIDDLE_EAST, setOf("ar"), setOf("JO", "JORDAN")),
     PALESTINE("ps", Region.MIDDLE_EAST, setOf("ar"), setOf("PS", "PALESTINE")),
     IRAQ("iq", Region.MIDDLE_EAST, setOf("ar"), setOf("IQ", "IRAQ", "IRAK")),
     SUDAN("sd", Region.MIDDLE_EAST, setOf("ar"), setOf("SD", "SUDAN", "SOUDAN")),
-    IRAN("ir", Region.MIDDLE_EAST, setOf("fa"), setOf("IR", "IRAN", "PERSIAN")),
-    KURDISTAN("iq", Region.MIDDLE_EAST, setOf("ku"), setOf("KU", "KURDISTAN", "KURDISH")),
-    ISRAEL("il", Region.MIDDLE_EAST, setOf("he"), setOf("IL", "HEBREW", "ISRAEL")),
 
     SENEGAL("sn", Region.AFRICA, setOf("fr"), setOf("SN", "SENEGAL")),
     IVORY_COAST("ci", Region.AFRICA, setOf("fr"), setOf("CI", "COTEDIVOIRE", "COTE D'IVOIRE"), setOf("IC")),
@@ -106,6 +103,9 @@ enum class Country(
     PAKISTAN("pk", Region.ASIA, setOf("ur"), setOf("PK", "PAKISTAN")),
     AFGHANISTAN("af", Region.ASIA, setOf("fa", "ps"), setOf("AFGHANISTAN"), setOf("AFG")),
     BANGLADESH("bd", Region.ASIA, setOf("bn"), setOf("BANGLADESH")),
+    IRAN("ir", Region.ASIA, setOf("fa"), setOf("IR", "IRAN", "PERSIAN")),
+    KURDISTAN("iq", Region.ASIA, setOf("ku"), setOf("KU", "KURDISTAN", "KURDISH")),
+    ISRAEL("il", Region.ASIA, setOf("he"), setOf("IL", "HEBREW", "ISRAEL")),
     KAZAKHSTAN("kz", Region.ASIA, setOf("kk", "ru"), setOf("KZ", "KAZAKHSTAN", "KAZAHKSTAN")),
     CHINA("cn", Region.ASIA, setOf("zh"), setOf("CHINA", "CHINESE"), setOf("CN")),
     JAPAN("jp", Region.ASIA, setOf("ja"), setOf("JAPAN", "JAPANESE"), setOf("JP")),

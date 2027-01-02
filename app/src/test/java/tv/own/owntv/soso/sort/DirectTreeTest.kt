@@ -27,13 +27,13 @@ class DirectTreeTest {
     @Test
     fun `everything goes by region, then by country`() {
         assertEquals(
-            listOf(Region.EUROPE, Region.MAGHREB, Region.AFRICA, Region.THEMES),
+            listOf(Region.EUROPE, Region.ARAB_WORLD, Region.AFRICA),
             tree.rows(DirectPage.Everything).map { (it.opens as DirectPage.InRegion).region },
         )
         assertEquals(listOf(DirectPage.InCountry(Country.FRANCE), DirectPage.Channels(Bouquet.Whole(Country.SPAIN))), tree.rows(DirectPage.InRegion(Region.EUROPE)).map { it.opens })
         assertEquals(
-            listOf(DirectPage.Channels(Bouquet.Whole(Country.MOROCCO)), DirectPage.Channels(Bouquet.Whole(Country.ALGERIA))),
-            tree.rows(DirectPage.InRegion(Region.MAGHREB)).map { it.opens },
+            listOf(DirectPage.Channels(Bouquet.Whole(Country.MOROCCO)), DirectPage.Channels(Bouquet.Culture(null)), DirectPage.Channels(Bouquet.Whole(Country.ALGERIA)), DirectPage.Channels(Bouquet.Category(9, "ARABIC KIDS"))),
+            tree.rows(DirectPage.InRegion(Region.ARAB_WORLD)).map { it.opens },
         )
         val france = tree.rows(DirectPage.InCountry(Country.FRANCE))
         assertEquals(5, france.size)
@@ -56,16 +56,15 @@ class DirectTreeTest {
     fun `back from a channel goes to the list that holds it`() {
         assertEquals(listOf(DirectPage.First, shelf(Shelf.FRANCE_SPORT)), tree.pathTo(2, Shelf.Usual))
         val algeria = tree.pathTo(7, Shelf.Usual)!!
-        assertEquals(listOf(DirectPage.First, DirectPage.Everything, DirectPage.InRegion(Region.MAGHREB)), algeria.dropLast(1))
+        assertEquals(listOf(DirectPage.First, DirectPage.Everything, DirectPage.InRegion(Region.ARAB_WORLD)), algeria.dropLast(1))
         assertTrue(7L in tree.categoriesOf((algeria.last() as DirectPage.Channels).from))
         assertEquals(DirectPage.Channels(Bouquet.Whole(Country.SPAIN)), tree.pathTo(5, Shelf.Usual)!!.last())
     }
 
     @Test
     fun `culture categories share one neutral line`() {
-        val themes = tree.rows(DirectPage.InRegion(Region.THEMES))
-        assertEquals(DirectPage.Channels(Bouquet.Culture(null)), themes.last().opens)
-        assertEquals(listOf(8L), themes.last().categories)
+        val line = tree.rows(DirectPage.InRegion(Region.ARAB_WORLD)).single { it.opens == DirectPage.Channels(Bouquet.Culture(null)) }
+        assertEquals(listOf(8L), line.categories)
         assertEquals(listOf(8L), tree.categoriesOf(Bouquet.Culture(null)))
     }
 
@@ -93,5 +92,45 @@ class DirectTreeTest {
     fun `a child sees only the children's categories`() {
         val rows = DirectTree(categories, kids = true).rows(DirectPage.First)
         assertEquals(listOf(4L, 9L), rows.flatMap { it.categories })
+    }
+
+    private val arab = listOf(
+        "AR | OSN", "AR | MBC", "AR | MYHD PREMIUM", "AR | SHAHID", "AR | SHAHID BUNDESLIGA", "AR | BEIN SPORTS SA", "AR | LEBANON", "AR | EGYPT", "AR | IRAQ",
+        "AR | MAURITANIA", "AR | MOROCCO", "AR | ARABIC NEWS", "AS | IRAN",
+    ).mapIndexed { i, name -> LiveCategory(i + 1L, name) }
+    private val world = DirectTree(arab, kids = false)
+    private val mbc = Bouquet.Together(Pack.MBC_SHAHID)
+
+    @Test
+    fun `the Arab world is one list, in the order families know`() {
+        assertEquals(listOf(Region.ARAB_WORLD, Region.ASIA), world.rows(DirectPage.Everything).map { (it.opens as DirectPage.InRegion).region })
+        assertEquals(
+            listOf(
+                DirectPage.Channels(Bouquet.Whole(Country.MOROCCO)), DirectPage.InPack(Pack.PREMIUM), DirectPage.Channels(mbc), DirectPage.InRegion(Region.MIDDLE_EAST),
+                DirectPage.Channels(Bouquet.Whole(Country.LEBANON)), DirectPage.Channels(Bouquet.Whole(Country.MAURITANIA)), DirectPage.InPack(Pack.SPORT),
+                DirectPage.Channels(Bouquet.Category(12, "ARABIC NEWS")),
+            ),
+            world.rows(DirectPage.InRegion(Region.ARAB_WORLD)).map { it.opens },
+        )
+        assertEquals(listOf(Country.EGYPT, Country.IRAQ), world.rows(DirectPage.InRegion(Region.ARAB_WORLD))[3].countries)
+        assertEquals(listOf(5L, 6L), world.categoriesOf(Bouquet.Together(Pack.SPORT)))
+    }
+
+    @Test
+    fun `the MBC channels of a mixed bouquet are with the others`() {
+        assertEquals(listOf(2L, 3L, 4L), world.categoriesOf(mbc))
+        assertTrue(world.shows(mbc, 3, "MYHD - MBC 1 FHD"))
+        assertEquals(false, world.shows(mbc, 3, "MYHD - FOX LIFE FHD"))
+        assertEquals(false, world.shows(Bouquet.Together(Pack.PREMIUM), 3, "MYHD - MBC 1 FHD"))
+        assertTrue(world.shows(Bouquet.Category(3, "MYHD PREMIUM"), 3, "MYHD - FOX LIFE FHD"))
+        assertTrue(world.shows(mbc, 2, "MBC - DOCUBOX HD"))
+        assertEquals(DirectPage.Channels(mbc), world.pathTo(3, Shelf.Usual, channel = "MYHD - MBC 1 FHD")!!.last())
+        assertEquals(DirectPage.Channels(Bouquet.Category(3, "MYHD PREMIUM")), world.pathTo(3, Shelf.Usual, channel = "MYHD - FOX LIFE FHD")!!.last())
+    }
+
+    @Test
+    fun `MBC 1 comes first and the later showings last`() {
+        val names = listOf("SHAHID AFLAM", "MBC 1 +6H", "DOCUBOX", "MBC MASR", "MBC IRAQ", "MBC DRAMA PLUS", "MBC DRAMA", "MBC5", "MBC 1", "MBC PERSIA")
+        assertEquals(listOf("MBC 1", "MBC5", "MBC DRAMA", "MBC DRAMA PLUS", "MBC MASR", "MBC IRAQ", "MBC PERSIA", "SHAHID AFLAM", "DOCUBOX", "MBC 1 +6H"), names.sortedBy(DirectTree::rank))
     }
 }

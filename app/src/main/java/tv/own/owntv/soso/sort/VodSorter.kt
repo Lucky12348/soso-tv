@@ -8,6 +8,8 @@ data class VodName(
     val uhd: Boolean,
     /** Original sound with subtitles, not dubbed. */
     val subtitled: Boolean,
+    /** In the language of its viewers, and the source says so. */
+    val dubbed: Boolean = false,
     /** Filmed in a cinema: always the last choice. */
     val camera: Boolean,
     val languages: Set<String>,
@@ -25,7 +27,7 @@ object VodSorter {
         val languages = if (code in ARABIC_CODES) setOf("ar") else country?.languages ?: emptySet()
         val body = if (country == null && languages.isEmpty() && code !in OTHER_CODES) name else name.replaceFirst(PREFIX, "")
         val tags = TAG.findAll(body).map { it.value.plain() }.toList()
-        val plain = body.replace(TAG, " ")
+        val plain = body.replace(TAG, " ").replace(VOICES, " ")
         val year = YEAR.find(plain)?.groupValues?.get(1)?.toInt()
         val uhd = tags.any { "4K" in it } || LOOSE_4K.containsMatchIn(plain)
         val title = plain.replace(YEAR, "").replace(LOOSE_4K, "").replace(SPACES, " ").trim(' ', '-')
@@ -35,11 +37,20 @@ object VodSorter {
             key = title.plain().replace(NOT_KEY, "") + "/" + (year ?: ""),
             year = year,
             uhd = uhd,
-            subtitled = tags.any { tag -> SUBTITLES.any { it in tag } },
+            subtitled = tags.any { tag -> SUBTITLES.any { it in tag } } || SUBTITLED in body,
+            dubbed = DUBBED in body,
             camera = tags.any { tag -> CAMERA.any { it in tag } },
             languages = languages,
             country = country,
         )
+    }
+
+    /** What a category says of all that it holds. */
+    fun inCategory(name: VodName, category: String): VodName = when {
+        name.subtitled || name.dubbed -> name
+        SUBTITLED in category -> name.copy(subtitled = true)
+        DUBBED in category -> name.copy(dubbed = true)
+        else -> name
     }
 
     /** Films seen in several categories become one, best version first. */
@@ -68,11 +79,17 @@ object VodSorter {
     private val TAG = Regex("\\[[^\\]]*]")
     private val YEAR = Regex("\\s-\\s?((?:19|20)\\d{2})\\s*$")
     private val LOOSE_4K = Regex("\\b4K\\b")
+    private const val DUBBED = "مدبلج"
+    private const val SUBTITLED = "مترجم"
+    private val VOICES = Regex("(?<!\\p{L})(مدبلج|مترجم)[ةه]?(?!\\p{L})")
     private val SUBTITLES = listOf("VOST", "SUB")
     private val CAMERA = listOf("CAM", "HDTS", "[TS]")
     private val SPACES = Regex("\\s+")
-    private val NOT_KEY = Regex("[^\\p{L}\\p{N}+&]")
+    internal val NOT_KEY = Regex("[^\\p{L}\\p{N}+&]")
 }
+
+/** Equal for two ways to write the same title. */
+fun String.titleKey(): String = Finder.wordsOf(this).joinToString("").replace(VodSorter.NOT_KEY, "")
 
 /** The title in `FR - Some Series - S01E02 - The return`, or null when the name has none. */
 fun episodeTitle(raw: String): String? {

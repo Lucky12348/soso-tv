@@ -5,6 +5,8 @@ The walk is cut in parts that run at the same time, each on its own television, 
 d for the app in English and its updates. Each step leaves a picture. What has to be on screen is checked where it is written
 by the app itself; a step that fails is told at the end, after all the pictures.
 """
+import hashlib
+import json
 import os
 import re
 import subprocess
@@ -217,7 +219,22 @@ def source_and_direct():
     time.sleep(2)
     expect("Asie et Océanie", "régions")
     shot("regions")
-    press("CENTER")
+    press("DOWN", "CENTER")
+    time.sleep(2)
+    expect("MBC / Shahid", "bouquets arabes")
+    shot("arabe")
+    press("DOWN", "CENTER")
+    time.sleep(2)
+    expect("ROTANA", "Arabic Premium")
+    shot("arabic-premium")
+    press("BACK")
+    press("DOWN", "CENTER")
+    time.sleep(2)
+    expect("MBC 1", "MBC et Shahid")
+    shot("mbc-shahid", 4)
+    press("BACK", "BACK")
+    time.sleep(1)
+    press("UP", "CENTER")
     time.sleep(1)
     expect("Royaume-Uni", "pays d'Europe")
     shot("pays")
@@ -225,8 +242,19 @@ def source_and_direct():
     time.sleep(1)
 
 
+def give_dates():
+    """What TVmaze would answer for the made-up series: nine of ten episodes of its second season are out."""
+    day = lambda n: time.strftime("%Y-%m-%d", time.gmtime(time.time() + n * 86_400))
+    episodes = [(1, n, day(n - 200)) for n in range(1, 9)] + [(2, n, day((n - 10) * 7 + 2)) for n in range(1, 13)]
+    answer = {"name": "La Route du Sel", "status": "Running", "soso_names": ["Bab El Qamar"], "_embedded": {"episodes": [
+        {"season": s, "number": n, "airdate": d, "airstamp": d + "T18:00:00+00:00"} for s, n, d in episodes]}}
+    name = hashlib.sha1("[La Route du Sel]/2026".encode()).hexdigest()
+    adb("shell", f"run-as {PACKAGE} sh -c 'mkdir -p cache/broadcast && cat > cache/broadcast/{name}'", input=json.dumps(answer).encode())
+
+
 def films_and_series():
     add_source("Ta source est prête")
+    give_dates()
     press("RIGHT", "CENTER")
     shot("films-attente", 0)
     wait_for("Nouveautés", "films rangés", 60)
@@ -283,7 +311,17 @@ def films_and_series():
     shot("series")
     press("DOWN", "CENTER")
     shot("serie-fiche", 5)
-    press("CENTER")
+    expect("Prochain épisode", "dates de la série")
+    press("DOWN", "RIGHT")
+    shot("serie-saisons", 2)
+    press("DOWN", *["RIGHT"] * 9)
+    expect("pas encore sur ta source", "épisode qui manque")
+    shot("serie-a-venir", 2)
+    press("UP", "LEFT", "UP", "RIGHT", "RIGHT", "CENTER")
+    expect("Choisis une version", "autres versions")
+    shot("serie-versions")
+    press("BACK")
+    press("LEFT", "LEFT", "CENTER")
     shot("episode", 9)
     press("DOWN")
     shot("episode-barre", 0.5)

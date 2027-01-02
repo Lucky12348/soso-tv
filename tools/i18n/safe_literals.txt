@@ -419,7 +419,6 @@
 1	technical	app/src/main/java/tv/own/owntv/soso/source/Subscription.kt	source.$source
 1	technical	app/src/main/java/tv/own/owntv/soso/source/Subscription.kt	source.${source.id}
 1	technical	app/src/main/java/tv/own/owntv/soso/source/Subscription.kt	told
-1	technical	app/src/main/java/tv/own/owntv/soso/source/Upkeep.kt	first_guide
 1	technical	app/src/main/java/tv/own/owntv/soso/source/Upkeep.kt	soso-$source
 1	technical	app/src/main/java/tv/own/owntv/soso/ui/Discs.kt	M${x + 3} ${y}h5.5a3 3 0 0 1 3 3v5.5a3 3 0 0 1-3 3h-5.5a3 3 0 0 1-3-3v-5.5a3 3 0 0 1 3-3z
 1	technical	app/src/main/java/tv/own/owntv/soso/ui/Discs.kt	M${x - rx} ${y}a$rx $ry 0 1 0 ${2 * rx} 0a$rx $ry 0 1 0 ${-2 * rx} 0z

@@ -3,6 +3,7 @@ package tv.own.owntv.soso.live
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import java.util.Locale
@@ -12,6 +13,7 @@ import tv.own.owntv.soso.sort.CategorySorter
 import tv.own.owntv.soso.sort.Country
 import tv.own.owntv.soso.sort.DirectPage
 import tv.own.owntv.soso.sort.DirectRow
+import tv.own.owntv.soso.sort.Pack
 import tv.own.owntv.soso.sort.Quality
 import tv.own.owntv.soso.sort.Region
 import tv.own.owntv.soso.sort.Shelf
@@ -26,12 +28,14 @@ fun titleOf(page: DirectPage): String = when (page) {
     DirectPage.Everything -> stringResource(R.string.soso_direct_everything)
     is DirectPage.InRegion -> stringResource(nameOf(page.region))
     is DirectPage.InCountry -> nameOf(page.country)
+    is DirectPage.InPack -> stringResource(nameOf(page.pack))
     is DirectPage.Channels -> when (val from = page.from) {
         Bouquet.Favorites -> stringResource(R.string.soso_direct_favorites)
         is Bouquet.OnShelf -> nameOf(from.shelf)
         is Bouquet.Whole -> nameOf(from.country)
         is Bouquet.Culture -> stringResource(R.string.soso_theme_culture)
         is Bouquet.Category -> from.name
+        is Bouquet.Together -> stringResource(nameOf(from.pack))
     }
 }
 
@@ -39,6 +43,8 @@ fun titleOf(page: DirectPage): String = when (page) {
 @Composable
 fun titleOf(row: DirectRow, page: DirectPage): String =
     if (page is DirectPage.InCountry && row.opens == DirectPage.Channels(Bouquet.Whole(page.country))) {
+        stringResource(R.string.soso_direct_whole_country)
+    } else if (page is DirectPage.InPack && row.opens == DirectPage.Channels(Bouquet.Together(page.pack))) {
         stringResource(R.string.soso_direct_whole_country)
     } else {
         titleOf(row.opens)
@@ -53,6 +59,7 @@ fun subtitleOf(row: DirectRow): String? = when (row.opens) {
         val names = row.countries.take(6).map { nameOf(it) }
         names.joinToString(", ").ifEmpty { null }
     }
+    DirectPage.InPack(Pack.PREMIUM) -> stringResource(R.string.soso_direct_premium_sub)
     else -> null
 }
 
@@ -60,8 +67,8 @@ fun subtitleOf(row: DirectRow): String? = when (row.opens) {
 @Composable
 fun amountOf(choice: DirectChoice): String = when (val page = choice.row.opens) {
     is DirectPage.Channels -> choice.count?.let { grouped(it) }.orEmpty()
-    is DirectPage.InRegion -> (if (page.region == Region.THEMES) pluralStringResource(R.plurals.soso_bouquets, choice.row.categories.size, choice.row.categories.size) else pluralStringResource(R.plurals.soso_countries, choice.row.countries.size, choice.row.countries.size)) + "  ›"
-    is DirectPage.InCountry -> pluralStringResource(R.plurals.soso_bouquets, choice.row.categories.size, choice.row.categories.size) + "  ›"
+    is DirectPage.InRegion -> (if (page.region == Region.THEMES || page.region == Region.ARAB_WORLD) pluralStringResource(R.plurals.soso_bouquets, choice.row.categories.size, choice.row.categories.size) else pluralStringResource(R.plurals.soso_countries, choice.row.countries.size, choice.row.countries.size)) + "  ›"
+    is DirectPage.InCountry, is DirectPage.InPack -> pluralStringResource(R.plurals.soso_bouquets, choice.row.categories.size, choice.row.categories.size) + "  ›"
     else -> "›"
 }
 
@@ -69,13 +76,21 @@ fun artOf(row: DirectRow): RowArt = when (val page = row.opens) {
     DirectPage.First, DirectPage.Everything -> RowArt.Theme(Disc.EVERYTHING)
     is DirectPage.InRegion -> if (page.region == Region.THEMES) RowArt.Theme(Disc.ENTERTAINMENT) else RowArt.Picture(pictureOf(page.region))
     is DirectPage.InCountry -> RowArt.Picture(flagOf(page.country))
+    is DirectPage.InPack -> artOf(page.pack)
     is DirectPage.Channels -> when (val from = page.from) {
         Bouquet.Favorites -> RowArt.Theme(Disc.FAVORITES)
         is Bouquet.OnShelf -> artOf(from.shelf)
         is Bouquet.Whole -> RowArt.Picture(flagOf(from.country))
         is Bouquet.Culture -> RowArt.Theme(Disc.CULTURE)
+        is Bouquet.Together -> artOf(from.pack)
         is Bouquet.Category -> RowArt.Theme(discOf(CategorySorter.live(from.name).theme))
     }
+}
+
+private fun artOf(pack: Pack): RowArt = when (pack) {
+    Pack.PREMIUM -> RowArt.Words(listOf("ARABIC" to Color.White, "PREMIUM" to Color.White), Color(0xFF2E9E5B))
+    Pack.MBC_SHAHID -> RowArt.Words(listOf("MBC" to Color(0xFFC4314B), "SHAHID" to Color(0xFF128C93)), Color.White)
+    Pack.SPORT -> RowArt.Theme(Disc.SPORT)
 }
 
 /** The flag, with what the category is about in its corner. */
@@ -113,9 +128,16 @@ fun nameOf(shelf: Shelf): String = when (shelf) {
 }
 
 @StringRes
+fun nameOf(pack: Pack): Int = when (pack) {
+    Pack.PREMIUM -> R.string.soso_pack_premium
+    Pack.MBC_SHAHID -> R.string.soso_pack_mbc_shahid
+    Pack.SPORT -> R.string.soso_pack_sport
+}
+
+@StringRes
 fun nameOf(region: Region): Int = when (region) {
     Region.EUROPE -> R.string.soso_region_europe
-    Region.MAGHREB -> R.string.soso_region_maghreb
+    Region.ARAB_WORLD -> R.string.soso_region_arab
     Region.MIDDLE_EAST -> R.string.soso_region_middle_east
     Region.AFRICA -> R.string.soso_region_africa
     Region.AMERICAS -> R.string.soso_region_americas
@@ -126,7 +148,7 @@ fun nameOf(region: Region): Int = when (region) {
 @DrawableRes
 private fun pictureOf(region: Region): Int = when (region) {
     Region.EUROPE -> R.drawable.soso_scene_montagne
-    Region.MAGHREB -> R.drawable.soso_scene_medina
+    Region.ARAB_WORLD -> R.drawable.soso_scene_medina
     Region.MIDDLE_EAST -> R.drawable.soso_scene_desert
     Region.AFRICA -> R.drawable.soso_scene_mer
     Region.AMERICAS -> R.drawable.soso_scene_ville

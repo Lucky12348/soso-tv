@@ -22,7 +22,7 @@ L'appli ne contient aucune chaîne ni aucun film. À toi d'y ajouter une source 
 
 ## Licence
 
-soso tv est une version modifiée d'[OwnTV](https://github.com/ahXN00/OwnTV) 5.2.3, commencée le 31 décembre 2026, et n'est pas liée à son auteur. Le code est sous licence [GPLv3](LICENSE). Les polices et les drapeaux ont [leurs propres licences](licenses). Les logos des chaînes viennent de [tv-logos](https://github.com/tv-logo/tv-logos) et appartiennent à leurs propriétaires. Le calendrier des matchs vient d'ESPN.
+soso tv est une version modifiée d'[OwnTV](https://github.com/ahXN00/OwnTV) 5.2.3, commencée le 31 décembre 2026, et n'est pas liée à son auteur. Le code est sous licence [GPLv3](LICENSE). Les polices et les drapeaux ont [leurs propres licences](licenses). Les logos des chaînes viennent de [tv-logos](https://github.com/tv-logo/tv-logos) et appartiennent à leurs propriétaires. Le calendrier des matchs vient d'ESPN, et les dates des épisodes de [TVmaze](https://www.tvmaze.com) (CC BY-SA).
 
 ## Qui a fait quoi
 

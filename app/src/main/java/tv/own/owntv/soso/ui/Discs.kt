@@ -4,7 +4,9 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -112,6 +114,8 @@ sealed interface RowArt {
     data class Picture(@DrawableRes val id: Int, val badge: Disc? = null) : RowArt
     data class Theme(val disc: Disc) : RowArt
     data class Drawing(val icon: SosoIcon) : RowArt
+    /** A name in two short lines, each in its color. */
+    data class Words(val lines: List<Pair<String, Color>>, val ground: Color) : RowArt
     /** Shown whole, whatever its outline. */
     data class Face(@DrawableRes val id: Int) : RowArt
 }
@@ -122,6 +126,9 @@ fun RowArtView(art: RowArt, modifier: Modifier = Modifier, size: Double = 3.9) {
         when (art) {
             is RowArt.Theme -> DiscView(art.disc, u(size))
             is RowArt.Drawing -> Box(Modifier.size(u(size)).background(SosoColors.Chip, CircleShape), contentAlignment = Alignment.Center) { SosoIconView(art.icon, u(size * 0.55)) }
+            is RowArt.Words -> Column(Modifier.size(u(size)).background(art.ground, CircleShape), Arrangement.Center, Alignment.CenterHorizontally) {
+                art.lines.forEach { (word, color) -> Line(word, size * if (word.length > 4) 0.155 else 0.22, weight = 700, color = color) }
+            }
             is RowArt.Face -> Image(painterResource(art.id), null, Modifier.size(u(size)))
             is RowArt.Picture -> {
                 Image(painterResource(art.id), null, Modifier.size(u(size)).clip(CircleShape), contentScale = ContentScale.Crop)

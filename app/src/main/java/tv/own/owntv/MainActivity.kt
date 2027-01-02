@@ -65,6 +65,7 @@ class MainActivity : ComponentActivity() {
     private val visibility: tv.own.owntv.core.player.PlaybackVisibilityWatch by inject()
     private val handOff: tv.own.owntv.features.pip.AppHandOff by inject()
     private val autoUpdate: tv.own.owntv.soso.update.AutoUpdate by inject()
+    private val guideKeeper: tv.own.owntv.soso.source.GuideKeeper by inject()
     private val subscriptions: tv.own.owntv.soso.source.Subscriptions by inject()
     private val app: AppViewModel by viewModel()
     // The sole locale authority (SharedPreferences-backed; see docs/internationalization.md 0b).
@@ -102,10 +103,12 @@ class MainActivity : ComponentActivity() {
         if (visible) {
             engines.onAppForegrounded()
             autoUpdate.onShown()
+            guideKeeper.onShown()
             subscriptions.onShown()
         } else {
             engines.onAppBackgrounded()
             autoUpdate.onHidden()
+            guideKeeper.onHidden()
         }
     }
 

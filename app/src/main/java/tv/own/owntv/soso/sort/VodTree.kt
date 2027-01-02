@@ -97,11 +97,11 @@ data class VodCategory(val id: Long, val name: String)
 /** What each category of films or series holds. */
 class VodPlan(categories: List<VodCategory>, val kids: Boolean) {
 
-    class Place(val origin: Origin?, val shelf: VodShelf, val season: Int)
+    class Place(val origin: Origin?, val shelf: VodShelf, val season: Int, val name: String = "")
 
     val places: Map<Long, Place> = categories.associate { category ->
         val shelf = VodShelf.of(category.name)
-        category.id to Place(CategorySorter.origin(category.name), shelf, if (shelf == VodShelf.ARAB_SERIES) VodShelf.yearOf(category.name) else 0)
+        category.id to Place(CategorySorter.origin(category.name), shelf, if (shelf == VodShelf.ARAB_SERIES) VodShelf.yearOf(category.name) else 0, category.name)
     }.filterValues { !kids || it.shelf == VodShelf.FAMILY }
 
     /** The categories whose titles say one by one where they are from. */
@@ -128,7 +128,7 @@ class VodPlan(categories: List<VodCategory>, val kids: Boolean) {
 
         fun add(item: VodItem) {
             val place = places[item.categoryId] ?: return
-            val name = VodSorter.parse(item.name)
+            val name = VodSorter.inCategory(VodSorter.parse(item.name), place.name)
             val origin = place.origin ?: Origin.of(name)
             if (only != null && origin != only) return
             read += Read(item, if (name.languages.isEmpty()) name.copy(languages = languagesOf(origin)) else name, place, origin)

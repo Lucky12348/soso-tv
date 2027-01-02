@@ -18,7 +18,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.filter
+import java.time.Instant
+import java.time.LocalDate
 import kotlinx.coroutines.launch
+import org.koin.compose.koinInject
 import org.koin.androidx.compose.koinViewModel
 import tv.own.owntv.R
 import tv.own.owntv.core.content.EpisodeOrder
@@ -29,19 +32,24 @@ import tv.own.owntv.core.database.entity.SeriesEntity
 import tv.own.owntv.core.metadata.MetadataImages
 import tv.own.owntv.features.movies.MovieViewModel
 import tv.own.owntv.features.series.SeriesViewModel
+import tv.own.owntv.soso.matches.longDay
+import tv.own.owntv.soso.matches.shortDay
 import tv.own.owntv.soso.sort.VodGroup
 import tv.own.owntv.soso.sort.VodVersion
 import tv.own.owntv.soso.sort.episodeTitle
+import tv.own.owntv.soso.sort.titleKey
 import tv.own.owntv.soso.sort.upTo
 import tv.own.owntv.soso.ui.clockLength
 
 /** Less than this and the film starts again from the beginning. */
 private const val WORTH_RESUMING_MS = 10_000L
 
+/** How long an episode is new for. */
+private const val NEW_DAYS = 10L
+
 private object Buttons {
     const val PLAY = 0
     const val RESTART = 1
-    const val SEASON = 2
     const val MINE = 3
     const val VERSION = 4
 }
@@ -175,6 +183,7 @@ fun SeriesListScreen(
     modifier: Modifier = Modifier,
     vm: VodViewModel = koinViewModel(),
     seriesVm: SeriesViewModel = koinViewModel(),
+    broadcasts: BroadcastDates = koinInject(),
     onTitleClosed: (() -> Unit)? = null,
 ) {
     val side = vm.series
@@ -217,15 +226,33 @@ fun SeriesListScreen(
     val nextUp by seriesVm.nextUpEpisodeId.collectAsStateWithLifecycle()
     val stills by seriesVm.seasonEpisodeMeta.collectAsStateWithLifecycle()
     val details by seriesVm.selectedSeriesMeta.collectAsStateWithLifecycle()
+    var others by remember(page) { mutableStateOf(emptyList<VodGroup>()) }
+    var dates by remember(page) { mutableStateOf<Broadcast?>(null) }
+    LaunchedEffect(page) {
+        others = side.relatives(page.group)
+        dates = broadcasts.of((listOf(page.group) + others).map { it.title }.distinctBy { it.titleKey() }, page.group.year, page.group.languages)
+        dates?.let { others = (others + side.relatives(page.group, it.names)).distinctBy { o -> o.key } }
+    }
+    var choosing by remember(page) { mutableStateOf(false) }
     val externalPlayer by seriesVm.externalPlayerOn.collectAsStateWithLifecycle()
 
     // Until the series is open, the episodes at hand are those of the one before.
     val episodes = if (current?.id == picked.id) allEpisodes.filter { it.seriesId == picked.id } else emptyList()
-    val seasons = remember(episodes) { episodes.map { it.seasonNumber }.distinct().sortedBy { if (it == 0) Int.MAX_VALUE else it } }
+    val outlook = remember(episodes, dates) { Outlook.of(episodes.map { it.seasonNumber to it.episodeNumber }, dates, Instant.now()) }
+    val seasons = remember(episodes, outlook) { (episodes.map { it.seasonNumber } + outlook.missing.map { it.season }).distinct().sortedBy { if (it == 0) Int.MAX_VALUE else it } }
     val season = if (wantedSeason in seasons) wantedSeason else EpisodeOrder.openingSeason(seasons)
     val shownEpisodes = remember(episodes, season) { episodes.filter { it.seasonNumber == season }.sortedBy { it.episodeNumber } }
+    // The season of what is to be watched next, until another one is chosen.
+    LaunchedEffect(current?.id == picked.id && !loading, nextUp) {
+        if (current?.id == picked.id && !loading) episodes.firstOrNull { it.id == nextUp }?.let { seriesVm.selectSeason(it.seasonNumber) }
+    }
     val meta = details?.takeIf { it.seriesId == picked.id }?.cache
 
+    val fresh = remember(episodes, dates, outlook.sameNumbers) {
+        val lately = LocalDate.now().let { it.minusDays(NEW_DAYS)..it }
+        val numbers = if (!outlook.sameNumbers) emptySet() else dates?.airings.orEmpty().filter { it.day != null && it.day in lately }.map { it.season to it.number }.toSet()
+        episodes.filter { (it.seasonNumber to it.episodeNumber) in numbers }.map { it.id }.toSet()
+    }
     val backdrop = MetadataImages.backdrop(meta?.backdropPath, "w1280") ?: show?.backdropUrl?.ifBlank { null }
 
     fun play(episode: EpisodeEntity) {
@@ -236,14 +263,14 @@ fun SeriesListScreen(
 
     val next = episodes.firstOrNull { it.id == nextUp } ?: shownEpisodes.firstOrNull()
     val isMine = group.versions.any { it.id in favorites }
+    // Every way to watch it: the versions of this title, then the same series under another name.
+    val voices = (group.versions.map { Triple(voiceName(it), it, null as VodGroup?) } + others.map { Triple(voiceName(it.versions.first()), it.versions.first(), it) })
+        .let { all -> val mine = voiceName(picked); all.filter { it.second.id == picked.id } + all.filter { it.first != mine } }.distinctBy { it.first }
     val buttons = buildList {
         val resumes = next != null && (episodeProgress[next.id]?.positionMs ?: 0) >= WORTH_RESUMING_MS && next.id !in seen
         val playName = if (next == null) stringResource(R.string.soso_vod_play)
             else stringResource(if (resumes) R.string.soso_vod_resume_episode else R.string.soso_vod_play_episode, next.seasonNumber, next.episodeNumber)
         add(PageButton(Buttons.PLAY, playName) { next?.let { seriesVm.selectSeason(it.seasonNumber); play(it) } })
-        if (seasons.size > 1 && season != null) {
-            add(PageButton(Buttons.SEASON, seasonName(season)) { seriesVm.selectSeason(seasons[(seasons.indexOf(season) + 1) % seasons.size]) })
-        }
         add(
             PageButton(Buttons.MINE, stringResource(if (isMine) R.string.soso_vod_in_mine else R.string.soso_vod_add_mine)) {
                 show?.let { s ->
@@ -251,8 +278,9 @@ fun SeriesListScreen(
                 }
             },
         )
-        versionButton(group, picked, versions, vm::chooseVersion)?.let(::add)
+        if (voices.size > 1) add(PageButton(Buttons.VERSION, stringResource(R.string.soso_vod_others, voices.size - 1)) { choosing = true })
     }
+    val missing = outlook.missing.filter { it.season == season }
     VodPage(
         PageContent(
             section = stringResource(R.string.soso_home_series),
@@ -273,6 +301,7 @@ fun SeriesListScreen(
                     title = if (title == null) number else "${e.episodeNumber}. $title",
                     sub = when {
                         e.id in seen -> stringResource(R.string.soso_vod_seen)
+                        e.id in fresh -> stringResource(R.string.soso_vod_card_new)
                         e.durationSecs != null && e.durationSecs!! > 0 -> clockLength(e.durationSecs!! * 1000L)
                         title == null -> seasonName(e.seasonNumber)
                         else -> number
@@ -280,9 +309,40 @@ fun SeriesListScreen(
                     picture = MetadataImages.backdrop(still?.posterPath ?: still?.backdropPath) ?: e.imageUrl?.ifBlank { null } ?: backdrop,
                     progress = p?.takeIf { it.durationMs > 0 }?.let { it.positionMs.toFloat() / it.durationMs },
                     seen = e.id in seen,
+                    fresh = e.id in fresh && e.id !in seen,
                     play = { play(e) },
                 )
+            } + missing.map { a ->
+                EpisodeCard(
+                    id = -(a.season * 10_000L + a.number),
+                    title = stringResource(R.string.soso_vod_episode, a.number),
+                    sub = when {
+                        outlook.isOut(a) -> stringResource(R.string.soso_vod_card_missing)
+                        a.day != null -> stringResource(R.string.soso_vod_card_coming, shortDay(a.day))
+                        else -> stringResource(R.string.soso_vod_card_soon)
+                    },
+                    picture = null, progress = null, seen = false, play = null,
+                )
             },
+            seasons = seasons.map { s ->
+                val here = episodes.filter { it.seasonNumber == s }
+                SeasonTab(
+                    s, seasonName(s),
+                    when {
+                        here.isEmpty() -> outlook.missing.firstOrNull { it.season == s }?.takeIf { !outlook.isOut(it) }?.day?.let { stringResource(R.string.soso_vod_season_from, shortDay(it)) }
+                        here.all { it.id in seen } -> stringResource(R.string.soso_vod_season_seen)
+                        else -> pluralStringResource(R.plurals.soso_vod_episodes, here.size, here.size)
+                    },
+                ) { seriesVm.selectSeason(s) }
+            },
+            season = season,
+            status = if (episodes.isEmpty()) emptyList() else statusOf(outlook, dates != null),
+            credit = stringResource(R.string.soso_vod_dates_from).takeIf { dates != null },
+            choice = if (!choosing) null else PageChoice(
+                stringResource(R.string.soso_vod_others_title),
+                voices.map { (name, version, other) -> name to { if (other != null) side.open(other) else vm.chooseVersion(group.key, version.id) } },
+                current = 0, close = { choosing = false },
+            ),
             nextEpisode = next?.id,
             episodesMessage = stringResource(if (loading || current?.id != picked.id) R.string.soso_vod_episodes_loading else R.string.soso_vod_no_episode),
         ),
@@ -315,6 +375,45 @@ private fun versionButton(group: VodGroup, picked: VodVersion, versions: Map<Str
         Buttons.VERSION,
         stringResource(R.string.soso_vod_version, if (automatic) stringResource(R.string.soso_direct_auto_quality, name) else name),
     ) { onChoose(group.key, offered[(at + 1) % offered.size].second.takeIf { it != group.versions.first() }?.id) }
+}
+
+/** "Turc", "Arabe, doublé", "Arabe, sous-titré", with the picture when it is better than usual. */
+@Composable
+private fun voiceName(version: VodVersion): String {
+    val name = version.name
+    val code = name.languages.firstOrNull()
+    val language = code?.let { java.util.Locale.forLanguageTag(it).getDisplayLanguage(java.util.Locale.getDefault()).replaceFirstChar { c -> c.titlecase() } }
+        ?: stringResource(R.string.soso_vod_quality_normal)
+    val voice = when {
+        name.dubbed -> stringResource(R.string.soso_vod_dubbed_in, language)
+        name.subtitled -> stringResource(R.string.soso_vod_subtitled_in, language)
+        else -> language
+    }
+    return if (name.uhd) voice + "  ·  " + stringResource(R.string.soso_quality_uhd) else voice
+}
+
+@Composable
+private fun statusOf(o: Outlook, known: Boolean): List<StatusLine> = buildList {
+    val last = o.last ?: return@buildList
+    val number = stringResource(R.string.soso_vod_number, last.first, last.second)
+    add(StatusLine(stringResource(R.string.soso_vod_on_source), stringResource(if (o.upToDate) R.string.soso_vod_on_source_all else R.string.soso_vod_on_source_up_to, number)))
+    if (!known) return@buildList
+    o.aired?.let { a ->
+        val which = stringResource(R.string.soso_vod_number, a.season, a.number)
+        add(StatusLine(stringResource(if (o.sameNumbers) R.string.soso_vod_aired else R.string.soso_vod_aired_original), a.day?.let { stringResource(R.string.soso_vod_aired_on, which, shortDay(it, year = it.year < LocalDate.now().year - 1)) } ?: which))
+    }
+    val next = o.next
+    add(
+        StatusLine(
+            stringResource(R.string.soso_vod_next),
+            when {
+                next?.day != null -> stringResource(R.string.soso_vod_next_on, stringResource(R.string.soso_vod_number, next.season, next.number), longDay(next.day))
+                o.ended -> stringResource(R.string.soso_vod_ended)
+                else -> stringResource(R.string.soso_vod_next_unknown)
+            },
+            bright = next != null,
+        ),
+    )
 }
 
 @Composable

@@ -19,6 +19,7 @@ class Upkeep(
     private val guides: EpgSourceStore,
     private val guide: EpgRepository,
     private val guideSync: EpgSyncScheduler,
+    private val keeper: GuideKeeper,
 ) {
     /** [source] has just been read, or was there when the app opened. */
     suspend fun settle(source: SourceEntity) {
@@ -29,19 +30,26 @@ class Upkeep(
         val url = guide.guideUrl(source) ?: return
         val known = guides.getAll()
         val mine = known.firstOrNull { it.name == nameOf(source.id) }
+        val changed = mine?.let { it.url != url } ?: true
         val entry = when {
             mine == null -> known.firstOrNull { it.url == url } ?: guides.add(nameOf(source.id), url, source.userAgent)
             // The address holds the account: a new password makes a new address.
             mine.url != url -> mine.copy(url = url).also { guides.update(it) }
             else -> mine
         }
-        val mode = settings.epgAutoRefresh.first()[entry.id]
-        if (mode == null || mode.mode == EpgAutoRefresh.OFF) settings.setEpgAutoRefresh(entry.id, EpgRefresh(EpgAutoRefresh.HOURS_24))
-        if (entry.lastSyncAt == null) guideSync.enqueueSync(entry.id, reason = "first_guide")
+        // The core library would read it with a notification: this is for [GuideKeeper] to do.
+        if ((settings.epgAutoRefresh.first()[entry.id]?.mode ?: EpgAutoRefresh.OFF) != EpgAutoRefresh.OFF) {
+            settings.setEpgAutoRefresh(entry.id, EpgRefresh(EpgAutoRefresh.OFF))
+            guideSync.cancelSync(entry.id)
+        }
+        if (!settings.epgRefillChecked.first()) settings.markEpgRefillChecked()
+        if (changed) keeper.look(entry.id)
     }
 
     suspend fun forget(source: Long) {
         val mine = guides.getAll().firstOrNull { it.name == nameOf(source) } ?: return
+        guideSync.cancelSync(mine.id)
+        keeper.forget(mine.id)
         guide.clear(mine.id)
         guides.remove(mine.id)
     }

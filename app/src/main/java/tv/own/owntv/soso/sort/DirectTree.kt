@@ -48,12 +48,33 @@ sealed interface Pin {
     }
 }
 
+/** Categories of the Arab world that are watched as one, whatever the number of times the source lists them. */
+enum class Pack { PREMIUM, MBC_SHAHID, SPORT;
+
+    companion object {
+        /** [words] is the category's own name, in capitals and without its zone. */
+        fun of(words: String, theme: Theme): Set<Pack> = when {
+            words in MBC_NAMES -> setOf(MBC_SHAHID)
+            // Sold as one bouquet, but half of it is the MBC channels in a better picture.
+            words.startsWith("MYHD") -> setOf(PREMIUM, MBC_SHAHID)
+            PREMIUM_NAMES.any { words == it || words.startsWith("$it ") } -> setOf(PREMIUM)
+            theme == Theme.SPORT || theme == Theme.EVENTS || words in SPORT_NAMES -> setOf(SPORT)
+            else -> emptySet()
+        }
+
+        private val MBC_NAMES = setOf("MBC", "SHAHID", "SHAHID VIP", "MBC SHAHID", "MBC/SHAHID", "MBC / SHAHID")
+        private val PREMIUM_NAMES = listOf("OSN", "ROTANA", "ART", "BEIN ENTERTAINMENT", "ALWAN ENTERTAINMENT", "STARZPLAY")
+        private val SPORT_NAMES = setOf("TOD", "BEIN TOD")
+    }
+}
+
 /** A page of Direct: a list of choices, or the channels of one of them. */
 sealed interface DirectPage {
     data object First : DirectPage
     data object Everything : DirectPage
     data class InRegion(val region: Region) : DirectPage
     data class InCountry(val country: Country) : DirectPage
+    data class InPack(val pack: Pack) : DirectPage
     data class Channels(val from: Bouquet) : DirectPage
 }
 
@@ -65,6 +86,7 @@ sealed interface Bouquet {
     /** The culture categories of [country], or of no country in particular, under one name. */
     data class Culture(val country: Country?) : Bouquet
     data class Category(val id: Long, val name: String) : Bouquet
+    data class Together(val pack: Pack) : Bouquet
 }
 
 /** One line of a page. [categories] are those that opening it leads to, for its channel count. */
@@ -78,7 +100,9 @@ data class LiveCategory(val id: Long, val name: String)
  */
 class DirectTree(val categories: List<LiveCategory>, private val kids: Boolean) {
 
-    private class Placed(val category: LiveCategory, val place: CategoryPlace)
+    private class Placed(val category: LiveCategory, val place: CategoryPlace) {
+        val packs: Set<Pack> = if (place.region == Region.ARAB_WORLD && place.country == null) Pack.of(category.name.substringAfter('|').plain(), place.theme) else emptySet()
+    }
 
     private val placed = categories
         .map { Placed(it, CategorySorter.live(it.name)) }
@@ -95,10 +119,15 @@ class DirectTree(val categories: List<LiveCategory>, private val kids: Boolean) 
     /** [shelves] and [pins] are those chosen for the first page. */
     fun rows(page: DirectPage, shelves: Set<Shelf> = Shelf.Usual, pins: List<Pin> = emptyList()): List<DirectRow> = when (page) {
         DirectPage.First -> first(shelves, pins)
-        DirectPage.Everything -> Region.entries.mapNotNull { region ->
-            val inside = placed.filter { it.place.region == region }
+        DirectPage.Everything -> (Region.entries - Region.MIDDLE_EAST).mapNotNull { region ->
+            val inside = placed.filter { it.place.region == region || (region == Region.ARAB_WORLD && it.place.region == Region.MIDDLE_EAST) }
             if (inside.isEmpty()) return@mapNotNull null
             DirectRow(DirectPage.InRegion(region), inside.ids(), inside.mapNotNull { it.place.country }.distinct())
+        }
+        DirectPage.InRegion(Region.ARAB_WORLD) -> arabWorld()
+        is DirectPage.InPack -> {
+            val own = placed.filter { page.pack in it.packs }
+            listOf(DirectRow(DirectPage.Channels(Bouquet.Together(page.pack)), own.ids())) + own.map { it.row() }
         }
         is DirectPage.InRegion -> {
             val inside = placed.filter { it.place.region == page.region }
@@ -118,19 +147,60 @@ class DirectTree(val categories: List<LiveCategory>, private val kids: Boolean) 
         is Bouquet.Whole -> placed.filter { it.place.country == bouquet.country }.ids()
         is Bouquet.Culture -> placed.filter { it.place.country == bouquet.country && it.place.theme == Theme.CULTURE }.ids()
         is Bouquet.Category -> listOf(bouquet.id)
+        is Bouquet.Together -> placed.filter { bouquet.pack in it.packs }.ids()
     }
 
+    /** Whether [bouquet] shows the channel [name] of [category]: the MBC channels of a mixed category are with the others. */
+    fun shows(bouquet: Bouquet, category: Long?, name: String): Boolean {
+        val mixed = when (bouquet) {
+            is Bouquet.Together, is Bouquet.Category -> category in shared
+            else -> false
+        }
+        return !mixed || (MBC.containsMatchIn(name) == (bouquet == Bouquet.Together(Pack.MBC_SHAHID)))
+    }
+
+    private val shared: Set<Long> = placed.filter { Pack.PREMIUM in it.packs && Pack.MBC_SHAHID in it.packs }.map { it.category.id }.toSet()
+
     /** The pages that lead from the first one to the channels of [category], those of a shelf if it is on one of [shelves]. */
-    fun pathTo(category: Long, shelves: Set<Shelf>, pins: List<Pin> = emptyList()): List<DirectPage>? {
+    fun pathTo(category: Long, shelves: Set<Shelf>, pins: List<Pin> = emptyList(), channel: String? = null): List<DirectPage>? {
         val path = mutableListOf<DirectPage>(DirectPage.First)
         while (true) {
             val page = path.last()
-            val inside = rows(page, shelves, pins).filter { category in it.categories }
+            val inside = rows(page, shelves, pins).filter { category in it.categories && (channel == null || holds(it.opens, category, channel)) }
             // A country lists all of its channels first: its own category says more.
-            val row = (if (page is DirectPage.InCountry) inside.lastOrNull() else inside.firstOrNull()) ?: return null
+            val row = (if (page is DirectPage.InCountry || page is DirectPage.InPack) inside.lastOrNull() else inside.firstOrNull()) ?: return null
             path += row.opens
             if (row.opens is DirectPage.Channels) return path
         }
+    }
+
+    private fun holds(page: DirectPage, category: Long, channel: String): Boolean = when (page) {
+        is DirectPage.Channels -> shows(page.from, category, channel)
+        is DirectPage.InPack -> shows(Bouquet.Together(page.pack), category, channel)
+        else -> true
+    }
+
+    /** The order that families used to these channels know: what is watched most first, whatever the map says. */
+    private fun arabWorld(): List<DirectRow> {
+        val world = placed.filter { it.place.region == Region.ARAB_WORLD && it.place.country == null }
+        val middleEast = placed.filter { it.place.region == Region.MIDDLE_EAST }
+        val (culture, others) = world.filter { it.packs.isEmpty() }.partition { it.place.theme == Theme.CULTURE }
+        fun pack(pack: Pack): DirectRow? {
+            val own = placed.filter { pack in it.packs }
+            return when {
+                own.isEmpty() -> null
+                pack == Pack.MBC_SHAHID || own.size == 1 -> DirectRow(DirectPage.Channels(Bouquet.Together(pack)), own.ids())
+                else -> DirectRow(DirectPage.InPack(pack), own.ids())
+            }
+        }
+        return listOfNotNull(
+            row(Country.MOROCCO), pack(Pack.PREMIUM), pack(Pack.MBC_SHAHID),
+            middleEast.takeIf { it.isNotEmpty() }?.let { DirectRow(DirectPage.InRegion(Region.MIDDLE_EAST), it.ids(), it.mapNotNull { p -> p.place.country }.distinct().sorted()) },
+            row(Country.LEBANON),
+            culture.takeIf { it.isNotEmpty() }?.let { DirectRow(DirectPage.Channels(Bouquet.Culture(null)), it.ids()) },
+            row(Country.ALGERIA), row(Country.MAURITANIA), row(Country.TUNISIA), row(Country.LIBYA),
+            pack(Pack.SPORT),
+        ) + others.map { it.row() }
     }
 
     private fun on(shelf: Shelf): List<Long> = placed.filter {
@@ -180,5 +250,25 @@ class DirectTree(val categories: List<LiveCategory>, private val kids: Boolean) 
         val parts = name.split('|').map { it.trim() }.filter { it.isNotEmpty() }
         val rest = if (parts.size > 1) parts.drop(1) else parts
         return (if (rest.size > 1 && Country.ofSegment(rest.first()) != null) rest.drop(1) else rest).joinToString(" ")
+    }
+
+    companion object {
+        private val MBC = Regex("\\bMBC", RegexOption.IGNORE_CASE)
+
+        /** Where a channel stands among those of MBC and Shahid: the big ones first, those shown six hours later at the end. */
+        fun rank(title: String): Int {
+            val name = title.plain().replace(" PLUS", "+").replace(" +", "+").replace("MISR", "MASR").replace(MBC_DIGIT, "MBC $1")
+            return when {
+                LATER in name -> 400
+                name in ORDER -> ORDER.indexOf(name)
+                name.startsWith("MBC") -> 100
+                name.startsWith("SHAHID") -> 200
+                else -> 300
+            }
+        }
+
+        private const val LATER = "+6H"
+        private val MBC_DIGIT = Regex("^MBC(\\d)")
+        private val ORDER = listOf("MBC 1", "MBC 5", "MBC DRAMA", "MBC DRAMA+", "MBC MASR", "MBC MASR 2", "MBC 2", "MBC 3", "MBC 4", "MBC ACTION", "MBC BOLLYWOOD", "MBC MAX", "MBC IRAQ")
     }
 }

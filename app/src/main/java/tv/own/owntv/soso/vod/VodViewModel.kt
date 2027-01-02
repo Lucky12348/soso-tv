@@ -33,6 +33,7 @@ import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import tv.own.owntv.core.content.AdultCategoryClassifier
 import tv.own.owntv.core.customize.CustomizationStore
 import tv.own.owntv.core.database.OwnTVDatabase
@@ -62,6 +63,7 @@ import tv.own.owntv.soso.sort.VodLibrary
 import tv.own.owntv.soso.sort.VodPlan
 import tv.own.owntv.soso.sort.VodSorter
 import tv.own.owntv.soso.sort.VodVersion
+import tv.own.owntv.soso.sort.titleKey
 import tv.own.owntv.soso.ui.KeyboardPlace
 import tv.own.owntv.soso.ui.searchBoard
 
@@ -243,6 +245,33 @@ class VodViewModel(
             Finder(sorter.groups().sortedByDescending { it.origin == here }) { it.title }.find(text)
         }.flowOn(Dispatchers.Default)
 
+        /**
+         * The same title under other names, as a source lists a Turkish series again in Arabic: those with the
+         * same picture, or that bear one of [names].
+         */
+        suspend fun relatives(group: VodGroup, names: List<String> = emptyList()): List<VodGroup> = withContext(Dispatchers.Default) {
+            val base = base.first()
+            val own = group.versions.map { it.id }.toSet()
+            val sorter = base.plan.Sorter(null)
+            val seen = HashSet(own)
+            val pictures = listOfNotNull(group.poster?.ifBlank { null }, show(group.versions.first().id)?.backdropUrl?.ifBlank { null }).distinct()
+            if (pictures.isNotEmpty() && type == MediaType.SERIES) {
+                val same = ArrayList<VodItem>()
+                val marks = pictures.joinToString(",") { "?" }
+                read(base, "WHERE ${inside(base, base.plan.places.keys)} AND (posterUrl IN ($marks) OR backdropUrl IN ($marks)) LIMIT ${MOST_ALIKE + own.size + 1}", pictures + pictures) { if (it.id !in own) same += it }
+                // A picture that many titles share says nothing.
+                if (same.size <= MOST_ALIKE) same.forEach { if (seen.add(it.id)) sorter.add(it) }
+            }
+            val keys = names.map { it.titleKey() }.filter { it.length > 2 }.toSet()
+            names.distinctBy { it.titleKey() }.filter { it.titleKey() in keys }.take(MOST_NAMES).forEach { name ->
+                val patterns = Finder.patterns(name)
+                read(base, "WHERE ${inside(base, base.plan.places.keys)} AND ${patterns.joinToString(" AND ") { "nameKey GLOB ?" }} LIMIT $MOST_FOUND", patterns) { item ->
+                    if (VodSorter.parse(item.name).title.titleKey() in keys && seen.add(item.id)) sorter.add(item)
+                }
+            }
+            sorter.groups().filter { other -> group.year.let { a -> other.year.let { b -> a == null || b == null || a - b in -2..2 } } }
+        }
+
         /** Takes [group] out of what was started. */
         fun forget(group: VodGroup) {
             viewModelScope.launch {
@@ -380,6 +409,8 @@ class VodViewModel(
         const val NO_CATEGORY = -1L
         const val MOST_FOUND = 400
         const val FEW = 20
+        const val MOST_ALIKE = 12
+        const val MOST_NAMES = 12
     }
 }
 

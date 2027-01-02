@@ -3,3 +3,87 @@
 # One tab-separated line per (file, normalised content) with its occurrence count.
 # Entries go as literals are translated or classified; the file may only ever shrink.
 # Format: <count>\t<relative path>\t<content with \t/\n escaped>
+
+1	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	ARABIC
+1	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	MBC
+1	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	PREMIUM
+1	app/src/main/java/tv/own/owntv/soso/live/DirectLabels.kt	SHAHID
+1	app/src/main/java/tv/own/owntv/soso/source/GuideKeeper.kt	SosoGuide
+2	app/src/main/java/tv/own/owntv/soso/source/GuideKeeper.kt	failed.$id
+3	app/src/main/java/tv/own/owntv/soso/source/GuideKeeper.kt	failed.${entry.id}
+1	app/src/main/java/tv/own/owntv/soso/source/GuideKeeper.kt	guide not read: ${e.javaClass.simpleName}
+1	app/src/main/java/tv/own/owntv/soso/source/GuideKeeper.kt	guide read, $programmes programmes
+1	app/src/main/java/tv/own/owntv/soso/source/GuideKeeper.kt	soso_tv_guide
+2	app/src/main/java/tv/own/owntv/soso/source/GuideKeeper.kt	tried.$id
+2	app/src/main/java/tv/own/owntv/soso/source/GuideKeeper.kt	tried.${entry.id}
+1	app/src/main/java/tv/own/owntv/soso/vod/Broadcast.kt	\0
+1	app/src/main/java/tv/own/owntv/soso/vod/Broadcast.kt	$BASE$path
+1	app/src/main/java/tv/own/owntv/soso/vod/Broadcast.kt	$titles/$year
+1	app/src/main/java/tv/own/owntv/soso/vod/Broadcast.kt	%02x
+1	app/src/main/java/tv/own/owntv/soso/vod/Broadcast.kt	Arabic
+1	app/src/main/java/tv/own/owntv/soso/vod/Broadcast.kt	Chinese
+1	app/src/main/java/tv/own/owntv/soso/vod/Broadcast.kt	Ended
+1	app/src/main/java/tv/own/owntv/soso/vod/Broadcast.kt	English
+1	app/src/main/java/tv/own/owntv/soso/vod/Broadcast.kt	French
+1	app/src/main/java/tv/own/owntv/soso/vod/Broadcast.kt	German
+1	app/src/main/java/tv/own/owntv/soso/vod/Broadcast.kt	HTTP ${answer.code}
+1	app/src/main/java/tv/own/owntv/soso/vod/Broadcast.kt	Hindi
+1	app/src/main/java/tv/own/owntv/soso/vod/Broadcast.kt	Italian
+1	app/src/main/java/tv/own/owntv/soso/vod/Broadcast.kt	Japanese
+1	app/src/main/java/tv/own/owntv/soso/vod/Broadcast.kt	Korean
+1	app/src/main/java/tv/own/owntv/soso/vod/Broadcast.kt	Polish
+1	app/src/main/java/tv/own/owntv/soso/vod/Broadcast.kt	Portuguese
+1	app/src/main/java/tv/own/owntv/soso/vod/Broadcast.kt	Russian
+1	app/src/main/java/tv/own/owntv/soso/vod/Broadcast.kt	SHA-1
+1	app/src/main/java/tv/own/owntv/soso/vod/Broadcast.kt	SosoDates
+1	app/src/main/java/tv/own/owntv/soso/vod/Broadcast.kt	Spanish
+1	app/src/main/java/tv/own/owntv/soso/vod/Broadcast.kt	Swedish
+1	app/src/main/java/tv/own/owntv/soso/vod/Broadcast.kt	Turkish
+1	app/src/main/java/tv/own/owntv/soso/vod/Broadcast.kt	User-Agent
+1	app/src/main/java/tv/own/owntv/soso/vod/Broadcast.kt	_embedded
+1	app/src/main/java/tv/own/owntv/soso/vod/Broadcast.kt	airdate
+1	app/src/main/java/tv/own/owntv/soso/vod/Broadcast.kt	airstamp
+1	app/src/main/java/tv/own/owntv/soso/vod/Broadcast.kt	ar
+1	app/src/main/java/tv/own/owntv/soso/vod/Broadcast.kt	broadcast
+1	app/src/main/java/tv/own/owntv/soso/vod/Broadcast.kt	de
+1	app/src/main/java/tv/own/owntv/soso/vod/Broadcast.kt	embed
+1	app/src/main/java/tv/own/owntv/soso/vod/Broadcast.kt	en
+2	app/src/main/java/tv/own/owntv/soso/vod/Broadcast.kt	episodes
+1	app/src/main/java/tv/own/owntv/soso/vod/Broadcast.kt	es
+1	app/src/main/java/tv/own/owntv/soso/vod/Broadcast.kt	fr
+1	app/src/main/java/tv/own/owntv/soso/vod/Broadcast.kt	hi
+1	app/src/main/java/tv/own/owntv/soso/vod/Broadcast.kt	https://api.tvmaze.com/
+2	app/src/main/java/tv/own/owntv/soso/vod/Broadcast.kt	id
+1	app/src/main/java/tv/own/owntv/soso/vod/Broadcast.kt	it
+1	app/src/main/java/tv/own/owntv/soso/vod/Broadcast.kt	ja
+1	app/src/main/java/tv/own/owntv/soso/vod/Broadcast.kt	ko
+1	app/src/main/java/tv/own/owntv/soso/vod/Broadcast.kt	language
+3	app/src/main/java/tv/own/owntv/soso/vod/Broadcast.kt	name
+1	app/src/main/java/tv/own/owntv/soso/vod/Broadcast.kt	no dates: ${e.message}
+1	app/src/main/java/tv/own/owntv/soso/vod/Broadcast.kt	no dates: not what was expected
+2	app/src/main/java/tv/own/owntv/soso/vod/Broadcast.kt	number
+1	app/src/main/java/tv/own/owntv/soso/vod/Broadcast.kt	pl
+1	app/src/main/java/tv/own/owntv/soso/vod/Broadcast.kt	premiered
+1	app/src/main/java/tv/own/owntv/soso/vod/Broadcast.kt	pt
+1	app/src/main/java/tv/own/owntv/soso/vod/Broadcast.kt	q
+1	app/src/main/java/tv/own/owntv/soso/vod/Broadcast.kt	ru
+1	app/src/main/java/tv/own/owntv/soso/vod/Broadcast.kt	search/shows
+2	app/src/main/java/tv/own/owntv/soso/vod/Broadcast.kt	season
+1	app/src/main/java/tv/own/owntv/soso/vod/Broadcast.kt	show
+1	app/src/main/java/tv/own/owntv/soso/vod/Broadcast.kt	shows/$id
+1	app/src/main/java/tv/own/owntv/soso/vod/Broadcast.kt	shows/$id/akas
+1	app/src/main/java/tv/own/owntv/soso/vod/Broadcast.kt	soso-tv
+1	app/src/main/java/tv/own/owntv/soso/vod/Broadcast.kt	soso_names
+1	app/src/main/java/tv/own/owntv/soso/vod/Broadcast.kt	status
+1	app/src/main/java/tv/own/owntv/soso/vod/Broadcast.kt	sv
+1	app/src/main/java/tv/own/owntv/soso/vod/Broadcast.kt	tr
+1	app/src/main/java/tv/own/owntv/soso/vod/Broadcast.kt	zh
+1	app/src/main/java/tv/own/owntv/soso/vod/VodPage.kt	:
+1	app/src/main/java/tv/own/owntv/soso/vod/VodPage.kt	✓ $name
+1	app/src/main/java/tv/own/owntv/soso/vod/VodScreens.kt	·
+1	app/src/main/java/tv/own/owntv/soso/vod/VodViewModel.kt	,
+1	app/src/main/java/tv/own/owntv/soso/vod/VodViewModel.kt	?
+1	app/src/main/java/tv/own/owntv/soso/vod/VodViewModel.kt	AND
+1	app/src/main/java/tv/own/owntv/soso/vod/VodViewModel.kt	WHERE ${inside(base, base.plan.places.keys)} AND ${patterns.joinToString(" AND ") { "nameKey GLOB ?" }} LIMIT $MOST_FOUND
+1	app/src/main/java/tv/own/owntv/soso/vod/VodViewModel.kt	WHERE ${inside(base, base.plan.places.keys)} AND (posterUrl IN ($marks) OR backdropUrl IN ($marks)) LIMIT ${MOST_ALIKE + own.size + 1}
+1	app/src/main/java/tv/own/owntv/soso/vod/VodViewModel.kt	nameKey GLOB ?

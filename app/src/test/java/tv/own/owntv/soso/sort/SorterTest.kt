@@ -13,14 +13,14 @@ class SorterTest {
         val sport = CategorySorter.live("EU | FR | SPORTS")
         assertEquals(CategoryPlace(Region.EUROPE, Country.FRANCE, Theme.SPORT, setOf("fr")), sport)
         assertEquals(Theme.GENERAL, CategorySorter.live("EU | FR | GÉNÉRAL").theme)
-        assertEquals(CategoryPlace(Region.MAGHREB, Country.MOROCCO, Theme.GENERAL, setOf("ar")), CategorySorter.live("AR | MOROCCO"))
+        assertEquals(CategoryPlace(Region.ARAB_WORLD, Country.MOROCCO, Theme.GENERAL, setOf("ar")), CategorySorter.live("AR | MOROCCO"))
         assertEquals(CategoryPlace(Region.AMERICAS, Country.QUEBEC, Theme.GENERAL, setOf("fr")), CategorySorter.live("AM | CA | QUÉBEC"))
         assertEquals(Country.BELGIUM, CategorySorter.live("EU | BELGIUM DAZN PPV").country)
     }
 
     @Test
     fun `arabic bouquets without a country go to themes`() {
-        assertEquals(CategoryPlace(Region.THEMES, null, Theme.CULTURE, setOf("ar")), CategorySorter.live("AR | ISLAMIC"))
+        assertEquals(CategoryPlace(Region.ARAB_WORLD, null, Theme.CULTURE, setOf("ar")), CategorySorter.live("AR | ISLAMIC"))
         assertEquals(Theme.KIDS, CategorySorter.live("AR | ARABIC KIDS").theme)
     }
 

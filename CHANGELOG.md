@@ -1,5 +1,13 @@
 # Versions
 
+## 0.6.0
+
+- Direct : Tous les bouquets a une seule entrée Arabe, avec le Maroc, Arabic Premium, MBC / Shahid, le Moyen-Orient, le Liban et les autres pays. MBC / Shahid réunit les chaînes que la source disperse, une ligne par chaîne.
+- Séries : les saisons sont côte à côte, et la page s'ouvre sur celle que tu regardes.
+- Séries : la page dit ce qui est sur ta source, ce qui est déjà diffusé et la date du prochain épisode, quand la série est connue de TVmaze. Seul le nom de la série est envoyé.
+- Séries : Autres versions propose le doublé, le sous-titré et la même série sous un autre nom.
+- Guide TV : il se charge sans notification, pendant que l'appli est ouverte.
+
 ## 0.5.1
 
 - Direct en plein écran : haut va à la chaîne précédente et bas à la suivante, comme dans la liste.
