@@ -7,7 +7,7 @@
 - Séries : Réunir avec… relie deux fiches de la même série, par exemple son titre turc et son titre arabe. On passe de l'une à l'autre avec Autres versions.
 - Lecteur : le menu Audio et sous-titres d'un épisode dit toujours où en est la recherche, et permet de chercher en français, en arabe ou en anglais.
 - Matchs : après une chaîne ouverte depuis un match, Direct s'ouvre là où tu l'avais laissé.
-- Le guide ne peut plus être lu avec une notification, même par une tâche restée d'une ancienne version. Réglages, L'appli, Dernière notification dit d'où vient celle que tu as vue.
+- La notification « soso tv » qui apparaissait en bas à gauche ne vient plus : un service de téléchargements hérité d'OwnTV, inutile ici, se lançait en quittant une chaîne. Si une autre apparaît, Réglages, L'appli, Dernière notification dit d'où elle vient.
 
 ## 0.7.0
 

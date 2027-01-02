@@ -240,9 +240,9 @@ def source_and_direct():
     shot("chaine-depuis-accueil", 7)
     press("BACK")
     time.sleep(5)
-    press("BACK") if "TF1" not in page() else None
+    press("BACK") if " sur 2" not in page() else None
     time.sleep(2)
-    expect("TF1", "retour de la chaîne ouverte à l'accueil")
+    expect(" sur 2", "retour de la chaîne ouverte à l'accueil")
     shot("retour-depuis-accueil")
     press("BACK", "BACK", "UP")
     time.sleep(1)
@@ -539,17 +539,21 @@ def matches_and_settings():
     shot("matchs", 3)
     press("DOWN", "DOWN", "DOWN")
     shot("matchs-plus-bas", 3)
-    # A reminder is for a match to come: those being played are passed by.
-    for _ in range(12):
-        if "Me prévenir" in page():
+    # A reminder is for a match to come: those being played, or about to be, are passed by.
+    downs = 3
+    while downs < 60:
+        seen = page()
+        if "Me prévenir" in seen and not re.search(r"dans \d+ min", seen):
             break
-        press("DOWN", wait=1)
+        press("DOWN", "DOWN", wait=0.5)
+        downs += 2
+        time.sleep(1)
     press("CENTER")
     shot("matchs-rappel", 1)
     press("RIGHT")
     shot("matchs-chaines", 1)
     press("LEFT")
-    press(*["UP"] * 6, "RIGHT")
+    press(*["UP"] * (downs + 3), "RIGHT")
     shot("competitions", 20)
     press("DOWN", "RIGHT")
     shot("competitions-date")

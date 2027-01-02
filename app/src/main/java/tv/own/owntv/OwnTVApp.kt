@@ -34,7 +34,6 @@ import tv.own.owntv.core.i18n.AppLocale
 import tv.own.owntv.core.i18n.LocaleStore
 import tv.own.owntv.core.player.FfmpegAudioSetting
 import tv.own.owntv.core.player.LiveSessionLimit
-import tv.own.owntv.core.sync.work.KoinWorkerFactory
 import tv.own.owntv.core.util.CrashRecorder
 import tv.own.owntv.core.util.Perf
 import tv.own.owntv.di.appModule
@@ -47,13 +46,14 @@ import tv.own.owntv.player.LiveStreamQuirks
 import tv.own.owntv.player.PlaybackEngines
 import tv.own.owntv.player.PlaybackStartup
 import tv.own.owntv.soso.app.Freezes
+import tv.own.owntv.soso.app.QuietWorkers
 import tv.own.owntv.soso.ui.KnownLogos
 
 /** What is set up once, before the first page. Nothing here may read the lists: they are large and the start would wait. */
 class OwnTVApp : Application(), SingletonImageLoader.Factory, androidx.work.Configuration.Provider {
 
     override val workManagerConfiguration: androidx.work.Configuration
-        get() = androidx.work.Configuration.Builder().setWorkerFactory(KoinWorkerFactory()).build()
+        get() = androidx.work.Configuration.Builder().setWorkerFactory(QuietWorkers()).build()
 
     /** The pages are written in French and in English: what the library says has to be in the same language. */
     override fun attachBaseContext(base: Context) {
