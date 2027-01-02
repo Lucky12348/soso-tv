@@ -150,7 +150,7 @@ def subtitles(asked):
     """What SubDL would answer: French for the odd episodes, Arabic for the others."""
     if asked.get("api_key") != KEY:
         return {"status": False, "error": "invalid api_key"}
-    if "Kara" in asked.get("film_name", ""):
+    if asked.get("film_name", "").startswith(("Kara", "Mina")):
         return {"status": False, "error": "can't find movie or tv"}
     episode, season = int(asked.get("episode_number", 1)), int(asked.get("season_number", 1))
     language = "FR" if episode % 2 else "AR"

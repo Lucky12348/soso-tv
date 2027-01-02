@@ -1,5 +1,6 @@
 package tv.own.owntv.soso.player
 
+import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -41,6 +42,10 @@ import tv.own.owntv.soso.ui.rememberPageKeys
 private enum class Shown { NOTHING, NAME, BAR, LIST, QUALITY, TRACKS }
 
 private const val NAME_MS = 4_000L
+/** How long the first keys are left alone once a channel is opened, and while its picture is still on its way. */
+private const val HASTE_MS = 1_500L
+private const val OPENING_MS = 4_000L
+
 private const val BAR_MS = 8_000L
 
 /**
@@ -75,6 +80,7 @@ fun LiveControls(
 
     val playing = channel
     val group = channels.firstOrNull { it.holds(playing?.id) }
+    val since = remember { SystemClock.uptimeMillis() }
     var shown by remember { mutableStateOf(Shown.NAME) }
     var at by remember { mutableIntStateOf(0) }
     var touched by remember { mutableIntStateOf(0) }
@@ -96,6 +102,12 @@ fun LiveControls(
 
     fun show(what: Shown, line: Int = 0) { at = line; shown = what }
     fun close() { shown = Shown.NOTHING }
+    /** Just opened: a key pressed in haste after OK does not change the channel, which a slow television would open for nothing. */
+    fun opening() = SystemClock.uptimeMillis() - since < if (waiting) OPENING_MS else HASTE_MS
+    fun zap(step: Int) {
+        if (!opening()) liveVm.zap(step)
+        show(Shown.NAME)
+    }
     fun openList() {
         scope.launch {
             playing?.let { directVm.reveal(it.id) }
@@ -187,8 +199,8 @@ fun LiveControls(
                         at = (at + if (key == Key.DirectionLeft) -1 else 1).coerceIn(0, row.lastIndex)
                     shown == Shown.BAR -> if (key == Key.DirectionDown) close()
                     // The same way as in the list of channels. CH+ and CH- follow the numbers.
-                    key == Key.DirectionUp -> { liveVm.zap(-1); show(Shown.NAME) }
-                    key == Key.DirectionDown -> { liveVm.zap(1); show(Shown.NAME) }
+                    key == Key.DirectionUp -> zap(-1)
+                    key == Key.DirectionDown -> zap(1)
                     key == Key.DirectionLeft -> openList()
                     else -> show(Shown.BAR)
                 }
@@ -206,7 +218,7 @@ fun LiveControls(
                 val step = when (e.key) { Key.ChannelUp, Key.MediaNext -> 1; Key.ChannelDown, Key.MediaPrevious -> -1; else -> 0 }
                 val acts = step != 0 || e.key == Key.MediaPlayPause || (behind != null && (e.key == Key.MediaRewind || e.key == Key.MediaFastForward))
                 if (acts && e.type == KeyEventType.KeyDown) when {
-                    step != 0 -> { liveVm.zap(step); show(Shown.NAME) }
+                    step != 0 -> zap(step)
                     e.key == Key.MediaPlayPause -> engine.togglePlayPause()
                     e.key == Key.MediaRewind -> liveVm.rewindLive()
                     else -> liveVm.forwardLive()
