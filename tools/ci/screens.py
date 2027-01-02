@@ -539,6 +539,11 @@ def matches_and_settings():
     shot("matchs", 3)
     press("DOWN", "DOWN", "DOWN")
     shot("matchs-plus-bas", 3)
+    # A reminder is for a match to come: those being played are passed by.
+    for _ in range(12):
+        if "Me prévenir" in page():
+            break
+        press("DOWN", wait=1)
     press("CENTER")
     shot("matchs-rappel", 1)
     press("RIGHT")
@@ -555,34 +560,40 @@ def matches_and_settings():
     press("BACK", "BACK", "BACK")
     time.sleep(1)
 
-    # A channel watched from a match leaves Direct alone.
-    home("LEFT", "CENTER")
-    time.sleep(12)
-    press("DOWN", "DOWN", "DOWN", "RIGHT", "CENTER")
-    shot("match-chaine", 8)
-    for _ in range(4):
-        if "Compétitions" in page():
-            break
-        press("BACK", wait=1.5)
-    press("BACK", wait=1.5)
-    press("RIGHT", "CENTER")
-    shot("direct-apres-match", 5)
-    expect("Tous les bouquets", "Direct à sa première page après un match")
-
-    # The time of a reminder cannot be waited for: it is moved to now.
+    # The time of a reminder cannot be waited for: it is moved to now, and doubled, to close one and watch the other.
+    # The invented guide knows no real match: it gets this one, on TF1.
     adb("root")
     time.sleep(4)
     adb("wait-for-device")
     adb("shell", "am", "force-stop", PACKAGE)
     soon = int(time.time() * 1000) + 240_000
-    for base in adb("shell", "ls", f"/data/data/{PACKAGE}/databases/").decode().split():
-        if base.endswith((".db", "owntv")) or "." not in base:
-            print(base, adb("shell", f"sqlite3 /data/data/{PACKAGE}/databases/{base} 'UPDATE programme_reminders SET startMs={soon}, stopMs={soon + 7_200_000}; SELECT title FROM programme_reminders;'").decode(errors="replace"), flush=True)
+    same = "profileId, channelId, channelName, epgChannelId, title"
+    orders = [
+        "INSERT INTO epg_programmes (sourceId, epgChannelId, startMs, stopMs, title, contentHash) SELECT s.id, \"tf1.soso\", r.startMs, r.stopMs, r.title, 0 FROM sources s, programme_reminders r",
+        f"UPDATE programme_reminders SET startMs={soon}, stopMs={soon + 7_200_000}",
+        f"INSERT INTO programme_reminders ({same}, startMs, stopMs, leadMinutes, createdAt) SELECT {same}, {soon + 1000}, {soon + 7_201_000}, leadMinutes, createdAt FROM programme_reminders",
+        "SELECT title FROM programme_reminders",
+    ]
+    print(adb("shell", f"sqlite3 /data/data/{PACKAGE}/databases/owntv.db '{'; '.join(orders)};' 2>&1").decode(errors="replace"), flush=True)
     start()
     time.sleep(8)
     shot("rappel")
     press("RIGHT", "CENTER")
-    shot("rappel-ferme")
+    time.sleep(6)
+    expect("Regarder sur TF1", "chaîne du match dans le rappel")
+    shot("rappel-chaine")
+
+    # A channel watched from a match leaves Direct alone.
+    press("CENTER")
+    shot("match-chaine", 8)
+    for _ in range(6):
+        press("BACK", wait=1.5)
+        seen = page()
+        if "Réglages" in seen and "Recherche" in seen:
+            break
+    press("CENTER")
+    shot("direct-apres-match", 5)
+    expect("Tous les bouquets", "Direct à sa première page après un match")
 
     home("UP")
     shot("accueil-reglages")
@@ -630,6 +641,9 @@ def matches_and_settings():
     press("BACK", "BACK", "DOWN", "CENTER")
     shot("reglages-appli")
     press(*["DOWN"] * 9)
+    expect("aucune notification", "dernière notification")
+    shot("reglages-notification")
+    press("UP")
     expect("Aucun blocage", "journal des blocages")
     shot("reglages-blocage")
 
@@ -666,7 +680,7 @@ def matches_and_settings():
     # The other language, from the settings: the app opens again by itself.
     home("UP", "CENTER")
     press(*["DOWN"] * 7, "CENTER")
-    press(*["DOWN"] * 9, "UP")
+    press(*["DOWN"] * 9, "UP", "UP")
     shot("reglages-langue")
     press("CENTER")
     wait_for("Movies", "appli en anglais", 30)
