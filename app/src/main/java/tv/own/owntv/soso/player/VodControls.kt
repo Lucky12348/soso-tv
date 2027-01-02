@@ -80,8 +80,9 @@ fun VodControls(engine: PlaybackEngine, onExit: () -> Unit, modifier: Modifier =
     val toNext = upNext.advanceAtMs - position
     val offersNext = !failed && duration > 0 && nav.hasNext && nextTitle != null && !stops && !refused && position >= upNext.cardAtMs && toNext >= 0
     // Played to its end, and nothing follows: back to the page of the title, rather than a picture that stands still.
-    val over = !failed && !running && duration > 0 && position >= duration - OVER_MS && up != Up.TRACKS
-    LaunchedEffect(over) { if (over) { delay(LEAVE_MS); onExit() } }
+    // The engine does not always say that it stopped: the time that no longer moves does.
+    val over = !failed && !waiting && duration > 0 && position >= duration - OVER_MS && up != Up.TRACKS
+    LaunchedEffect(over, position) { if (over) { delay(LEAVE_MS); onExit() } }
     val offersSkip = part != null && !failed && !offersNext
 
     val tracks = if (up == Up.TRACKS) trackLines(engine, ::close) else emptyList()
