@@ -193,7 +193,7 @@ def source_and_direct():
     shot("chaine-vite", 9)
     press("BACK")
     wait_for("Page 1 sur 2", "retour à la liste après OK puis bas", 20)
-    if "France 2 | " not in page().split("Ensuite")[0][-160:]:
+    if "France 3 | " not in page().split("Ensuite")[0][-160:]:
         failed.append("la chaîne choisie a changé")
     shot("chaine-vite-retour")
     press("CENTER")
