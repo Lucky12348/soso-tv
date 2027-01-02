@@ -603,7 +603,7 @@
     <string name="soso_matches_perhaps">%1$s, à vérifier</string>
     <string name="soso_wake_title">Ouverture au réveil</string>
     <string name="soso_wake_text">soso tv s\'ouvre quand la télé se réveille</string>
-    <string name="soso_direct_page">Page %1$d sur %2$d</string>
+    <string name="soso_direct_page">Page %1$s sur %2$s</string>
     <string name="soso_direct_options">Chaîne</string>
     <string name="soso_direct_to_favorites">Ajouter aux favoris</string>
     <string name="soso_direct_unfavorite">Retirer des favoris</string>
@@ -613,7 +613,7 @@
     <string name="soso_subtitles_adjust">Réglage</string>
     <string name="soso_subtitles_shift">Décaler les sous-titres</string>
     <string name="soso_subtitles_another">Essayer un autre fichier</string>
-    <string name="soso_subtitles_count">%1$d sur %2$d</string>
+    <string name="soso_subtitles_count">%1$s sur %2$s</string>
     <string name="soso_subtitles_looking">Recherche de sous-titres…</string>
     <string name="soso_subtitles_found">Sous-titres trouvés en ligne : %1$s</string>
     <string name="soso_subtitles_not_found">Pas de sous-titres pour cet épisode : %1$s</string>
@@ -621,7 +621,7 @@
     <string name="soso_subtitles_refused">SubDL refuse la clé, ou la limite du jour est atteinte</string>
     <string name="soso_subtitles_unreachable">SubDL ne répond pas</string>
     <string name="soso_subtitles_then">%1$s puis %2$s</string>
-    <string name="soso_subtitles_usual">Comme d\'habitude : %1$s</string>
+    <string name="soso_subtitles_usual">Auto : %1$s</string>
     <string name="soso_subtitles_of_series">Sous-titres de cette série</string>
     <string name="soso_subtitles_status_online">%1$s, trouvés en ligne</string>
     <string name="soso_subtitles_status_picture">%1$s, dans l\'image</string>
@@ -643,7 +643,7 @@
     <string name="soso_settings_freeze">Dernier blocage</string>
     <string name="soso_settings_freeze_title">Quand l\'écran ne répond plus</string>
     <string name="soso_settings_freeze_none">Aucun blocage de plus de 4 secondes n\'a été remarqué.</string>
-    <string name="soso_settings_freeze_lasted">L\'appli n\'a pas répondu pendant %1$d s. Elle faisait ceci :</string>
-    <string name="soso_settings_freeze_closed">L\'appli a été fermée après au moins %1$d s sans réponse. Elle faisait ceci :</string>
+    <string name="soso_settings_freeze_lasted">L\'appli n\'a pas répondu pendant %1$s s. Elle faisait ceci :</string>
+    <string name="soso_settings_freeze_closed">L\'appli a été fermée après au moins %1$s s sans réponse. Elle faisait ceci :</string>
     <string name="soso_settings_freeze_text">Une photo de cette page suffit pour trouver la cause. Rien n\'est envoyé.</string>
 </resources>

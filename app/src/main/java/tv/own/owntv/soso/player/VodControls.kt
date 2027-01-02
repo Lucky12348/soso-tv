@@ -105,6 +105,10 @@ fun VodControls(engine: PlaybackEngine, onExit: () -> Unit, modifier: Modifier =
     val scope = rememberCoroutineScope()
     val tracks = if (up != Up.TRACKS) emptyList() else
         trackLines(engine, ::close) { none -> if (ofSeries) subtitles.refuse(none) } + subtitleLines(engine, search.takeIf { ofSeries }) { scope.launch { subtitles.another(engine) } }
+    // A file that is added makes the menu longer: the remote stays on the same line.
+    var lineName by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(tracks.size) { tracks.indexOfFirst { it.name == lineName }.takeIf { it >= 0 }?.let { at = it } }
+    LaunchedEffect(at, up) { lineName = tracks.getOrNull(at)?.name }
     val pills = buildList {
         add(if (running) BarPill(stringResource(R.string.soso_player_pause), SosoIcon.PAUSE) { engine.togglePlayPause() } else BarPill(stringResource(R.string.soso_player_play), SosoIcon.PLAY) { engine.togglePlayPause() })
         add(BarPill(stringResource(R.string.soso_vod_restart), SosoIcon.BACK) { engine.seekBy(-position) })

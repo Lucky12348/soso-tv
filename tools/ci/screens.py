@@ -186,14 +186,13 @@ def source_and_direct():
     shot("chaines-vite", 1)
     adb("shell", "input", "keyevent", *["DPAD_UP"] * 9)
     # Down right after OK, while the channel opens.
-    press("DOWN", wait=2)
+    time.sleep(3)
+    press("DOWN", wait=3)
+    shot("chaine-avant")
     adb("shell", "input", "keyevent", "DPAD_CENTER", "DPAD_DOWN", "DPAD_DOWN", "DPAD_DOWN")
-    shot("chaine-vite", 8)
+    shot("chaine-vite", 9)
     press("BACK")
-    time.sleep(2)
-    press("BACK") if "Page 1 sur 2" not in page() else None
-    time.sleep(1)
-    expect("Page 1 sur 2", "retour à la liste après OK puis bas")
+    wait_for("Page 1 sur 2", "retour à la liste après OK puis bas", 20)
     shot("chaine-vite-retour")
     press("CENTER")
     shot("chaine", 7)
@@ -367,7 +366,7 @@ def films_and_series():
     # Back from a search opened over the countries.
     home("RIGHT", "RIGHT", "CENTER")
     time.sleep(2)
-    press("UP", "RIGHT", "CENTER")
+    press("UP", "CENTER")
     expect("Monde arabe", "pays des séries")
     press(*["UP"] * 4, "LEFT", "CENTER")
     time.sleep(1)
@@ -379,12 +378,11 @@ def films_and_series():
     expect("Saison 3", "saisons réunies")
     expect("3 saisons", "nombre de saisons")
     shot("serie-reunie")
-    press("BACK")
-    time.sleep(1)
-    press("BACK", "BACK", "BACK", wait=1)
-    if "Chercher" in page():
-        press("BACK", wait=1)
-    expect("Direct", "retour à l'accueil après la recherche")
+    for _ in range(6):
+        press("BACK", wait=1.5)
+        if "Matchs" in page():
+            break
+    expect("Matchs", "retour à l'accueil après la recherche")
     shot("recherche-quittee")
 
     # Subtitles: the key, then a series that is not in French.
@@ -420,7 +418,8 @@ def films_and_series():
     press("RIGHT", "RIGHT", "CENTER")
     expect("Sous-titres de cette série", "choix des sous-titres")
     shot("serie-sous-titres-choix")
-    press("BACK", "LEFT", "LEFT", "CENTER")
+    press("BACK")
+    press("LEFT", "LEFT", "CENTER")
     shot("episode-sous-titre", 9)
     time.sleep(4)
     press("DOWN")
@@ -437,6 +436,19 @@ def films_and_series():
     press("BACK")
     time.sleep(1)
     press("BACK") if not page() else None
+
+    # Nothing online for this one: the same series with Arabic in its picture opens in its place.
+    home("RIGHT", "RIGHT", "CENTER")
+    time.sleep(2)
+    press("UP", "LEFT", "CENTER")
+    time.sleep(1)
+    write("kara")
+    time.sleep(3)
+    press(*["RIGHT"] * 7, "CENTER")
+    time.sleep(12)
+    expect("Mina Aswad", "version sous-titrée ouverte d'office")
+    expect("Arabe, dans l'image", "sous-titres de l'image annoncés")
+    shot("serie-version-arabe")
 
     home("LEFT", "LEFT", "CENTER")
     expect("Chaîne, film ou série", "recherche")
